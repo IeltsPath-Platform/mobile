@@ -32,6 +32,12 @@ export function groupSections(sections: TestSection[]): PlacementGroup[] {
 
 export const isGroupDone = (group: PlacementGroup) => group.sections.every((section) => Boolean(section.completedAt));
 
+/** Used when a backend does not send the length of a spoken answer: the one minute the web gives. */
+const DEFAULT_ANSWER_SECONDS = 60;
+
+/** How long the learner may speak for this item; the recording stops by itself there. */
+export const answerLimit = (item: { answerSeconds?: number | null }) => (item.answerSeconds && item.answerSeconds > 0 ? item.answerSeconds : DEFAULT_ANSWER_SECONDS);
+
 export const questionItems = (section: TestSection) => section.items.filter((item) => item.question !== null);
 
 export const SKILL_LABEL: Record<GroupSkill, string> = {

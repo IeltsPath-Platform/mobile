@@ -55,7 +55,7 @@ export interface AttemptStructure {
     startedAt: string | null;
     completedAt: string | null;
     partNo?: number | null;
-    items: { id: string; questionVersionId: string; sortOrder: number; questionSnapshot: string; answerSnapshot: string | null; knowledgeSnapshot: string | null }[];
+    items: { id: string; questionVersionId: string; sortOrder: number; questionSnapshot: string; answerSnapshot: string | null; knowledgeSnapshot: string | null; answerSeconds?: number | null }[];
   }[];
 }
 

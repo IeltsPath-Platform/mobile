@@ -33,3 +33,12 @@ describe('placement report', () => {
     expect(feasibility(6, { targetBand: 7, examDate: null, availableMinutesPerDay: 90 }, now).text).toContain('4 tháng');
   });
 });
+
+
+describe('history date', () => {
+  it('writes the date and time and ignores an unreadable value', async () => {
+    const { formatTakenAt } = await import('@/src/features/placement/report');
+    expect(formatTakenAt(new Date(2026, 10, 9, 7, 5).toISOString())).toBe('09/11/2026 · 07:05');
+    expect(formatTakenAt('not a date')).toBe('');
+  });
+});

@@ -57,7 +57,8 @@ export interface AttemptSection {
     passage?: string | null
     audio?: { url: string; durationSeconds: number | null } | null
   }
-  items: { id: string; questionVersionId: string; sortOrder: number; questionSnapshot: string }[]
+  /** `answerSeconds` is how long a spoken answer may last; sent for Speaking items only. */
+  items: { id: string; questionVersionId: string; sortOrder: number; questionSnapshot: string; answerSeconds?: number | null }[]
 }
 
 export interface AttemptStructure {

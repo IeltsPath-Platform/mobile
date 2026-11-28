@@ -130,6 +130,14 @@ export const SPEAKING_REVIEW = [
   { criterion: 'Pronunciation', comment: 'Bật rõ âm cuối (/s/, /z/, /t/, /d/) và nhấn vào từ mang nội dung chính để giọng nói có ngữ điệu.' },
 ] as const;
 
+/** "29/11/2026 · 00:47" in the phone's time zone; empty for a date that cannot be read. */
+export function formatTakenAt(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const two = (value: number) => String(value).padStart(2, '0');
+  return `${two(date.getDate())}/${two(date.getMonth() + 1)}/${date.getFullYear()} · ${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
 /** One plain sentence beside the overall band, in the words a learner would use. */
 export function placementVerdict(band: number | null): string {
   if (band == null) return 'Chưa đủ phần đã chấm để tính band tổng.';

@@ -16,10 +16,7 @@ import { haptics } from '@/src/lib/haptics';
 import { colors } from '@/src/theme';
 
 import { placementApi } from './api';
-import { questionItems, readSpokenSeconds, spokenAnswer } from './model';
-
-/** The web gives each placement answer one minute; the recording stops by itself there. */
-const ANSWER_SECONDS = 60;
+import { answerLimit, questionItems, readSpokenSeconds, spokenAnswer } from './model';
 
 /**
  * Speaking of a placement test: one recording per question. Recordings stay on the phone until the skill is handed in;
@@ -94,7 +91,7 @@ export function PlacementSpeakingRunner({ attemptId, sections, saved, exitHref, 
         <BackButton fallbackHref={exitHref} />
         <View className="flex-1">
           <Text weight="black" className="text-lg">Speaking</Text>
-          <Text className="text-xs text-muted">Mỗi câu trả lời tối đa {ANSWER_SECONDS} giây</Text>
+          <Text className="text-xs text-muted">Ghi âm tự dừng khi hết giờ của câu</Text>
         </View>
       </View>
       <ScrollView contentContainerClassName="gap-3 px-4 pb-6">
@@ -136,17 +133,18 @@ function QuestionCard({ item, number, recordedSeconds, lost, disabled, onRecordi
 }) {
   const recorder = useRecorder({ onSaved: onRecorded });
   const recording = recorder.status === 'recording';
+  const limit = answerLimit(item);
   const busy = recorder.status === 'requesting' || recorder.status === 'processing';
 
   const report = useRef(onRecordingChange);
   useLayoutEffect(() => { report.current = onRecordingChange; });
   useEffect(() => { report.current(recording); }, [recording]);
 
-  // The answer has a fixed length, as on the web.
+  // Each question has its own length, as in the exam.
   const { elapsed, stop } = recorder;
   useEffect(() => {
-    if (recording && elapsed >= ANSWER_SECONDS) void stop();
-  }, [recording, elapsed, stop]);
+    if (recording && elapsed >= limit) void stop();
+  }, [recording, elapsed, limit, stop]);
 
   const toggle = () => {
     haptics.tap();
@@ -157,7 +155,7 @@ function QuestionCard({ item, number, recordedSeconds, lost, disabled, onRecordi
   const seconds = recording ? recorder.elapsed : recorder.recording?.durationSeconds ?? recordedSeconds;
   return (
     <View className="rounded-2xl bg-surface p-4" style={{ borderWidth: 1.5, borderColor: recording ? colors.danger : colors.line }}>
-      <Text weight="extrabold" className="text-xs uppercase tracking-wider text-muted">Câu {number}</Text>
+      <Text weight="extrabold" className="text-xs uppercase tracking-wider text-muted">Câu {number} · tối đa {limit} giây</Text>
       <Text className="mt-1 text-[15px] leading-6">{item.question?.prompt}</Text>
       <View className="mt-3 flex-row items-center gap-3">
         <Pressable
@@ -171,7 +169,7 @@ function QuestionCard({ item, number, recordedSeconds, lost, disabled, onRecordi
         </Pressable>
         <View className="flex-1">
           <Text weight="bold" className="text-[15px]">
-            {recording ? `Đang ghi… ${seconds}s / ${ANSWER_SECONDS}s` : seconds > 0 ? `Đã ghi ${seconds} giây` : 'Chạm để ghi âm câu trả lời'}
+            {recording ? `Đang ghi… ${seconds}s / ${limit}s` : seconds > 0 ? `Đã ghi ${seconds} giây` : 'Chạm để ghi âm câu trả lời'}
           </Text>
           <Text className="text-xs text-muted">
             {recording ? 'Chạm lần nữa để dừng' : lost ? 'Bản ghi không còn trên máy, hãy ghi lại' : seconds > 0 ? 'Chạm để ghi lại' : ''}

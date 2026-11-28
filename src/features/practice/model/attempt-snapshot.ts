@@ -6,6 +6,8 @@ export interface TestItem {
   sortOrder: number
   /** `null` when the snapshot is a kind this client cannot render yet. */
   question: Question | null
+  /** Speaking only: how long the spoken answer may last, when the server says. */
+  answerSeconds?: number | null
 }
 
 export interface TestSection {
@@ -159,6 +161,7 @@ export function parseAttemptStructure(structure: AttemptStructure): TestSection[
           id: item.id,
           sortOrder: item.sortOrder,
           question: toQuestion(item.id, item.questionSnapshot, item.sortOrder),
+          answerSeconds: item.answerSeconds ?? null,
         })),
     }))
 }

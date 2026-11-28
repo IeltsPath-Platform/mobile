@@ -39,3 +39,19 @@ describe('minimum words', () => {
     expect(minimumWords('Describe a place.')).toBeNull();
   });
 });
+
+describe('speaking limit', () => {
+  it('takes the length the server gives and falls back to one minute', async () => {
+    const { answerLimit } = await import('@/src/features/placement/model');
+    expect(answerLimit({ answerSeconds: 120 })).toBe(120);
+    expect(answerLimit({ answerSeconds: null })).toBe(60);
+    expect(answerLimit({ answerSeconds: 0 })).toBe(60);
+    expect(answerLimit({})).toBe(60);
+  });
+
+  it('keeps the length when the attempt structure is parsed', async () => {
+    const { parseSections } = await import('@/src/features/practice/model/sections');
+    const [parsed] = parseSections({ sections: [{ id: 's', contentSectionId: 'c', sortOrder: 1, partNo: null, snapshot: { title: 'Speaking', skill: 'SPEAKING', instructions: null, partNo: null, groups: [] }, items: [{ id: 'i', questionVersionId: 'q', sortOrder: 1, questionSnapshot: JSON.stringify({ stem: 'Talk', sortOrder: 1 }), answerSeconds: 90 }] }] });
+    expect(parsed.items[0].answerSeconds).toBe(90);
+  });
+});

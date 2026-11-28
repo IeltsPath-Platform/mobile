@@ -75,6 +75,26 @@ export interface CourseSummary {
   recommended: boolean;
 }
 
+/** One submitted placement attempt in the learner's history. */
+export interface PlacementHistoryItem {
+  attemptId: string;
+  /** Null for an attempt made before the three pools. */
+  pool: PlacementPool | null;
+  submittedAt: string;
+  /** False while essays or recordings are still being graded; the band is null then. */
+  graded: boolean;
+  overallBand: number | null;
+  partial: boolean;
+}
+
+export interface PlacementHistoryPage {
+  items: PlacementHistoryItem[];
+  page: number;
+  size: number;
+  hasNext: boolean;
+}
+
+const HISTORY_PAGE_SIZE = 5;
 const UPLOAD_TIMEOUT_MS = 90_000;
 
 export const placementApi = {
@@ -83,6 +103,9 @@ export const placementApi = {
   release: (assignmentId: string) => apiRequest<void>(`/api/learning/placement-test/assignments/${encodeURIComponent(assignmentId)}/release`, { method: 'POST', auth: true }),
   /** The learner's latest placement attempt, or null (204) when they never started one. */
   current: (signal?: AbortSignal) => apiRequest<ReadingAttempt | null>('/api/assessments/attempts/placement/current', { auth: true, signal }),
+  /** The learner's submitted placement attempts, newest first. */
+  history: (page: number, signal?: AbortSignal) =>
+    apiRequest<PlacementHistoryPage>(`/api/assessments/attempts/placement/history?page=${page}&size=${HISTORY_PAGE_SIZE}`, { auth: true, signal }),
   /** The server recognises a placement exam from its package; the client only says it is on a phone. */
   start: (packageVersionId: string) => apiRequest<ReadingAttempt>('/api/assessments/attempts', {
     method: 'POST', auth: true, body: { packageVersionId, mode: 'STANDARD', channel: 'MOBILE' },

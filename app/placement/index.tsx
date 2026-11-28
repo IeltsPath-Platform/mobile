@@ -12,6 +12,7 @@ import { FormAlert } from '@/src/components/ui/form-alert';
 import { OwlMascot } from '@/src/components/ui/owl-mascot';
 import { Text } from '@/src/components/ui/text';
 import { placementApi, type PlacementPool } from '@/src/features/placement/api';
+import { PlacementHistory } from '@/src/features/placement/history-list';
 import { POOL_META } from '@/src/features/placement/model';
 import { formatExamMonth, hoursPerWeek } from '@/src/features/placement/report';
 import { startErrorMessage, startPlacement } from '@/src/features/placement/start';
@@ -42,6 +43,7 @@ export default function PlacementStartScreen() {
   const attempt = current.data ?? null;
   const inProgress = attempt?.status === 'IN_PROGRESS';
   const submitted = attempt && !inProgress && attempt.status !== 'CANCELLED' && attempt.status !== 'EXPIRED';
+  const openResult = (attemptId: string) => router.push({ pathname: '/placement/[attemptId]/result', params: { attemptId, from: 'history' } } as never);
 
   const refresh = () => Promise.all([
     client.invalidateQueries({ queryKey: ['placement'] }),
@@ -127,27 +129,12 @@ export default function PlacementStartScreen() {
               </View>
             ) : (
               <>
-                {submitted ? (
-                  <Pressable
-                    onPress={() => router.push({ pathname: '/placement/[attemptId]/result', params: { attemptId: attempt.id } } as never)}
-                    accessibilityRole="button"
-                    className="mt-7 flex-row items-center gap-3 rounded-2xl bg-surface p-4 active:opacity-80"
-                    style={{ borderWidth: 1.5, borderColor: colors.line }}>
-                    <View className="flex-1">
-                      <Text weight="extrabold" className="text-base">
-                        {options.data?.currentBand != null ? `Band gần nhất: ${options.data.currentBand.toFixed(1)}` : 'Bài gần nhất của bạn'}
-                      </Text>
-                      <Text className="text-sm text-muted">Xem kết quả chi tiết</Text>
-                    </View>
-                  </Pressable>
-                ) : null}
-
                 {goal.data ? (
                   <Pressable
                     onPress={() => router.push('/placement/goal' as never)}
                     accessibilityRole="button"
                     accessibilityLabel="Sửa mục tiêu"
-                    className="mt-3 flex-row items-center gap-3 rounded-2xl bg-surface p-4 active:opacity-80"
+                    className="mt-7 flex-row items-center gap-3 rounded-2xl bg-surface p-4 active:opacity-80"
                     style={{ borderWidth: 1.5, borderColor: colors.line }}>
                     <View className="h-10 w-10 items-center justify-center rounded-xl bg-accent-soft"><Target size={20} color={colors.accentDeep} /></View>
                     <View className="flex-1">
@@ -193,6 +180,7 @@ export default function PlacementStartScreen() {
                 ) : null}
               </>
             )}
+            <PlacementHistory onOpen={openResult} fallbackAttemptId={submitted ? attempt.id : null} />
             {error ? <View className="mt-4"><FormAlert message={error} /></View> : null}
           </ScrollView>
 

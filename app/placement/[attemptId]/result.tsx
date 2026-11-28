@@ -22,7 +22,9 @@ const goHome = () => router.dismissTo('/(tabs)' as never);
 
 /** Waits for the grade (essays and recordings are graded after submit), then shows the report. */
 export default function PlacementResultScreen() {
-  const { attemptId = '' } = useLocalSearchParams<{ attemptId: string }>();
+  const { attemptId = '', from } = useLocalSearchParams<{ attemptId: string; from?: string }>();
+  // Opened from the history list, leaving goes back there; after a test it goes home, not to the submitted test.
+  const leave = from === 'history' ? () => router.back() : goHome;
   const insets = useSafeAreaInsets();
   const client = useQueryClient();
   const result = useQuery({
@@ -44,9 +46,10 @@ export default function PlacementResultScreen() {
 
   // The test is over: Back leaves for home rather than returning to the submitted test underneath.
   useFocusEffect(useCallback(() => {
+    if (from === 'history') return undefined;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => { goHome(); return true; });
     return () => subscription.remove();
-  }, []));
+  }, [from]));
 
   const grading = result.isPending || (result.isFetching && !result.data);
 
@@ -54,7 +57,7 @@ export default function PlacementResultScreen() {
     return (
       <View className="flex-1 bg-canvas">
         <View className="flex-row items-center justify-end px-3" style={{ paddingTop: Math.max(insets.top, 12) }}>
-          <Pressable onPress={goHome} accessibilityRole="button" accessibilityLabel="Đóng" className="h-11 w-11 items-center justify-center rounded-full active:opacity-60">
+          <Pressable onPress={leave} accessibilityRole="button" accessibilityLabel="Đóng" className="h-11 w-11 items-center justify-center rounded-full active:opacity-60">
             <X size={22} color={colors.ink} />
           </Pressable>
         </View>
@@ -89,7 +92,7 @@ export default function PlacementResultScreen() {
       </ScrollView>
       <View className="px-5 pt-2" style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
         {!grading ? <Button label="Kiểm tra lại" onPress={() => void result.refetch()} /> : null}
-        <Button className="mt-1" variant="ghost" label="Về trang Hôm nay" onPress={goHome} />
+        <Button className="mt-1" variant="ghost" label={from === 'history' ? 'Quay lại' : 'Về trang Hôm nay'} onPress={leave} />
       </View>
     </View>
   );
