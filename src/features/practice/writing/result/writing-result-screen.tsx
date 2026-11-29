@@ -17,6 +17,7 @@ import { Sheet } from '../../components/sheet';
 import { mapKnowledgeJudgments, mapStudyPoints } from '../../model/essay-mappers';
 import { correctedEssay, errorNames, markEssay, segmentAt } from '../../model/writing-result-model';
 import { formatClock } from '../../model/clock';
+import { GRADING_POLL_MAX_READS, GRADING_POLL_MS, writingNotice } from '../../model/writing-status';
 import { loadResultContext, lowestIndex, measureEssay, roundBand } from '../../model/writing-text';
 import { BandScore, SkillBand } from '../../components/skill-band';
 import { leaveToCatalog } from '../../components/test-shell';
@@ -45,9 +46,8 @@ export function WritingResultScreen({ submissionId }: { submissionId: string }) 
   const submission = useQuery({
     queryKey: ['practice', 'writing-submission', submissionId],
     queryFn: ({ signal }) => getWritingSubmission(submissionId, signal),
-    // Only GRADING moves on by itself; PAYMENT_PENDING waits for the learner to resend, so polling it would never end.
-    // Polling stops after about 3 minutes: a grade stuck that long is taken over by the server on the next send.
-    refetchInterval: (query) => (query.state.data?.status === 'GRADING' && query.state.dataUpdateCount < 60 ? 3000 : false),
+    // Only GRADING moves on by itself; PAYMENT_PENDING waits for the learner, so polling it would never end.
+    refetchInterval: (query) => (query.state.data?.status === 'GRADING' && query.state.dataUpdateCount < GRADING_POLL_MAX_READS ? GRADING_POLL_MS : false),
   });
   const context = useQuery({ queryKey: ['practice', 'writing-context', submissionId], queryFn: () => loadResultContext(submissionId), staleTime: Infinity });
   const status = submission.data?.status;
@@ -85,13 +85,19 @@ export function WritingResultScreen({ submissionId }: { submissionId: string }) 
       </View>
     );
   }
+  const notice = writingNotice(data);
   if (data.status !== 'GRADED') {
     return (
       <View className="flex-1 bg-canvas">
         <BackHeader title="Kết quả Writing" fallbackHref={CATALOG} />
-        <EmptyState title="Bài viết chưa có điểm" message={data.status === 'PAYMENT_PENDING'
-          ? 'Bài đã được chấm nhưng chưa trừ được point nên kết quả chưa mở. Hãy kiểm tra số dư rồi gửi chấm lại bài này; point chỉ bị trừ khi bạn nhận được kết quả.'
-          : 'Bài này chưa được chấm xong. Point chỉ bị trừ khi chấm thành công, bạn có thể làm lại từ danh mục Writing.'} mood="oops" action={<Button label="Về danh mục Writing" variant="secondary" onPress={() => leaveToCatalog(CATALOG)} />} />
+        <EmptyState
+          title={notice?.title ?? 'Bài viết chưa có điểm'}
+          message={notice?.message ?? 'Bài này chưa được chấm xong. Point chỉ bị trừ khi chấm thành công.'}
+          mood="oops"
+          action={notice?.canRetry
+            ? <Button label="Thử lại" loading={submission.isRefetching} onPress={() => void submission.refetch()} />
+            : <Button label="Về danh mục Writing" variant="secondary" onPress={() => leaveToCatalog(CATALOG)} />}
+        />
       </View>
     );
   }

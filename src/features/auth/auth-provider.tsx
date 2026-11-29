@@ -10,6 +10,7 @@ import { registerCurrentInstallation, unregisterCurrentInstallation } from '@/sr
 
 import { authApi } from './api';
 import { adoptSessionOwner, clearUserData } from './clear-user-data';
+import { isLearner, NotLearnerError } from './learner-only';
 import type { LoginInput, RegisterInput } from './schemas';
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
@@ -19,6 +20,8 @@ type AuthContextValue = {
   authEnabled: boolean;
   /** True after the server ended the session on its own, so the sign-in screens can say why they appeared. */
   sessionExpired: boolean;
+  /** True after a saved session turned out to belong to a staff account, which the app signed out. */
+  learnerOnly: boolean;
   signIn: (input: LoginInput) => Promise<void>;
   signInWithGoogle: (idToken: string) => Promise<void>;
   signUp: (input: RegisterInput) => Promise<void>;
@@ -86,14 +89,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => tokenSubscription?.remove();
   }, [status]);
 
+  const [learnerOnly, setLearnerOnly] = useState(false);
+
   const startSession = useCallback(
     async (tokens: { accessToken: string; refreshToken: string }) => {
       await tokenStorage.save({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
+      // Checked before the device is handed over, so a staff sign-in does not wipe the drafts of the learner who uses
+      // this phone. When the profile cannot be read the learner is let in: the server still checks every request.
+      const me = await authApi.me().catch(() => null);
+      if (me && !isLearner(me)) {
+        await authApi.logout(tokens.refreshToken).catch(() => undefined);
+        await tokenStorage.clear();
+        void signOutGoogle();
+        throw new NotLearnerError();
+      }
       // Work left on the device by another account (drafts, recordings) must not reach this learner.
       await adoptSessionOwner(tokens.accessToken);
       void queryClient.cancelQueries();
       queryClient.clear();
+      if (me) queryClient.setQueryData(currentUserQueryKey, me);
       setSessionExpired(false);
+      setLearnerOnly(false);
       setStatus('authenticated');
     },
     [queryClient],
@@ -158,9 +174,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('unauthenticated');
   }, [queryClient]);
 
+  // A session saved before this check (or a role removed since) is ended the first time the profile is read.
+  useEffect(() => {
+    if (!AUTH_ENABLED || status !== 'authenticated') return;
+    let active = true;
+    void queryClient.fetchQuery({ queryKey: currentUserQueryKey, queryFn: authApi.me, staleTime: 5 * 60_000 })
+      .then((me) => {
+        if (!active || isLearner(me)) return;
+        void signOut().then(() => setLearnerOnly(true));
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [status, queryClient, signOut]);
+
   const value = useMemo(
-    () => ({ status, authEnabled: AUTH_ENABLED, sessionExpired, signIn, signInWithGoogle, signUp, signOut }),
-    [status, sessionExpired, signIn, signInWithGoogle, signUp, signOut],
+    () => ({ status, authEnabled: AUTH_ENABLED, sessionExpired, learnerOnly, signIn, signInWithGoogle, signUp, signOut }),
+    [status, sessionExpired, learnerOnly, signIn, signInWithGoogle, signUp, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

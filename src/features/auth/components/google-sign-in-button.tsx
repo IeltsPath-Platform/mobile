@@ -10,6 +10,7 @@ import { haptics } from '@/src/lib/haptics';
 
 import { useAuth } from '../auth-provider';
 import { configureGoogle, loadGoogleSignin } from '../google';
+import { NotLearnerError } from '../learner-only';
 
 const GOOGLE_ERRORS: Record<string, string> = {
   GOOGLE_SIGNIN_NOT_ALLOWED: 'Tài khoản này không đăng nhập bằng Google được. Hãy dùng email và mật khẩu.',
@@ -21,6 +22,7 @@ const GOOGLE_ERRORS: Record<string, string> = {
 const EXPO_GO_MESSAGE = 'Bản ứng dụng này chưa hỗ trợ đăng nhập Google. Hãy cập nhật ứng dụng, hoặc dùng email và mật khẩu.';
 
 function describe(error: unknown, google: ReturnType<typeof loadGoogleSignin>): string | null {
+  if (error instanceof NotLearnerError) return error.message;
   if (error instanceof ApiError) return (error.code && GOOGLE_ERRORS[error.code]) || error.message;
   if (google?.isErrorWithCode(error)) {
     const { statusCodes } = google;

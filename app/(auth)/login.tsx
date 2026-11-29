@@ -13,10 +13,11 @@ import { AuthLink } from '@/src/features/auth/components/auth-link';
 import { AuthScreen } from '@/src/features/auth/components/auth-screen';
 import { GoogleSignInButton } from '@/src/features/auth/components/google-sign-in-button';
 import { applyApiError } from '@/src/features/auth/form-errors';
+import { LEARNER_ONLY_MESSAGE } from '@/src/features/auth/learner-only';
 import { loginSchema, type LoginInput } from '@/src/features/auth/schemas';
 
 export default function LoginScreen() {
-  const { signIn, sessionExpired } = useAuth();
+  const { signIn, sessionExpired, learnerOnly } = useAuth();
   const [formError, setFormError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const passwordRef = useRef<TextInputInstance>(null);
@@ -57,7 +58,7 @@ export default function LoginScreen() {
     <AuthScreen
       title="Đăng nhập"
       footer={<AuthLink prompt="Chưa có tài khoản?" label="Đăng ký" href="/register" />}>
-      {formError ? <FormAlert message={formError} /> : sessionExpired ? <FormAlert message="Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." /> : null}
+      {formError ? <FormAlert message={formError} /> : learnerOnly ? <FormAlert message={LEARNER_ONLY_MESSAGE} /> : sessionExpired ? <FormAlert message="Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." /> : null}
 
       <Controller
         control={control}
