@@ -44,7 +44,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/owl/hero-cheer.png",
+          "image": "./assets/images/owl/hero-cheer-raster.png",
           "resizeMode": "contain",
           "imageWidth": 220,
           "backgroundColor": "#123ab5"
