@@ -30,6 +30,23 @@ import { unreadQueryKey } from "@/src/features/community/use-unread";
 
 const SPLASH = colors.accent;
 const AI_REPORT_RESOLVED = "learning.ai-result-report-resolved.v1";
+/** The refund reaches the wallet a few seconds after the push (it waits for Learning's reward relay). */
+const REFUND_SETTLE_MS = 8000;
+
+/**
+ * An answered report changes its status and may refund points: the reports, the balance and Premium shown in the
+ * profile are read again now, and once more after the refund has had time to land.
+ */
+function refreshAfterReportAnswer(timers: Set<ReturnType<typeof setTimeout>>) {
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ["access"] });
+    void queryClient.invalidateQueries({ queryKey: ["practice", "ai-report"] });
+    void queryClient.invalidateQueries({ queryKey: ["practice", "ai-reports"] });
+  };
+  refresh();
+  const timer = setTimeout(() => { timers.delete(timer); refresh(); }, REFUND_SETTLE_MS);
+  timers.add(timer);
+}
 
 // Mobile currently has no notification WebSocket subscription, so keep the native foreground banner visible.
 Notifications.setNotificationHandler({
@@ -116,6 +133,7 @@ function RootNavigator() {
     // `ready`: on a cold start the navigator is not mounted yet and a push now would be lost.
     if (!isAuthenticated || !ready) return;
     let handledResponseKey: string | undefined;
+    const timers = new Set<ReturnType<typeof setTimeout>>();
     const openNotification = (response: Notifications.NotificationResponse) => {
       const responseKey = `${response.notification.request.identifier}:${response.actionIdentifier}`;
       if (handledResponseKey === responseKey) return;
@@ -123,6 +141,7 @@ function RootNavigator() {
       const data = response.notification.request.content.data as Record<string, unknown>;
       // The answer to a report of an AI result opens the result itself (the push data carries it as strings).
       if (data?.eventType === AI_REPORT_RESOLVED) {
+        refreshAfterReportAnswer(timers);
         const text = (key: string) => (typeof data[key] === "string" ? (data[key] as string) : null);
         void openReportedResult({ subjectType: text("subjectType"), subjectId: text("subjectId"), attemptId: text("attemptId") });
       } else {
@@ -132,14 +151,19 @@ function RootNavigator() {
     };
     const subscription = Notifications.addNotificationResponseReceivedListener(openNotification);
     // A push that arrives with the app open refreshes the badge and the list at once, so the count needs no fast polling.
-    const received = Notifications.addNotificationReceivedListener(() => {
+    const received = Notifications.addNotificationReceivedListener((notification) => {
       void queryClient.invalidateQueries({ queryKey: unreadQueryKey });
       void queryClient.invalidateQueries({ queryKey: ["community", "notifications"] });
+      if (notification.request.content.data?.eventType === AI_REPORT_RESOLVED) refreshAfterReportAnswer(timers);
     });
     void Notifications.getLastNotificationResponseAsync().then((response) => {
       if (response) openNotification(response);
     }).catch(() => undefined);
-    return () => { subscription.remove(); received.remove(); };
+    return () => {
+      subscription.remove();
+      received.remove();
+      timers.forEach(clearTimeout);
+    };
   }, [isAuthenticated, ready, router]);
 
   if (!ready || (AUTH_ENABLED && status === "loading")) {
