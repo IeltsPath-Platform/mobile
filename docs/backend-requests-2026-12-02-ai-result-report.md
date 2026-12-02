@@ -9,6 +9,33 @@ trong 24 giờ (429 `AI_RESULT_REPORT_LIMIT`); hàng chờ và màn chi tiết c
 `FEEDBACK`; từ chối; hoàn 3 point (Writing) và 5 point (Speaking); Premium không được hoàn; thông báo trong app có đủ
 `title`, `body`, `data`; thông báo đẩy tới được điện thoại.
 
+## Cập nhật sau phản hồi của backend (02/12/2026)
+
+Backend đã sửa ở nhánh `fix/ai-result-report-mobile-follow-ups` (PR #265, **chưa merge vào `main`** lúc ghi):
+
+| Mục | Trạng thái |
+| --- | --- |
+| 1. Dữ liệu FCM | Đã sửa (`reportId`, `subjectType`, `subjectId`, `attemptId` dạng chuỗi). Mobile đã nối: bấm thông báo đẩy mở thẳng bài. Cần build lại `notification-service`. |
+| 1b. Speaking bài kiểm tra đầu vào | Backend đang làm. |
+| 2. Hoàn point chậm | Đã sửa: bộ chuyển phần thưởng chạy mỗi 5 giây (`learning.rewards.relay-interval: PT5S`). Cần Config Server nhận cấu hình mới. Mobile đã đổi câu thành "sẽ được hoàn". |
+| 3. Từ ngữ | Đã thống nhất "giáo viên" cho thông báo, thông báo đẩy và email trả lời học viên. |
+| 4. Định dạng lỗi | Giữ nguyên có chủ đích; mobile vẫn đọc được cả hai kiểu. |
+| 5. Build lại sau khi pull | Đã ghi vào `docs/local-development.md` mục 2. |
+
+## 6. Thông báo đẩy vẫn thiếu dữ liệu báo cáo sau PR #265 (cần sửa)
+
+- **Thử trên máy thật (02/12, 23:18, backend `415afd27`, `notification-service` build lại):** thông báo đẩy gửi thành công
+  (`notification_push_deliveries.status = SENT`, có `provider_message_id`), tới điện thoại, nhưng bấm vào chỉ mở được tab
+  "Báo cáo AI" của app: dữ liệu FCM không có `subjectType`/`subjectId`.
+- **Nguyên nhân:** `PushDeliveryRepositoryAdapter.loadCurrentBinding()` (khoảng dòng 106–121) chỉ `SELECT` các cột cũ của
+  `notifications` và gọi constructor `Notification(...)` không có `title`, `body` và dữ liệu báo cáo. Vì vậy
+  `notification.data()` là null và `FcmPushSender.payload()` không thêm trường nào. `FcmPushPayloadTest` không bắt được vì
+  tự tạo `Notification` có dữ liệu, không đi qua câu truy vấn.
+- **Đề nghị:** thêm `n.title, n.body, n.report_id, n.subject_type, n.subject_id, n.attempt_id` vào câu truy vấn và dựng
+  `Notification` kèm `data` (giống `NotificationRepositoryAdapter`), cộng một test Testcontainers đi từ dòng
+  `notification_push_deliveries` tới payload. Mobile không cần sửa thêm.
+- Hoàn point đã đo lại: **3,8 giây** sau khi giáo viên chấp nhận (trước đây ~40 giây).
+
 ## 1. Thông báo đẩy `learning.ai-result-report-resolved.v1` không kèm dữ liệu báo cáo (cần làm)
 
 - **Ở đâu:** `notification-service`, hàm `FcmPushSender.payload()` chỉ đưa vào dữ liệu FCM các trường `notificationId`,

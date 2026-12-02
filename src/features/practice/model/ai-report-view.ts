@@ -43,7 +43,8 @@ export type ReportTone = 'wait' | 'done' | 'stop';
 export function reportOutcome(report: AiResultReport, now = Date.now()): { tone: ReportTone; title: string; text: string } {
   if (report.status === 'ACCEPTED') {
     const what = report.fault === 'FEEDBACK' ? 'Giáo viên xác nhận nhận xét của AI chưa phù hợp.' : 'Giáo viên xác nhận điểm AI chấm chưa đúng.';
-    const refund = report.refundedPoints > 0 ? ` Bạn được hoàn ${report.refundedPoints} point.` : '';
+    // The refund reaches the wallet through a queue a few seconds later, so it is announced, not claimed as done.
+    const refund = report.refundedPoints > 0 ? ` ${report.refundedPoints} point sẽ được hoàn vào ví của bạn.` : '';
     return { tone: 'done', title: 'Báo cáo được chấp nhận', text: what + refund };
   }
   if (report.status === 'DISMISSED') {

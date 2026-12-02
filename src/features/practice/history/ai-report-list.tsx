@@ -62,7 +62,7 @@ function ReportRow({ item }: { item: AiResultReportListItem }) {
           </View>
         </View>
         <Text weight="bold" numberOfLines={2} className="text-sm text-ink">{item.promptPreview || 'Bài làm đã chấm'}</Text>
-        <Text className="text-xs text-muted">Lý do: {reasonLabel(item.reason)}{item.status === 'ACCEPTED' && item.refundedPoints > 0 ? ` · Đã hoàn ${item.refundedPoints} point` : ''}</Text>
+        <Text className="text-xs text-muted">Lý do: {reasonLabel(item.reason)}{item.status === 'ACCEPTED' && item.refundedPoints > 0 ? ` · Hoàn ${item.refundedPoints} point` : ''}</Text>
         {item.resolutionNote ? <Text numberOfLines={3} className="text-xs leading-4 text-ink">Giáo viên: {item.resolutionNote}</Text> : null}
       </View>
       {openable ? <ChevronRight size={18} color={colors.muted} /> : null}

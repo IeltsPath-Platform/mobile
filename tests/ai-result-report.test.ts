@@ -75,7 +75,7 @@ describe('report form and outcome', () => {
 
   it('names the refund only when points were refunded', () => {
     const accepted = reportOutcome(report({ status: 'ACCEPTED', fault: 'SCORE', refundedPoints: 3 }));
-    expect(accepted).toMatchObject({ tone: 'done', text: expect.stringContaining('hoàn 3 point') });
+    expect(accepted).toMatchObject({ tone: 'done', text: expect.stringContaining('3 point sẽ được hoàn') });
     expect(reportOutcome(report({ status: 'ACCEPTED', fault: 'FEEDBACK', refundedPoints: 0 })).text).not.toMatch(/hoàn/);
     expect(reportOutcome(report({ status: 'DISMISSED' })).tone).toBe('stop');
   });

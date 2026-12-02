@@ -25,9 +25,11 @@ import { ThemeSheetHost } from "@/src/features/settings/components/theme-sheet";
 import { AppThemeProvider, rootScreenLayout } from "@/src/theme/app-theme";
 import { colors } from "@/src/theme";
 import { getNotificationRoute } from "@/src/features/community/push-notifications";
+import { openReportedResult } from "@/src/features/practice/components/open-reported-result";
 import { unreadQueryKey } from "@/src/features/community/use-unread";
 
 const SPLASH = colors.accent;
+const AI_REPORT_RESOLVED = "learning.ai-result-report-resolved.v1";
 
 // Mobile currently has no notification WebSocket subscription, so keep the native foreground banner visible.
 Notifications.setNotificationHandler({
@@ -119,7 +121,13 @@ function RootNavigator() {
       if (handledResponseKey === responseKey) return;
       handledResponseKey = responseKey;
       const data = response.notification.request.content.data as Record<string, unknown>;
-      router.push(getNotificationRoute(data) as never);
+      // The answer to a report of an AI result opens the result itself (the push data carries it as strings).
+      if (data?.eventType === AI_REPORT_RESOLVED) {
+        const text = (key: string) => (typeof data[key] === "string" ? (data[key] as string) : null);
+        void openReportedResult({ subjectType: text("subjectType"), subjectId: text("subjectId"), attemptId: text("attemptId") });
+      } else {
+        router.push(getNotificationRoute(data) as never);
+      }
       void Notifications.clearLastNotificationResponseAsync().catch(() => undefined);
     };
     const subscription = Notifications.addNotificationResponseReceivedListener(openNotification);

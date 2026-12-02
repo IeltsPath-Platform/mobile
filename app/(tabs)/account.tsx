@@ -37,7 +37,7 @@ import { communityApi } from '@/src/features/community/api';
 import { useUnread } from '@/src/features/community/use-unread';
 import { profileApi, profileQueryKeys } from '@/src/features/profile/api';
 import { ProfileHero } from '@/src/features/profile/components/profile-hero';
-import { ProfileRewardsCard } from '@/src/features/profile/components/profile-rewards-card';
+import { ProfileWalletCard } from '@/src/features/profile/components/profile-wallet-card';
 import { THEME_LABEL, openThemeSheet } from '@/src/features/settings/components/theme-sheet';
 import { AppSettingsPanel } from '@/src/features/settings/components/app-settings-panel';
 import {
@@ -46,8 +46,6 @@ import {
   SettingsSection,
 } from '@/src/features/settings/components/settings-rows';
 import { clearAppSettingsStorage, useAppSettings } from '@/src/features/settings/use-app-settings';
-import { vocabApi } from '@/src/features/vocab/api';
-import { useStudyTimezone } from '@/src/features/flashcards/queries';
 import { ApiError } from '@/src/lib/api-client';
 import { haptics } from '@/src/lib/haptics';
 import { colors } from '@/src/theme';
@@ -109,14 +107,6 @@ export default function AccountScreen() {
     staleTime: 60_000,
   });
 
-  const timezone = useStudyTimezone();
-  const achievementsQuery = useQuery({
-    queryKey: ['vocab', 'achievements', timezone],
-    queryFn: () => vocabApi.achievements(timezone),
-    enabled: signedIn,
-    staleTime: 60_000,
-  });
-
   const unread = useUnread();
   const { settings } = useAppSettings();
   
@@ -134,7 +124,6 @@ export default function AccountScreen() {
         profileQueryKeys.user,
         profileQueryKeys.learner,
         ['community', 'relationship', user?.id],
-        ['vocab', 'achievements'],
         ['community', 'unread'],
       ] as const,
     [user?.id],
@@ -176,8 +165,8 @@ export default function AccountScreen() {
         userQuery.refetch(),
         learnerQuery.refetch(),
         relationshipsQuery.refetch(),
-        achievementsQuery.refetch(),
         unread.refetch(),
+        queryClient.invalidateQueries({ queryKey: ['access'] }),
       ]);
     } finally {
       setPullRefreshing(false);
@@ -242,13 +231,10 @@ export default function AccountScreen() {
   const avatarReference = learnerQuery.data?.avatarReference;
   const band = learnerQuery.data?.selfReportedBand != null ? `Band ${learnerQuery.data.selfReportedBand}` : null;
   const followersCount = relationshipsQuery.data?.followerCount ?? (relationshipsQuery.isPending ? '…' : '—');
-  const achievementItems = achievementsQuery.data?.items;
-  const hasSummaryError =
-    learnerQuery.isError || relationshipsQuery.isError || achievementsQuery.isError;
+  const hasSummaryError = learnerQuery.isError || relationshipsQuery.isError;
   const retrySummary = () => {
     if (learnerQuery.isError) void learnerQuery.refetch();
     if (relationshipsQuery.isError) void relationshipsQuery.refetch();
-    if (achievementsQuery.isError) void achievementsQuery.refetch();
   };
 
   return (
@@ -335,13 +321,9 @@ export default function AccountScreen() {
             </View>
           ) : null}
 
-          <ProfileRewardsCard
-            items={achievementItems}
-            loading={achievementsQuery.isPending}
-            onOpenAll={() => router.push('/achievements' as never)}
-          />
-
-          <View className="h-5" />
+          <View className="mb-5 mt-4">
+            <ProfileWalletCard />
+          </View>
           <SettingsSection title="Nội dung khác">
             <SettingsLinkRow
               icon={Palette}
