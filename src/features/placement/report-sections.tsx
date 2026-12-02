@@ -1,14 +1,16 @@
+import { useQuery } from '@tanstack/react-query';
 import { Check, ChevronRight, X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Button } from '@/src/components/ui/button';
 import { Text } from '@/src/components/ui/text';
+import { AiResultReportPanel } from '@/src/features/practice/components/ai-result-report';
 import { Sheet } from '@/src/features/practice/components/sheet';
 import { openOnWeb, WEB_APP_URL } from '@/src/features/practice/api/learning-links';
 import { colors } from '@/src/theme';
 
-import type { CourseSummary, LearningGoal, PlacementReportSection, PlacementResult, PlacementSkill } from './api';
+import { essayItemId, placementApi, type CourseSummary, type LearningGoal, type PlacementReportSection, type PlacementResult, type PlacementSkill } from './api';
 import { SKILL_LABEL } from './model';
 import { CRITERION_NAMES, daysUntil, feasibility, formatExamMonth, hoursPerWeek, SPEAKING_REVIEW } from './report';
 
@@ -121,7 +123,7 @@ export function GoalRow({ overall, goal, onSetGoal }: { overall: number; goal: L
 
 /* ---------- Skills ---------- */
 
-export function SkillRows({ result, bands }: { result: PlacementResult; bands: Map<PlacementSkill, number> }) {
+export function SkillRows({ result, bands, attemptId }: { result: PlacementResult; bands: Map<PlacementSkill, number>; attemptId: string }) {
   const [openSkill, setOpenSkill] = useState<PlacementSkill | null>(null);
   const present = SKILLS.filter((skill) => result.sections.some((section) => section.skill === skill));
   const sectionsOf = (skill: PlacementSkill) => result.sections.filter((section) => section.skill === skill);
@@ -147,7 +149,7 @@ export function SkillRows({ result, bands }: { result: PlacementResult; bands: M
       </Group>
 
       <Sheet visible={openSkill !== null} title={openSkill ? SKILL_LABEL[openSkill] : ''} subtitle={openSkill ? detail(openSkill) : undefined} onClose={() => setOpenSkill(null)}>
-        {openSkill === 'WRITING' ? <WritingDetail sections={sectionsOf('WRITING')} />
+        {openSkill === 'WRITING' ? <WritingDetail sections={sectionsOf('WRITING')} attemptId={attemptId} />
           : openSkill === 'SPEAKING' ? <SpeakingDetail feedback={result.speakingFeedback ?? null} />
             : openSkill ? <QuestionsDetail sections={sectionsOf(openSkill)} /> : null}
       </Sheet>
@@ -211,8 +213,15 @@ function CriteriaList({ criteria }: { criteria: { name: string; band: number | n
   );
 }
 
-function WritingDetail({ sections }: { sections: PlacementReportSection[] }) {
+function WritingDetail({ sections, attemptId }: { sections: PlacementReportSection[]; attemptId: string }) {
   const essays = sections.flatMap((section) => section.essays);
+  // Read only to let the learner report an AI-graded essay; a failed read just leaves the report button out.
+  const grades = useQuery({
+    queryKey: ['placement', 'test-grades', attemptId],
+    queryFn: ({ signal }) => placementApi.testGrades(attemptId, signal),
+    enabled: essays.some((essay) => essay.feedback !== null),
+    staleTime: 60_000,
+  });
   if (!essays.length) return <Text className="py-4 text-sm text-muted">Phần này không có bài viết.</Text>;
   return (
     <View className="gap-6 pb-2">
@@ -235,6 +244,7 @@ function WritingDetail({ sections }: { sections: PlacementReportSection[] }) {
                         {essay.feedback.focus.map((item) => <Text key={item} className="mt-1 text-[14px] leading-5">• {item}</Text>)}
                       </>
                     ) : null}
+                    <EssayReport itemId={essayItemId(grades.data, essay)} />
                   </>
                 )}
         </View>
@@ -261,6 +271,12 @@ function SpeakingDetail({ feedback }: { feedback: PlacementResult['speakingFeedb
 }
 
 /* ---------- Courses ---------- */
+
+/** The report box of one graded essay; nothing when the essay was not graded by Learning's AI (no item to name). */
+function EssayReport({ itemId }: { itemId: string | null }) {
+  if (!itemId) return null;
+  return <View className="mt-3"><AiResultReportPanel subjectType="ASSESSMENT_ESSAY" subjectId={itemId} /></View>;
+}
 
 export function CourseRow({ courses }: { courses: CourseSummary[] }) {
   const [open, setOpen] = useState(false);

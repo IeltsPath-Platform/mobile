@@ -59,6 +59,20 @@ export interface PlacementReportEssay {
   feedback: { summary: string | null; criteria: { code: string; band: number | null; comment: string | null }[]; focus: string[] } | null;
 }
 
+/** Only the fields the app reads from `/api/learning/test-grades/{attemptId}`. */
+export interface PlacementTestGrades {
+  writing: { attemptItemId: string; submission: { task?: string | null; overallBand?: number | null } }[];
+}
+
+/**
+ * The attempt item of a graded essay, matched as the web matches it: same task and the band the report shows, so a late
+ * grade with another band is not the one reported.
+ */
+export function essayItemId(grades: PlacementTestGrades | undefined, essay: Pick<PlacementReportEssay, 'task' | 'band'>) {
+  if (!grades || essay.band === null) return null;
+  return grades.writing.find((item) => item.submission.task === essay.task && item.submission.overallBand === essay.band)?.attemptItemId ?? null;
+}
+
 export interface LearningGoal {
   targetBand: number;
   /** ISO date (yyyy-mm-dd) in the future, or null when the learner has not picked one. */
@@ -119,6 +133,12 @@ export const placementApi = {
     const result = await apiRequest<PlacementResult>(`/api/assessments/attempts/${attemptId}/placement-result`, { auth: true, signal });
     return { ...result, sections: result.sections ?? [] };
   },
+  /**
+   * The essays Learning graded behind the report's Writing band, each with its attempt item: the item is what a learner
+   * names when reporting the AI result (as the web does).
+   */
+  testGrades: (attemptId: string, signal?: AbortSignal) =>
+    apiRequest<PlacementTestGrades>(`/api/learning/test-grades/${encodeURIComponent(attemptId)}`, { auth: true, signal }),
   /** The learner's study goal, or null when none is set (404). */
   goal: async (signal?: AbortSignal) => {
     try {

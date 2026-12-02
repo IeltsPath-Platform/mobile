@@ -15,6 +15,7 @@ import { CommunityAvatar } from '@/src/features/community/components/community-i
 import { timeAgo } from '@/src/features/community/format';
 import { isReadNotification, removeNotifications } from '@/src/features/community/notification-cache';
 import { unreadQueryKey, useUnread } from '@/src/features/community/use-unread';
+import { openReportedResult } from '@/src/features/practice/components/open-reported-result';
 import { ApiError } from '@/src/lib/api-client';
 import { haptics } from '@/src/lib/haptics';
 import { colors } from '@/src/theme';
@@ -47,10 +48,16 @@ const systemTexts: Record<string, string> = {
   'access.subscription-granted.v1': 'Bạn đã được nâng cấp Premium.',
   'access.subscription-expiry-notice.v1': 'Gói Premium của bạn sắp hết hạn hoặc đã hết hạn.',
   'library.vocabulary-review-due.v1': 'Bạn có từ vựng đến hạn ôn. Chạm để mở Flashcards.',
+  'learning.ai-result-report-resolved.v1': 'Giáo viên đã trả lời báo cáo kết quả AI chấm của bạn.',
 };
 
+const AI_REPORT_RESOLVED = 'learning.ai-result-report-resolved.v1';
 const isSystemNotification = (type: string) => !type.startsWith('community.');
-const systemText = (type: string) => systemTexts[type] ?? 'Bạn có thông báo mới.';
+/** A notice that carries its own text is shown with it; the others use the app's wording of their type. */
+const systemText = (item: Notification) => {
+  const own = [item.title, item.body].filter((part): part is string => Boolean(part?.trim())).join('. ');
+  return own || (systemTexts[item.eventType] ?? 'Bạn có thông báo mới.');
+};
 
 /** Icon + tint for the small badge on each avatar, so the event type reads before the text does. */
 function eventBadge(type: string): { Icon: LucideIcon; color: string } {
@@ -108,7 +115,7 @@ const NotificationRow = memo(function NotificationRow({ item, onOpen, onDelete }
   const { Icon, color } = eventBadge(item.eventType);
   const name = actor?.displayName ?? 'Thành viên';
   const label = eventLabel(item.eventType);
-  const spoken = system ? systemText(item.eventType) : `${name} ${label}`;
+  const spoken = system ? systemText(item) : `${name} ${label}`;
 
   return (
     <Pressable
@@ -135,7 +142,12 @@ const NotificationRow = memo(function NotificationRow({ item, onOpen, onDelete }
       )}
       <View className="ml-3.5 flex-1">
         {system ? (
-          <Text className="text-base leading-[22px] text-ink" numberOfLines={3}>{systemText(item.eventType)}</Text>
+          item.title?.trim() ? (
+            <Text className="text-base leading-[22px] text-ink" numberOfLines={3}>
+              <Text weight="black">{item.title.trim()}</Text>
+              {item.body?.trim() ? `\n${item.body.trim()}` : ''}
+            </Text>
+          ) : <Text className="text-base leading-[22px] text-ink" numberOfLines={3}>{systemText(item)}</Text>
         ) : (
           <Text className="text-base leading-[22px]" numberOfLines={3}>
             <Text weight="black">{name}</Text>
@@ -299,6 +311,11 @@ export default function NotificationsScreen({ inTab = false }: { inTab?: boolean
     }
     if (item.eventType === 'library.vocabulary-review-due.v1') {
       router.push('/(tabs)/flashcards' as never);
+      return;
+    }
+    if (item.eventType === AI_REPORT_RESOLVED) {
+      // The reported result: a practice result, the placement report of a test essay, else the list of reports.
+      void openReportedResult(item.data ?? {});
       return;
     }
     // Other system notices have no screen in the app yet; opening one only marks it read.

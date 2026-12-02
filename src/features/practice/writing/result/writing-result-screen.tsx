@@ -13,6 +13,7 @@ import { safeErrorMessage } from '@/src/lib/error-message';
 import { colors } from '@/src/theme';
 
 import { getWritingSubmission, type WritingCorrection, type WritingCriterion, type WritingSubmission } from '../../api/writing';
+import { AiResultReportPanel } from '../../components/ai-result-report';
 import { Sheet } from '../../components/sheet';
 import { mapKnowledgeJudgments, mapStudyPoints } from '../../model/essay-mappers';
 import { correctedEssay, errorNames, markEssay, segmentAt } from '../../model/writing-result-model';
@@ -228,6 +229,7 @@ function Graded({ submission, submissionId, title, seconds, limit, retryPath }: 
         ) : null}
 
         <NextSteps points={studyPoints} judgments={judgments} submissionId={submissionId} />
+        <AiResultReportPanel subjectType="WRITING_SUBMISSION" subjectId={submissionId} />
 
         {submission.sampleAnswer ? (
           <Collapsible title="Xem bài mẫu">

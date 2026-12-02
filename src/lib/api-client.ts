@@ -124,8 +124,9 @@ async function parse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const body = (data ?? {}) as ErrorBody;
     const retryAfterSeconds = readRetryAfter(response.headers.get('Retry-After'));
-    // The gateway's rate-limit body is English; show a Vietnamese message instead.
-    const message = response.status === 429
+    // The gateway's rate-limit body is English and has no code; show a Vietnamese message instead. A 429 with a code is a
+    // service's own limit (e.g. five AI result reports a day), whose Vietnamese message says what the limit is.
+    const message = response.status === 429 && !(body.code || body.details?.code)
       ? rateLimitMessage(retryAfterSeconds)
       : (body.code === 'WEAK_PASSWORD' ? weakPasswordMessage(body.details?.reasons) : null)
         ?? userFacingMessage(response.status, body.message || body.detail);

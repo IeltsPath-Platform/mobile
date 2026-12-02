@@ -8,6 +8,7 @@ const BY_STATUS: Record<number, string> = {
   408: 'Máy chủ phản hồi quá lâu. Vui lòng thử lại.',
   409: 'Thao tác này xung đột với trạng thái hiện tại. Vui lòng tải lại rồi thử lại.',
   422: 'Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra và thử lại.',
+  429: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít giây.',
   502: 'Dịch vụ tạm thời chưa sẵn sàng. Vui lòng thử lại sau ít phút.',
   503: 'Dịch vụ tạm thời chưa sẵn sàng. Vui lòng thử lại sau ít phút.',
   504: 'Máy chủ phản hồi quá lâu. Vui lòng thử lại.',

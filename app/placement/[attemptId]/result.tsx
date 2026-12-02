@@ -120,7 +120,7 @@ function Report({ result, goal, courses }: { result: PlacementResult; goal: Lear
       </View>
 
       <GoalRow overall={overall ?? 0} goal={goal} onSetGoal={() => router.push('/placement/goal' as never)} />
-      <SkillRows result={result} bands={bands} />
+      <SkillRows result={result} bands={bands} attemptId={result.attemptId} />
       <CourseRow courses={courses} />
     </View>
   );

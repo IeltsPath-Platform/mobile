@@ -14,6 +14,7 @@ import { ActivateKeySheet, PremiumPlansSheet } from '../../grading/grading-sheet
 import type { ActivationProduct } from '../../grading/products';
 import { useWallet } from '../../grading/use-wallet';
 import { averageBand, bandComment, splitWeakness, errorLabel, groupErrors, parseSpeakingResult, summaryLine, toneOf, weakestCriteria, weakestWord, type ResultCriterion, type ResultWord, type SpeakingResultView } from '../../model/speaking-result-view';
+import { AiResultReportPanel } from '../../components/ai-result-report';
 import { BandIcon, BandScore, SkillBand } from '../../components/skill-band';
 import { Card } from '../../writing/result/writing-blocks';
 import { leaveToCatalog } from '../../components/test-shell';
@@ -87,9 +88,10 @@ export function SpeakingResultScreen({ submissionId }: { submissionId: string })
         {working && !short ? <Waiting status={status!} /> : null}
         {short ? <Notice tone="warn" title="Chưa nhận được kết quả" text="Số dư point hiện tại chưa đủ để nhận kết quả bài này. Bài chấm của bạn được giữ lại, bạn nạp thêm point rồi thử lại nhé." action={<Button label="Thử lại" variant="secondary" onPress={retry} />} /> : null}
         {status === 'NEEDS_EXAMINER' ? <Notice tone="stop" title="Hệ thống chấm đang lỗi" text="Hệ thống chấm đang lỗi, vui lòng thử lại sau. Bạn không bị trừ point." /> : null}
-        {status === 'ABANDONED' ? <Notice tone="stop" title="Bài nộp đã dừng" text="Bài này chưa được gửi đủ bản ghi nên đã dừng. Bạn có thể ghi âm và gửi lại." /> : null}
+        {status === 'ABANDONED' ? <Notice tone="stop" title={submission?.failureCode === 'NO_SPEECH' ? 'Không nghe thấy giọng nói' : 'Bài nộp đã dừng'} text={submission?.failureCode === 'NO_SPEECH' ? 'Các bản ghi không có tiếng nói nên không chấm được. Bạn không bị trừ point. Hãy ghi âm lại ở nơi yên tĩnh, nói gần micro rồi gửi lại.' : 'Bài này chưa được gửi đủ bản ghi nên đã dừng. Bạn có thể ghi âm và gửi lại.'} /> : null}
         {error ? <Notice tone="stop" title="Có lỗi xảy ra" text={error} action={<Button label="Tải lại" variant="secondary" onPress={retry} />} /> : null}
         {view ? <ResultDetail view={view} /> : null}
+        {view ? <AiResultReportPanel subjectType="SPEAKING_SUBMISSION" subjectId={submissionId} /> : null}
         <Button label="Về danh mục Speaking" variant="ghost" onPress={() => leaveToCatalog(CATALOG)} />
       </ScrollView>
     </View>

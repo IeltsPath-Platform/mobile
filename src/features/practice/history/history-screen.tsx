@@ -1,8 +1,8 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Ban, CheckCircle2, ChevronRight, ExternalLink, History, Hourglass, TriangleAlert } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/src/components/ui/button';
@@ -20,8 +20,9 @@ import { loadBankHistory, loadCourseHistory, loadFreeHistory, loadKnowledgeHisto
 import { routeOf, type HistoryRow } from '../model/history-view';
 import { SKILL_META, skillInk } from '../model/skill-meta';
 import { BandIcon, SkillBand } from '../components/skill-band';
+import { AiReportList } from './ai-report-list';
 
-export type HistoryTab = 'practice' | 'course' | 'knowledge' | 'teacher';
+export type HistoryTab = 'practice' | 'course' | 'knowledge' | 'teacher' | 'reports';
 type Skill = 'listening' | 'reading' | 'writing' | 'speaking';
 
 const TABS: { key: HistoryTab; label: string }[] = [
@@ -29,6 +30,7 @@ const TABS: { key: HistoryTab; label: string }[] = [
   { key: 'teacher', label: 'Giáo viên chấm' },
   { key: 'course', label: 'Trong khóa học' },
   { key: 'knowledge', label: 'Theo kiến thức' },
+  { key: 'reports', label: 'Báo cáo AI' },
 ];
 const SKILLS: { key: Skill; label: string }[] = [
   { key: 'listening', label: 'Listening' }, { key: 'reading', label: 'Reading' }, { key: 'writing', label: 'Writing' }, { key: 'speaking', label: 'Speaking' },
@@ -39,14 +41,19 @@ const TONE = { done: colors.success, wait: colors.accentWarm, late: colors.dange
 export function HistoryScreen({ initialTab = 'practice', initialSkill = 'listening' }: { initialTab?: HistoryTab; initialSkill?: Skill }) {
   const [tab, setTab] = useState<HistoryTab>(initialTab);
   const [skill, setSkill] = useState<Skill>(initialSkill);
+  const tabsRef = useRef<ScrollViewInstance>(null);
   return (
     <View className="flex-1 bg-canvas">
       <SkillBand color={colors.heroStart} title="Lịch sử làm bài" subtitle="Bài đã nộp, điểm và trạng thái chấm" right={<BandIcon><History size={22} color={colors.heroStart} /></BandIcon>}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+        <ScrollView ref={tabsRef} horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
           {TABS.map((item) => {
             const active = tab === item.key;
             return (
-              <Pressable key={item.key} onPress={() => setTab(item.key)} accessibilityRole="tab" accessibilityState={{ selected: active }} className="min-h-11 justify-center rounded-full px-4" style={{ backgroundColor: active ? '#ffffff' : 'rgba(255,255,255,0.18)' }}>
+              <Pressable
+                key={item.key}
+                // A tab opened from a link can sit past the right edge: bring the selected one into view once laid out.
+                onLayout={item.key === initialTab ? (event) => tabsRef.current?.scrollTo({ x: Math.max(0, event.nativeEvent.layout.x - 16), animated: false }) : undefined}
+                onPress={() => setTab(item.key)} accessibilityRole="tab" accessibilityState={{ selected: active }} className="min-h-11 justify-center rounded-full px-4" style={{ backgroundColor: active ? '#ffffff' : 'rgba(255,255,255,0.18)' }}>
                 <Text weight="extrabold" className="text-sm" style={{ color: active ? colors.heroStart : '#ffffff' }}>{item.label}</Text>
               </Pressable>
             );
@@ -73,7 +80,7 @@ export function HistoryScreen({ initialTab = 'practice', initialSkill = 'listeni
         <RowList queryKey={['practice', 'history', 'course']} load={loadCourseHistory} empty="Chưa có bài nộp nào trong khóa học" />
       ) : tab === 'knowledge' ? (
         <RowList queryKey={['practice', 'history', 'knowledge']} load={loadKnowledgeHistory} empty="Chưa có lần luyện theo kiến thức nào" />
-      ) : <TeacherReviews />}
+      ) : tab === 'reports' ? <AiReportList /> : <TeacherReviews />}
     </View>
   );
 }

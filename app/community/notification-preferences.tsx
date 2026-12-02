@@ -63,6 +63,11 @@ const PREFERENCE_COPY: Record<string, { title: string; detail: string; group: Pr
     detail: 'Nhắc mỗi sáng khi bạn có từ vựng đến hạn ôn tập.',
     group: 'learning',
   },
+  'learning.ai-result-report-resolved.v1': {
+    title: 'Trả lời báo cáo kết quả AI',
+    detail: 'Khi giáo viên xem xong báo cáo bạn gửi về kết quả AI chấm.',
+    group: 'learning',
+  },
   'assessment.grading-requested.v1': {
     title: 'Bài viết cần chấm',
     detail: 'Khi học viên chọn bạn chấm bài.',
