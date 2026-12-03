@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ban, Bookmark, ChevronRight } from 'lucide-react-native';
+import { Ban, ChevronRight } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, View } from 'react-native';
 
@@ -22,7 +22,7 @@ type Tab = 'posts' | 'followers' | 'following';
 type Entry = CommunityPost | PublicProfile;
 
 const TABS: { key: Tab; label: string }[] = [
-  { key: 'posts', label: 'Bài viết' },
+  { key: 'posts', label: 'Thành tích' },
   { key: 'followers', label: 'Người theo dõi' },
   { key: 'following', label: 'Đang theo dõi' },
 ];
@@ -49,7 +49,6 @@ export default function PublicProfileScreen() {
   });
   const entries = useMemo(() => list.data?.pages.flatMap((page) => page.content) ?? [], [list.data]);
 
-  const openPost = useCallback((id: string) => router.push(`/community/${id}` as never), [router]);
   const openProfile = useCallback((id: string) => router.push(`/community/users/${id}` as never), [router]);
 
   const toggleFollow = async () => {
@@ -114,9 +113,6 @@ export default function PublicProfileScreen() {
               <Pressable onPress={() => router.push('/community/blocked' as never)} accessibilityRole="button" accessibilityLabel="Người đã chặn" className="h-11 w-11 items-center justify-center rounded-full border border-line active:opacity-70">
                 <Ban size={19} color={colors.ink} />
               </Pressable>
-              <Pressable onPress={() => router.push('/community/bookmarked' as never)} accessibilityRole="button" accessibilityLabel="Bài viết đã lưu" className="h-11 w-11 items-center justify-center rounded-full border border-line active:opacity-70">
-                <Bookmark size={19} color={colors.ink} />
-              </Pressable>
               <Pressable onPress={() => router.push('/profile/edit' as never)} accessibilityRole="button" className="min-h-11 justify-center rounded-full border border-line px-4 active:opacity-70">
                 <Text weight="bold" className="text-sm">Sửa hồ sơ</Text>
               </Pressable>
@@ -179,8 +175,8 @@ export default function PublicProfileScreen() {
   let empty: React.ReactElement;
   if (list.isPending) empty = <ActivityIndicator className="py-10" color={colors.accent} />;
   else if (list.isError) empty = <EmptyState framed={false} mood="oops" title="Ối, chưa tải được danh sách" message="Hãy kiểm tra kết nối rồi thử lại." action={<Button label="Thử lại" onPress={() => void list.refetch()} />} />;
-  else if (tab === 'posts' && own) empty = <EmptyState framed={false} title="Bạn chưa đăng bài nào" message="Chia sẻ điều bạn đang học nhé." action={<Button label="Viết bài đầu tiên" onPress={() => router.push('/community/composer' as never)} />} />;
-  else empty = <EmptyState framed={false} title={tab === 'posts' ? 'Người này chưa đăng bài nào' : 'Chưa có ai ở đây'} />;
+  else if (tab === 'posts' && own) empty = <EmptyState framed={false} title="Bạn chưa chia sẻ thành tích nào" message="Đạt huy hiệu rồi chia sẻ lên bảng tin nhé." action={<Button label="Xem huy hiệu" onPress={() => router.push('/achievements' as never)} />} />;
+  else empty = <EmptyState framed={false} title={tab === 'posts' ? 'Người này chưa chia sẻ thành tích nào' : 'Chưa có ai ở đây'} />;
 
   return (
     <View className="flex-1 bg-canvas">
@@ -190,8 +186,8 @@ export default function PublicProfileScreen() {
         keyExtractor={(item) => item.id}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
-        renderItem={({ item }) => 'body' in item
-          ? <PostRow post={item} authorOverride={p} onOpen={openPost} onOpenProfile={openProfile} onMenu={menu.open} />
+        renderItem={({ item }) => 'reactionCounts' in item
+          ? <PostRow post={item} authorOverride={p} onOpenProfile={openProfile} onMenu={menu.open} />
           : (
             <Pressable accessibilityRole="button" onPress={() => openProfile(item.id)} className="min-h-16 flex-row items-center border-b border-line px-4 active:bg-tint">
               <CommunityAvatar uri={item.avatarUrl} name={item.displayName} size={44} />

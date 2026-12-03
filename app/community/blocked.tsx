@@ -83,7 +83,7 @@ export default function BlockedUsersScreen() {
         keyExtractor={(person) => person.id}
         ListHeaderComponent={people.length ? (
           <Text className="px-4 pb-2 pt-4 text-[13px] leading-5 text-muted">
-            Bạn và những người này không thấy bài viết, bình luận và hồ sơ của nhau.
+            Bạn và những người này không thấy thẻ thành tích và hồ sơ của nhau, và không thể thả cảm xúc cho nhau.
           </Text>
         ) : undefined}
         renderItem={({ item }) => {

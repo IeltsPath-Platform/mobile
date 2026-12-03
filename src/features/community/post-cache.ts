@@ -30,9 +30,6 @@ export function updateCommunityPostCache(
   queryClient.setQueriesData<InfiniteData<CursorPage<CommunityPost>>>({ queryKey: ['community', 'feed'] }, (data) =>
     patchPages(data, postId, update),
   );
-  queryClient.setQueriesData<InfiniteData<CursorPage<CommunityPost>>>({ queryKey: ['community', 'bookmarks'] }, (data) =>
-    patchPages(data, postId, update),
-  );
   queryClient.setQueriesData<InfiniteData<CursorPage<CachedCommunityEntry>>>({ queryKey: ['community', 'profile-list'] }, (data) =>
     patchPages(data, postId, update),
   );
@@ -44,10 +41,7 @@ export function applyPostReaction(post: CommunityPost, type: ReactionType): Comm
   const next = current === type ? null : type;
   const reactionCounts = { ...post.reactionCounts };
 
-  if (current) {
-    reactionCounts[current] = Math.max(0, (reactionCounts[current] ?? 0) - 1);
-    if (reactionCounts[current] === 0) delete reactionCounts[current];
-  }
+  if (current) reactionCounts[current] = Math.max(0, (reactionCounts[current] ?? 0) - 1);
   if (next) reactionCounts[next] = (reactionCounts[next] ?? 0) + 1;
 
   return { ...post, myReaction: next, reactionCounts };
@@ -69,7 +63,7 @@ export function setAuthorFollowing(queryClient: QueryClient, authorId: string, f
       })),
     };
   };
-  for (const key of ['feed', 'bookmarks', 'profile-list'] as const) {
+  for (const key of ['feed', 'profile-list'] as const) {
     queryClient.setQueriesData<InfiniteData<CursorPage<CachedCommunityEntry>>>({ queryKey: ['community', key] }, patch);
   }
   queryClient.setQueriesData<CommunityPost>({ queryKey: ['community', 'detail'] }, (post) =>
@@ -81,16 +75,9 @@ export function setAuthorFollowing(queryClient: QueryClient, authorId: string, f
   });
 }
 
-type PostCacheKey = 'feed' | 'bookmarks' | 'profile-list';
-const ALL_POST_CACHES: PostCacheKey[] = ['feed', 'bookmarks', 'profile-list'];
+type PostCacheKey = 'feed' | 'profile-list';
+const ALL_POST_CACHES: PostCacheKey[] = ['feed', 'profile-list'];
 
-/** Capture every cached post list so an optimistic change can be undone exactly. */
-export function snapshotPostCaches(queryClient: QueryClient) {
-  const entries = ALL_POST_CACHES.flatMap((key) => queryClient.getQueriesData({ queryKey: ['community', key] }));
-  return () => entries.forEach(([queryKey, data]) => queryClient.setQueryData(queryKey, data));
-}
-
-/** Drop a post from cached lists (all of them unless `only` narrows it) without refetching. */
 /** Drops every cached post written by `authorId`, e.g. right after the viewer blocks them. */
 export function removeAuthorFromCaches(queryClient: QueryClient, authorId: string) {
   for (const key of ALL_POST_CACHES) {

@@ -8,6 +8,7 @@ import { Button } from '@/src/components/ui/button';
 import { ProgressBar } from '@/src/components/ui/progress-bar';
 import { Text } from '@/src/components/ui/text';
 import { useAuth } from '@/src/features/auth/auth-provider';
+import { ShareableBadges } from '@/src/features/community/components/shareable-badges';
 import { ProfileAchievements } from '@/src/features/profile/profile-achievements';
 import { vocabApi } from '@/src/features/vocab/api';
 import { useStudyTimezone } from '@/src/features/flashcards/queries';
@@ -67,6 +68,7 @@ export default function AchievementsScreen() {
               error={achievements.isError}
               onRetry={() => void achievements.refetch()}
             />
+            <ShareableBadges />
           </>
         )}
       </ScrollView>

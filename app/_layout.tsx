@@ -189,12 +189,10 @@ function RootNavigator() {
           <Stack.Screen name="placement" options={{ headerShown: false }} />
           <Stack.Screen name="flashcards" options={{ headerShown: false }} />
           <Stack.Screen name="community/[postId]" options={{ headerShown: false }} />
-          <Stack.Screen name="community/bookmarked" options={{ headerShown: false }} />
           <Stack.Screen name="community/blocked" options={{ headerShown: false }} />
           <Stack.Screen name="community/users/[userId]" options={{ headerShown: false }} />
           <Stack.Screen name="community/notifications" options={{ headerShown: false }} />
           <Stack.Screen name="community/notification-preferences" options={{ headerShown: false }} />
-          <Stack.Screen name="community/composer" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         </Stack.Protected>
         <Stack.Screen
           name="+not-found"

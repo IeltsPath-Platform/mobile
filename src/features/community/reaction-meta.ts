@@ -1,19 +1,12 @@
-import { CheckCircle2, Heart, Lightbulb, ThumbsUp, type LucideIcon } from 'lucide-react-native';
-
+import type { CommunityIconName } from './components/community-icon';
 import type { ReactionType } from '@/src/features/community/api';
-import { colors } from '@/src/theme';
 
-type ReactionMeta = { type: ReactionType; label: string; Icon: LucideIcon; color: string };
+export type ReactionMeta = { type: ReactionType; label: string; icon: CommunityIconName };
 
-/** Single source of truth for reaction label / icon / accent. Color reads the active palette. */
-const definitions: { type: ReactionType; label: string; Icon: LucideIcon; token: keyof typeof colors.reaction }[] = [
-  { type: 'LIKE', label: 'Thích', Icon: ThumbsUp, token: 'like' },
-  { type: 'LOVE', label: 'Yêu thích', Icon: Heart, token: 'love' },
-  { type: 'HELPFUL', label: 'Hữu ích', Icon: Lightbulb, token: 'helpful' },
-  { type: 'ACCURATE', label: 'Chính xác', Icon: CheckCircle2, token: 'accurate' },
+/** HEART is the main button; the three cheers sit beside it. Single source of truth for label and icon. */
+export const HEART_REACTION: ReactionMeta = { type: 'HEART', label: 'Thích', icon: 'heart' };
+export const CHEER_REACTIONS: ReactionMeta[] = [
+  { type: 'CONGRATS', label: 'Chúc mừng', icon: 'party' },
+  { type: 'CHEER', label: 'Cố lên', icon: 'bolt' },
+  { type: 'FIRE', label: 'Đỉnh quá', icon: 'flame' },
 ];
-
-export function getReactions(): ReactionMeta[] {
-  return definitions.map(({ token, ...rest }) => ({ ...rest, color: colors.reaction[token] }));
-}
-

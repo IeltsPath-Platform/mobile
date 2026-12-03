@@ -13,24 +13,9 @@ import { useTheme } from '@/src/theme/app-theme';
 type PreferenceGroup = 'activity' | 'connections' | 'learning' | 'premium' | 'examiner' | 'other';
 
 const PREFERENCE_COPY: Record<string, { title: string; detail: string; group: PreferenceGroup }> = {
-  'community.post-commented.v1': {
-    title: 'Bình luận bài viết',
-    detail: 'Khi có người bình luận bài viết bạn đăng.',
-    group: 'activity',
-  },
-  'community.comment-replied.v1': {
-    title: 'Trả lời bình luận',
-    detail: 'Khi có người trả lời bình luận của bạn.',
-    group: 'activity',
-  },
-  'community.comment-mentioned.v1': {
-    title: 'Được nhắc đến',
-    detail: 'Khi có người nhắc tên bạn trong bình luận.',
-    group: 'activity',
-  },
   'community.post-reacted.v1': {
-    title: 'Cảm xúc bài viết',
-    detail: 'Khi có người bày tỏ cảm xúc với bài viết của bạn.',
+    title: 'Cảm xúc với thẻ thành tích',
+    detail: 'Khi có người thả tim hoặc cổ vũ thẻ thành tích bạn chia sẻ.',
     group: 'activity',
   },
   'community.user-followed.v1': {
@@ -80,12 +65,15 @@ const PREFERENCE_COPY: Record<string, { title: string; detail: string; group: Pr
   },
 };
 
+// Community has no comments any more; an older server may still list these switches, so they are never shown.
+const RETIRED = new Set(['community.post-commented.v1', 'community.comment-replied.v1', 'community.comment-mentioned.v1']);
+
 // A type this version does not know gets a plain label: the raw event code means nothing to the learner.
 const preferenceCopy = (type: string) =>
   PREFERENCE_COPY[type] ?? { title: 'Thông báo khác', detail: 'Loại thông báo mới. Cập nhật ứng dụng để xem chi tiết.', group: 'other' as const };
 
 const SECTIONS: { key: PreferenceGroup; title: string }[] = [
-  { key: 'activity', title: 'BÀI VIẾT & BÌNH LUẬN' },
+  { key: 'activity', title: 'THẺ THÀNH TÍCH' },
   { key: 'connections', title: 'NGƯỜI THEO DÕI' },
   { key: 'learning', title: 'HỌC TẬP' },
   { key: 'premium', title: 'TÀI KHOẢN PREMIUM' },
@@ -107,7 +95,7 @@ export default function NotificationPreferencesScreen() {
     .filter((section) => section.key !== 'examiner' || isExaminer)
     .map((section) => ({
       ...section,
-      items: (query.data ?? []).filter((item) => preferenceCopy(item.eventType).group === section.key),
+      items: (query.data ?? []).filter((item) => !RETIRED.has(item.eventType) && preferenceCopy(item.eventType).group === section.key),
     }))
     .filter((section) => section.items.length > 0);
 
