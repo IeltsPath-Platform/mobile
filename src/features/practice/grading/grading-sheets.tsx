@@ -1,21 +1,19 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { Check, CircleAlert, Crown, KeyRound, Sparkles, TicketCheck, UserCheck, Wallet } from 'lucide-react-native';
-import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Switch, TextInput, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, Switch, View } from 'react-native';
 
 import { Button } from '@/src/components/ui/button';
 import { FormAlert } from '@/src/components/ui/form-alert';
 import { Text } from '@/src/components/ui/text';
-import { createRequestId } from '@/src/lib/request-id';
 import { colors } from '@/src/theme';
 
-import { accessApi, activationErrorMessage, type ActivationResult } from '../api/access';
 import { getFullExaminers, listExaminers, type Examiner } from '../api/examiners';
-import { Sheet } from '../components/sheet';
-import { certificateText } from '../model/examiner-labels';
+import { Sheet } from '@/src/components/ui/sheet';
+import { certificateText, initials } from '../model/examiner-labels';
 import { NO_CREDITS, NO_PREMIUM, type GradeOptions } from '../model/grade-options';
-import { PREMIUM_PRODUCTS, keyActivationAllowed, type ActivationProduct } from './products';
+import { PREMIUM_PRODUCTS, keyActivationAllowed, type ActivationProduct } from '@/src/features/billing/products';
 
 /** Wording that differs between Writing and Speaking; the defaults are the Writing ones. */
 export type GradeCopy = {
@@ -185,57 +183,6 @@ export function NotEnoughPointsSheet({ visible, cost, balance, onActivate, onClo
   );
 }
 
-/** Enter an activation key: points or Premium days are added to the account at once. */
-export function ActivateKeySheet({ visible, product, onActivated, onClose }: { visible: boolean; product: ActivationProduct | null; onActivated: (result: ActivationResult) => void; onClose: () => void }) {
-  const [key, setKey] = useState('');
-  // One idempotency key per typed key: a retry after a lost answer replays the same activation, while a corrected key is
-  // a new request (the server refuses an idempotency key that already redeemed a different key).
-  const request = useRef<{ key: string; id: string } | null>(null);
-  const activate = useMutation({
-    mutationFn: () => {
-      if (request.current?.key !== key) request.current = { key, id: createRequestId() };
-      return accessApi.activateKey(key, request.current.id);
-    },
-    onSuccess: (result) => { request.current = null; setKey(''); onActivated(result); },
-  });
-  const result = activate.data;
-  return (
-    <Sheet
-      visible={visible}
-      onClose={() => { activate.reset(); onClose(); }}
-      dismissable={!activate.isPending}
-      title="Kích hoạt mã Key"
-      subtitle={product ? `${product.name}${product.type === 'POINTS' ? ` · ${product.points} point` : ` · ${product.premiumDays} ngày Premium`}` : undefined}
-      footer={result ? <Button label="Xong" onPress={() => { activate.reset(); onClose(); }} /> : <Button label="Kích hoạt" loading={activate.isPending} disabled={!key.trim()} onPress={() => activate.mutate()} />}>
-      {result ? (
-        <View className="items-center gap-2 py-2">
-          <Check size={36} color={colors.success} />
-          <Text weight="extrabold" className="text-center text-base text-ink">Kích hoạt thành công</Text>
-          <Text className="text-center text-sm text-muted">
-            {result.productType === 'POINTS' ? `Đã cộng ${result.pointsGranted} point${result.newBalance !== null ? ` · số dư ${result.newBalance} point` : ''}.` : `Đã thêm ${result.premiumDaysGranted} ngày Premium và ${result.humanGradingCreditsGranted} lượt giáo viên chấm.`}
-          </Text>
-        </View>
-      ) : (
-        <>
-          <TextInput
-            value={key}
-            onChangeText={setKey}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            placeholder="Nhập mã Activation Key"
-            placeholderTextColor={colors.muted}
-            accessibilityLabel="Mã Activation Key"
-            className="min-h-14 rounded-2xl px-4 text-base text-ink"
-            style={{ borderWidth: 2, borderColor: colors.line, letterSpacing: 1 }}
-            onSubmitEditing={() => key.trim() && activate.mutate()}
-          />
-          {activate.isError ? <View className="mt-3"><FormAlert message={activationErrorMessage(activate.error)} /></View> : null}
-        </>
-      )}
-    </Sheet>
-  );
-}
-
 /**
  * The examiners who take new work and which of them cannot take more now (full today, or held back by late jobs).
  * Read again whenever `refreshKey` changes, so after a refusal an examiner who just filled up shows as unavailable.
@@ -284,14 +231,21 @@ function ExaminerChoiceList({ examiners, full, backlog, chosen, busy, onChoose }
 }
 
 /** Pick the examiner who grades a new essay. */
-export function ExaminerPickSheet({ visible, words, minWords, busy, error, onSend, onBack, onClose }: {
-  visible: boolean; words: number; minWords: number; busy: boolean; error: string; onSend: (examinerId: string) => void; onBack: () => void; onClose: () => void;
+export function ExaminerPickSheet({ visible, words, minWords, busyLabel, note, busy, error, onSend, onBack, onClose }: {
+  visible: boolean;
+  /** The essay's length against the shortest a teacher grades; left out for a Speaking answer, which has no word count. */
+  words?: number; minWords?: number;
+  /** Shown while sending, e.g. which recording is being uploaded. */
+  busyLabel?: string;
+  /** Replaces the line under the buttons about what sending costs. */
+  note?: string;
+  busy: boolean; error: string; onSend: (examinerId: string) => void; onBack: () => void; onClose: () => void;
 }) {
   const examiners = useExaminerChoices(visible, error);
   const [chosen, setChosen] = useState<string | null>(null);
   const ready = examiners.data;
   const picked = ready?.list.find((item) => item.id === chosen && !ready.full.has(item.id)) ?? null;
-  const longEnough = words >= minWords;
+  const longEnough = words === undefined || minWords === undefined || words >= minWords;
   return (
     <Sheet
       visible={visible}
@@ -300,9 +254,9 @@ export function ExaminerPickSheet({ visible, words, minWords, busy, error, onSen
       title="Chọn giáo viên chấm bài"
       subtitle="Chỉ giáo viên bạn chọn nhận được bài. Giáo viên không thấy tên bạn khi chấm."
       footer={<>
-        <Button label={busy ? 'Đang gửi…' : picked ? `Gửi cho ${picked.displayName} · 1 lượt` : 'Chọn một giáo viên'} loading={busy} disabled={!picked || !longEnough} onPress={() => picked && onSend(picked.id)} />
+        <Button label={busy ? busyLabel ?? 'Đang gửi…' : picked ? `Gửi cho ${picked.displayName} · 1 lượt` : 'Chọn một giáo viên'} loading={busy} disabled={!picked || !longEnough} onPress={() => picked && onSend(picked.id)} />
         <Button label="Quay lại" variant="secondary" disabled={busy} onPress={onBack} />
-        <Text className="text-center text-xs text-muted">Gửi giáo viên chấm dùng 1 lượt của gói Premium, không trừ point. Bài sẽ được khóa sau khi gửi.</Text>
+        <Text className="text-center text-xs text-muted">{note ?? 'Gửi giáo viên chấm dùng 1 lượt của gói Premium, không trừ point. Bài sẽ được khóa sau khi gửi.'}</Text>
       </>}>
       {examiners.isPending ? <ActivityIndicator className="py-4" color={colors.accent} /> : null}
       {examiners.isError ? <FormAlert message="Chưa tải được danh sách giáo viên. Hãy quay lại và thử lại." /> : null}
@@ -341,10 +295,10 @@ export function ChangeExaminerSheet({ visible, currentExaminerId, changesLeft, b
 }
 
 export function ExaminerAvatar({ examiner, size = 48 }: { examiner: Pick<Examiner, 'displayName' | 'avatarUrl'>; size?: number }) {
-  const initials = examiner.displayName.split(/\s+/).filter(Boolean).slice(-2).map((part) => part[0]).join('').toUpperCase();
+  const letters = initials(examiner.displayName);
   return examiner.avatarUrl
     ? <Image source={examiner.avatarUrl} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" accessibilityIgnoresInvertColors />
-    : <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Text weight="extrabold" style={{ color: colors.accentDeep }}>{initials}</Text></View>;
+    : <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Text weight="extrabold" style={{ color: colors.accentDeep }}>{letters}</Text></View>;
 }
 
 /** Premium: teacher grading credits and advanced content, activated with a key. */

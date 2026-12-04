@@ -10,13 +10,16 @@ import { safeErrorMessage } from '@/src/lib/error-message';
 import { colors } from '@/src/theme';
 
 import { getSpeakingSubmission, settleSpeakingSubmission, type SpeakingSubmission } from '../../api/speaking';
-import { ActivateKeySheet, PremiumPlansSheet } from '../../grading/grading-sheets';
-import type { ActivationProduct } from '../../grading/products';
+import { PremiumPlansSheet } from '../../grading/grading-sheets';
+import { ActivateKeySheet } from '@/src/features/billing/activate-key-sheet';
+import type { ActivationProduct } from '@/src/features/billing/products';
 import { useWallet } from '../../grading/use-wallet';
 import { averageBand, bandComment, splitWeakness, errorLabel, groupErrors, parseSpeakingResult, summaryLine, toneOf, weakestCriteria, weakestWord, type ResultCriterion, type ResultWord, type SpeakingResultView } from '../../model/speaking-result-view';
-import { AiResultReportPanel } from '../../components/ai-result-report';
+import { AiResultReportPanel } from '@/src/features/ai-report/report-panel';
 import { BandIcon, BandScore, SkillBand } from '../../components/skill-band';
 import { Card } from '../../writing/result/writing-blocks';
+import { ExaminerSpeakingReview } from './examiner-speaking-review';
+import { OwnRecordingsCard } from './speaking-audio';
 import { leaveToCatalog } from '../../components/test-shell';
 
 const CATALOG = '/practice/catalog/speaking';
@@ -82,15 +85,17 @@ export function SpeakingResultScreen({ submissionId }: { submissionId: string })
 
   return (
     <View className="flex-1 bg-canvas">
-      <SkillBand color={colors.skill.speaking} title="Kết quả Speaking" subtitle={view ? 'Đã chấm xong' : query.isPending ? 'Đang tải kết quả' : working ? 'AI đang chấm bài nói' : 'Bài luyện Speaking'} fallbackHref={CATALOG} right={<BandIcon><Mic size={22} color={colors.skill.speaking} /></BandIcon>} />
+      <SkillBand color={colors.skill.speaking} title="Kết quả Speaking" subtitle={view ? 'Đã chấm xong' : status === 'AWAITING_EXAMINER' ? 'Giáo viên chấm' : query.isPending ? 'Đang tải kết quả' : working ? 'AI đang chấm bài nói' : 'Bài luyện Speaking'} fallbackHref={CATALOG} right={<BandIcon><Mic size={22} color={colors.skill.speaking} /></BandIcon>} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 14 }}>
         {query.isPending ? <ActivityIndicator accessibilityLabel="Đang tải kết quả" className="py-8" color={colors.accent} /> : null}
         {working && !short ? <Waiting status={status!} /> : null}
         {short ? <Notice tone="warn" title="Chưa nhận được kết quả" text="Số dư point hiện tại chưa đủ để nhận kết quả bài này. Bài chấm của bạn được giữ lại, bạn nạp thêm point rồi thử lại nhé." action={<Button label="Thử lại" variant="secondary" onPress={retry} />} /> : null}
+        {status === 'AWAITING_EXAMINER' ? <ExaminerSpeakingReview submissionId={submissionId} recordings={submission?.recordings ?? []} /> : null}
         {status === 'NEEDS_EXAMINER' ? <Notice tone="stop" title="Hệ thống chấm đang lỗi" text="Hệ thống chấm đang lỗi, vui lòng thử lại sau. Bạn không bị trừ point." /> : null}
         {status === 'ABANDONED' ? <Notice tone="stop" title={submission?.failureCode === 'NO_SPEECH' ? 'Không nghe thấy giọng nói' : 'Bài nộp đã dừng'} text={submission?.failureCode === 'NO_SPEECH' ? 'Các bản ghi không có tiếng nói nên không chấm được. Bạn không bị trừ point. Hãy ghi âm lại ở nơi yên tĩnh, nói gần micro rồi gửi lại.' : 'Bài này chưa được gửi đủ bản ghi nên đã dừng. Bạn có thể ghi âm và gửi lại.'} /> : null}
         {error ? <Notice tone="stop" title="Có lỗi xảy ra" text={error} action={<Button label="Tải lại" variant="secondary" onPress={retry} />} /> : null}
         {view ? <ResultDetail view={view} /> : null}
+        {view && submission ? <OwnRecordingsCard submissionId={submissionId} recordings={submission.recordings} /> : null}
         {view ? <AiResultReportPanel subjectType="SPEAKING_SUBMISSION" subjectId={submissionId} /> : null}
         <Button label="Về danh mục Speaking" variant="ghost" onPress={() => leaveToCatalog(CATALOG)} />
       </ScrollView>

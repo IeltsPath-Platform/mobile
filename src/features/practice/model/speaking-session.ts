@@ -2,7 +2,7 @@
 // them on reload; here every answer is a WAV file in the app's document folder and the list is saved, so closing the app
 // keeps the recordings until they are sent or the learner leaves the test.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { File } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { USER_DATA_KEYS } from '@/src/lib/user-data-keys';
@@ -84,7 +84,22 @@ export async function resetSpeakingSessions() {
       try { (JSON.parse(raw ?? '[]') as [string, SavedRecording][]).forEach(([, recording]) => deleteFile(recording.uri)); } catch { /* unreadable list */ }
     }
   } catch { /* storage unavailable: the keys are removed by the caller */ }
+  deleteRecorderFolder();
   listeners.forEach((listener) => listener());
+}
+
+/**
+ * expo-audio's stream recorder writes every take into this folder of the app's documents. The placement test keeps its
+ * takes only in the screen's state, so they are listed nowhere once the screen is gone: clearing the folder is the only way
+ * a sign-out removes them too. Nothing records while the learner signs out or in.
+ */
+const RECORDER_FOLDER = 'AudioStream';
+
+function deleteRecorderFolder() {
+  try {
+    const folder = new Directory(Paths.document, RECORDER_FOLDER);
+    if (folder.exists) folder.delete();
+  } catch { /* nothing recorded on this device yet */ }
 }
 
 const SEND_PREFIX = USER_DATA_KEYS.speakingSend;
@@ -94,16 +109,16 @@ const SEND_PREFIX = USER_DATA_KEYS.speakingSend;
  * that sending again after the app was closed continues the same submission; a new id would be refused while the
  * unfinished one is still open on the server.
  */
-export type PendingSend = { requestId: string; sent: Map<string, string> };
+export type PendingSend = { requestId: string; sent: Map<string, string>; examiner?: boolean };
 
 export async function readPendingSend(sessionId: string): Promise<PendingSend | null> {
   try {
     const raw = await AsyncStorage.getItem(SEND_PREFIX + sessionId);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { requestId?: unknown; sent?: unknown };
+    const parsed = JSON.parse(raw) as { requestId?: unknown; sent?: unknown; examiner?: unknown };
     if (typeof parsed.requestId !== 'string' || !Array.isArray(parsed.sent)) return null;
     const pairs = parsed.sent.filter((pair): pair is [string, string] => Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string');
-    return { requestId: parsed.requestId, sent: new Map(pairs) };
+    return { requestId: parsed.requestId, sent: new Map(pairs), examiner: parsed.examiner === true };
   } catch {
     return null;
   }
@@ -111,7 +126,7 @@ export async function readPendingSend(sessionId: string): Promise<PendingSend | 
 
 export function writePendingSend(sessionId: string, pending: PendingSend | null) {
   const write = pending
-    ? AsyncStorage.setItem(SEND_PREFIX + sessionId, JSON.stringify({ requestId: pending.requestId, sent: [...pending.sent] }))
+    ? AsyncStorage.setItem(SEND_PREFIX + sessionId, JSON.stringify({ requestId: pending.requestId, sent: [...pending.sent], examiner: pending.examiner === true }))
     : AsyncStorage.removeItem(SEND_PREFIX + sessionId);
   void write.catch(() => undefined);
 }

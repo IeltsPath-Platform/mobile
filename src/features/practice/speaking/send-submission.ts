@@ -1,6 +1,6 @@
 // Ported from frontend/src/features/practice/speaking/sendSpeakingSubmission.ts. The mobile recorder already writes WAV,
 // so there is no conversion step: each file is uploaded as it is.
-import { completeSpeakingSubmission, createSpeakingSubmission, getSpeakingSubmission, uploadSpeakingRecording, type SpeakingSubmission } from '../api/speaking';
+import { completeSpeakingSubmission, createSpeakingSubmission, getSpeakingSubmission, sendSpeakingToExaminer, uploadSpeakingRecording, type SpeakingSubmission } from '../api/speaking';
 import type { SavedRecording } from '../model/speaking-session';
 
 /** An answer is too long to send: its WAV is over the size the server accepts for one question. */
@@ -34,8 +34,8 @@ export function maxSecondsFor(maxBytes: number) {
 }
 
 /**
- * Opens the submission (the server checks the points first), uploads each answer that is not stored yet, then completes
- * it. Sending again with the same `requestId` after a failure continues the same submission and skips what is stored.
+ * Opens the submission (the server checks the points first, or Premium for an examiner), uploads each answer that is not
+ * stored yet, then completes it for the AI or hands it to `examinerId` when one is given. Sending again with the same `requestId` after a failure continues the same submission and skips what is stored.
  * `sent` maps each question to the file uploaded under that `requestId` and must live as long as it: an answer recorded
  * again after a failed send is uploaded once more (the server replaces the stored one) instead of being skipped.
  */
@@ -46,6 +46,8 @@ export async function sendSpeakingSubmission(input: {
   recordings: RecordingToSend[];
   maxRecordingBytes: number;
   sent: Map<string, string>;
+  /** The examiner who grades it; the AI grades when left out. */
+  examinerId?: string;
   onProgress?: (progress: SendProgress) => void;
 }): Promise<SpeakingSubmission> {
   for (const item of input.recordings) {
@@ -54,7 +56,7 @@ export async function sendSpeakingSubmission(input: {
   const local = (questionVersionId: string) => input.recordings.find((candidate) => candidate.questionVersionId === questionVersionId);
   let submission: SpeakingSubmission;
   try {
-    submission = await createSpeakingSubmission({ requestId: input.requestId, packageVersionId: input.packageVersionId, partSectionIds: input.partSectionIds, consent: true });
+    submission = await createSpeakingSubmission({ requestId: input.requestId, packageVersionId: input.packageVersionId, partSectionIds: input.partSectionIds, consent: true, gradingMode: input.examinerId ? 'EXAMINER' : 'AI' });
   } catch (cause) {
     const unsent = await unsentSubmissionOfThisTest(cause, input.packageVersionId, (id) => local(id) !== undefined);
     if (!unsent) throw cause;
@@ -76,7 +78,7 @@ export async function sendSpeakingSubmission(input: {
     done += 1;
     input.onProgress?.({ done, total });
   }
-  return completeSpeakingSubmission(submission.id);
+  return input.examinerId ? sendSpeakingToExaminer(submission.id, input.examinerId) : completeSpeakingSubmission(submission.id);
 }
 
 /**

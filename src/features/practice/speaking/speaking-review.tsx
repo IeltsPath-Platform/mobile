@@ -18,8 +18,9 @@ import { getSpeakingTerms, type SpeakingTerms } from '../api/speaking';
 import { getSpeakingTask, type SpeakingTask } from '../api/speaking-task';
 import { TaskLoadError } from '../components/task-load-error';
 import { leaveToCatalog, useLeaveTestGuard } from '../components/test-shell';
-import { ActivateKeySheet, GradeConfirmSheet, GradeMethodSheet, NotEnoughPointsSheet, TermsSheet } from '../grading/grading-sheets';
-import { POINT_PRODUCTS, type ActivationProduct } from '../grading/products';
+import { ExaminerPickSheet, GradeConfirmSheet, GradeMethodSheet, NotEnoughPointsSheet, TermsSheet } from '../grading/grading-sheets';
+import { ActivateKeySheet } from '@/src/features/billing/activate-key-sheet';
+import { POINT_PRODUCTS, type ActivationProduct } from '@/src/features/billing/products';
 import { usePremiumUpgrade } from '../grading/use-premium-upgrade';
 import { useWallet, type GradingAccess } from '../grading/use-wallet';
 import { formatClock } from '../model/clock';
@@ -31,11 +32,10 @@ import { sendSpeakingSubmission, type RecordingToSend, type SendProgress } from 
 import { playFromStart } from './use-recorder';
 
 const CATALOG = '/practice/catalog/speaking';
-const TEACHER_SOON = 'Giáo viên chấm Speaking sắp có. Hiện bài Speaking được AI chấm.';
 const CONSENT_LABEL = 'Tôi đồng ý gửi bản ghi giọng nói của mình tới dịch vụ nhận dạng giọng nói và mô hình AI để chấm bài.';
 const METHOD_COPY = {
   methodDescription: 'Bài Speaking của bạn có thể được AI hoặc giáo viên chấm. Bạn chọn cách nào cũng được.',
-  teacher: 'Giáo viên IELTS nghe bài nói của bạn và nhận xét chi tiết từng tiêu chí.',
+  teacher: 'Giáo viên IELTS nghe bài nói của bạn, chấm 4 tiêu chí và nhận xét chi tiết. Giáo viên có tối đa 48 giờ để chấm.',
   ai: 'AI nghe bài nói, trả band Fluency, Lexical, Grammar, Pronunciation, lỗi cần sửa và gợi ý cải thiện.',
   confirmDescription: 'AI chấm theo 4 tiêu chí IELTS Speaking (Fluency, Lexical, Grammar, Pronunciation) và trả về band, lỗi cần sửa và gợi ý cải thiện.',
   backLabel: 'Quay lại xem lại bài',
@@ -44,11 +44,11 @@ const METHOD_COPY = {
   kept: 'Các bản ghi của bạn vẫn được giữ nguyên.',
 };
 
-/** Speaking has no teacher grading yet: the teacher way is closed and says so. */
+/** A teacher needs Premium with a credit left, as for Writing; the AI way also closes while the server has it switched off. */
 function speakingOptions(access: GradingAccess, cost: number, enabled: boolean): GradeOptions {
   const options = gradeOptions({ balance: access.balance, cost, subscription: access.subscription });
   return {
-    teacher: { enabled: false, credits: null, reason: TEACHER_SOON },
+    teacher: options.teacher,
     ai: enabled ? options.ai : { ...options.ai, enabled: false, shortBy: 0, reason: 'Chấm Speaking bằng AI hiện chưa được bật. Vui lòng thử lại sau.' },
   };
 }
@@ -59,7 +59,27 @@ const SEND_ERRORS: Record<string, string> = {
   SPEAKING_GRADING_DISABLED: 'Chấm Speaking bằng AI hiện chưa được bật. Vui lòng thử lại sau.',
   SPEAKING_UPLOAD_CONFLICT: 'Bản ghi này đang được gửi ở một lần gửi khác. Đợi vài giây rồi bấm gửi lại.',
   SPEAKING_RECORDINGS_MISSING: 'Máy chủ chưa nhận đủ bản ghi. Bản ghi của bạn vẫn còn, hãy bấm gửi lại.',
+  NOT_AI_SUBMISSION: 'Bài này đang được gửi cho giáo viên chấm ở một lần gửi trước. Hãy chọn Giáo viên chấm để gửi tiếp.',
 };
+
+/** Refusals when handing the answer to a teacher; anything else falls back to the Speaking messages. */
+const EXAMINER_ERRORS: Record<string, string> = {
+  HUMAN_GRADING_CREDIT_REQUIRED: 'Gói Premium của bạn đã hết lượt giáo viên chấm, hoặc đã hết hạn.',
+  EXAMINER_UNAVAILABLE: 'Giáo viên này vừa đủ bài hôm nay, đang tắt nhận bài hoặc tạm chưa nhận bài mới. Hãy chọn giáo viên khác.',
+  EXAMINER_REVIEW_PENDING: 'Bài Speaking này đã gửi giáo viên và đang chờ chấm. Bạn gửi lại được sau khi giáo viên chấm xong; lượt chấm của bạn không bị trừ thêm.',
+  HUMAN_REVIEW_UNAVAILABLE: 'Chưa gửi được cho giáo viên, lượt chấm của bạn chưa bị trừ. Hãy thử lại sau.',
+  USER_SERVICE_UNAVAILABLE: 'Chưa kiểm tra được giáo viên. Hãy thử lại sau.',
+  NOT_EXAMINER_SUBMISSION: 'Bài này đang được gửi cho AI chấm ở một lần gửi trước. Hãy chọn AI chấm để gửi tiếp.',
+};
+
+function examinerFailure(cause: unknown) {
+  if (cause instanceof ApiError && !cause.isNetworkError) {
+    if (cause.status === 402) return EXAMINER_ERRORS.HUMAN_GRADING_CREDIT_REQUIRED!;
+    const known = EXAMINER_ERRORS[cause.code ?? ''];
+    if (known) return known;
+  }
+  return failureMessage(cause);
+}
 
 function failureMessage(cause: unknown) {
   if (cause instanceof ApiError) {
@@ -69,12 +89,16 @@ function failureMessage(cause: unknown) {
   return cause instanceof Error ? cause.message : 'Không gửi được bài. Bản ghi của bạn vẫn còn, hãy thử lại.';
 }
 
-type Popup = 'terms' | 'method' | 'confirm' | 'short' | null;
+/** The submission this send was continuing is closed on the server: sending again has to open a new one. */
+const STALE_SEND = new Set(['SPEAKING_SUBMISSION_NOT_UPLOADING', 'SPEAKING_SUBMISSION_ABANDONED', 'NOT_REVIEWABLE']);
+
+type Popup = 'terms' | 'method' | 'confirm' | 'examiner' | 'short' | null;
 
 /**
  * The review after the last answer: every question with its recording, to listen, record again and see what is still
- * missing before sending. "Gửi chấm" asks who grades, confirms the cost and consent, uploads each answer with progress
- * and opens the result. A failed send keeps its request id, so sending again continues the same submission.
+ * missing before sending. "Gửi chấm" asks who grades: the AI (cost and consent confirmed) or a teacher picked from the
+ * list (Premium credit). It uploads each answer with progress and opens the result. A failed send keeps its request id,
+ * so sending again the same way continues the same submission; switching between AI and teacher starts a new one.
  */
 export function SpeakingReview({ packageVersionId, parts }: { packageVersionId: string; parts: string[] }) {
   const insets = useSafeAreaInsets();
@@ -91,9 +115,12 @@ export function SpeakingReview({ packageVersionId, parts }: { packageVersionId: 
   const sendOnce = useSingleFlight();
   const [progress, setProgress] = useState<SendProgress | null>(null);
   const [error, setError] = useState('');
+  const [examinerError, setExaminerError] = useState('');
   const [sent, setSent] = useState(false);
   const [activation, setActivation] = useState<ActivationProduct | null>(null);
   const requestId = useRef<string | null>(null);
+  /** Whether `requestId` opened a submission for a teacher: the server refuses the same id for the other way. */
+  const requestForExaminer = useRef(false);
   /** Files uploaded under `requestId`; dropped with it. */
   const sentFiles = useRef(new Map<string, string>());
   // An unfinished send from an earlier visit (the app was closed mid-upload) is continued, not started over.
@@ -103,6 +130,7 @@ export function SpeakingReview({ packageVersionId, parts }: { packageVersionId: 
       if (!alive || !pending || requestId.current) return;
       requestId.current = pending.requestId;
       sentFiles.current = pending.sent;
+      requestForExaminer.current = pending.examiner === true;
     });
     return () => { alive = false; };
   }, [packageVersionId]);
@@ -132,18 +160,27 @@ export function SpeakingReview({ packageVersionId, parts }: { packageVersionId: 
     if (loaded) setPopup('method');
   }
 
-  async function send() {
-    if (sending || problem || !terms || terms.enabled === false || !consent || toSend.length === 0) return;
+  /** Sends for the AI, or for `examinerId` when given. */
+  async function send(examinerId?: string) {
+    const forExaminer = examinerId !== undefined;
+    if (sending || problem || !terms || toSend.length === 0) return;
+    if (!forExaminer && (terms.enabled === false || !consent)) return;
     await sendOnce(async () => {
+    if (requestId.current && requestForExaminer.current !== forExaminer) {
+      requestId.current = null;
+      sentFiles.current = new Map();
+    }
     requestId.current ??= createRequestId();
-    const pending = { requestId: requestId.current, sent: sentFiles.current };
+    requestForExaminer.current = forExaminer;
+    const pending = { requestId: requestId.current, sent: sentFiles.current, examiner: forExaminer };
     writePendingSend(packageVersionId, pending);
     setSending(true);
     setError('');
+    setExaminerError('');
     setProgress(null);
     try {
       const submission = await sendSpeakingSubmission({
-        requestId: requestId.current, packageVersionId, partSectionIds: parts, recordings: toSend, maxRecordingBytes: terms.maxRecordingBytes, sent: sentFiles.current,
+        requestId: requestId.current, packageVersionId, partSectionIds: parts, recordings: toSend, maxRecordingBytes: terms.maxRecordingBytes, sent: sentFiles.current, examinerId,
         onProgress: (next) => { setProgress(next); writePendingSend(packageVersionId, pending); },
       });
       requestId.current = null;
@@ -153,19 +190,23 @@ export function SpeakingReview({ packageVersionId, parts }: { packageVersionId: 
       setSent(true);
       clearSession(packageVersionId);
       void client.invalidateQueries({ queryKey: ['practice'] });
+      // A teacher grading spends a Premium credit, shown on the profile wallet.
+      if (forExaminer) void client.invalidateQueries({ queryKey: ['access'] });
       // Straight to the result: it shows the grading as it goes and the grade as soon as it is ready.
       setPopup(null);
       router.replace(`/practice/speaking-result/${submission.id}` as never);
     } catch (cause) {
+      const show = forExaminer ? setExaminerError : setError;
       if (isPremiumRequired(cause)) { setPopup(null); upgrade.open(); }
-      else if (cause instanceof ApiError && cause.status === 402) { void wallet.checkAccess(); setPopup('short'); }
-      else if (cause instanceof ApiError && (cause.code === 'SPEAKING_SUBMISSION_NOT_UPLOADING' || cause.code === 'SPEAKING_SUBMISSION_ABANDONED')) {
+      else if (cause instanceof ApiError && STALE_SEND.has(cause.code ?? '')) {
         // The server gave up the upload this send was continuing (left unfinished too long): the next send opens a new one.
         requestId.current = null;
         sentFiles.current = new Map();
         writePendingSend(packageVersionId, null);
-        setError('Lần gửi trước đã quá hạn. Bản ghi của bạn vẫn còn, hãy bấm gửi lại.');
-      } else setError(failureMessage(cause));
+        show('Lần gửi trước đã quá hạn. Bản ghi của bạn vẫn còn, hãy bấm gửi lại.');
+      } else if (forExaminer) { void wallet.checkAccess(); show(examinerFailure(cause)); }
+      else if (cause instanceof ApiError && cause.status === 402) { void wallet.checkAccess(); setPopup('short'); }
+      else show(failureMessage(cause));
     } finally {
       setSending(false);
     }
@@ -228,7 +269,7 @@ export function SpeakingReview({ packageVersionId, parts }: { packageVersionId: 
       </View>
 
       <TermsSheet visible={popup === 'terms' && !terms} loading={termsLoading} onRetry={() => void start()} onClose={() => setPopup(null)} />
-      <GradeMethodSheet visible={popup === 'method'} options={options} context={context} copy={METHOD_COPY} onClose={() => setPopup(null)} onTeacher={() => setPopup(null)} onAi={() => { if (terms?.enabled !== false) setPopup(options?.ai.enabled ? 'confirm' : 'short'); }} />
+      <GradeMethodSheet visible={popup === 'method'} options={options} context={context} copy={METHOD_COPY} onClose={() => setPopup(null)} onTeacher={() => setPopup('examiner')} onPremium={() => { setPopup(null); upgrade.open(); }} onAi={() => { if (terms?.enabled !== false) setPopup(options?.ai.enabled ? 'confirm' : 'short'); }} />
       <GradeConfirmSheet
         visible={popup === 'confirm'}
         busy={sending}
@@ -240,6 +281,16 @@ export function SpeakingReview({ packageVersionId, parts }: { packageVersionId: 
         onGrade={() => void send()}
         onClose={() => { setError(''); setPopup(null); }}
         figures={terms && options ? { cost: options.ai.cost, balance: wallet.access.balance, context, benefits: ['Band từng tiêu chí và band tổng (điểm ước lượng để luyện tập)', 'Lỗi cần sửa, kèm gợi ý cải thiện', 'Bài luyện tiếp theo cho điểm yếu của bạn'], checks: [{ text: `${toSend.length} bản ghi · tổng ${formatClock(seconds)}`, ok: true }] } : null}
+      />
+      <ExaminerPickSheet
+        visible={popup === 'examiner' && Boolean(terms)}
+        busy={sending}
+        busyLabel={progress ? `Đang gửi bản ghi ${Math.min(progress.done + 1, progress.total)}/${progress.total}…` : 'Đang gửi bài…'}
+        note="Giáo viên bạn chọn sẽ nghe các bản ghi giọng nói của bạn. Gửi giáo viên chấm dùng 1 lượt của gói Premium, không trừ point."
+        error={examinerError}
+        onSend={(examinerId) => void send(examinerId)}
+        onBack={() => { setExaminerError(''); setPopup('method'); }}
+        onClose={() => { setExaminerError(''); setPopup(null); }}
       />
       <NotEnoughPointsSheet visible={popup === 'short' && Boolean(terms)} cost={terms?.pointCost ?? 0} balance={wallet.access.balance} copy={METHOD_COPY} onClose={() => setPopup(null)} onActivate={() => { setPopup(null); setActivation(POINT_PRODUCTS[0]); }} />
       <ActivateKeySheet visible={activation !== null} product={activation} onActivated={wallet.onActivated} onClose={() => setActivation(null)} />
