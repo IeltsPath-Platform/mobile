@@ -17,6 +17,7 @@ import { isReadNotification, removeNotifications } from '@/src/features/communit
 import { unreadQueryKey, useUnread } from '@/src/features/community/use-unread';
 import { openReportedResult } from '@/src/features/ai-report/open-reported-result';
 import { openTeacherReview } from '@/src/features/notifications/open-teacher-review';
+import { PREMIUM_NOTICE_EVENTS } from '@/src/features/notifications/push-notifications';
 import { ApiError } from '@/src/lib/api-client';
 import { COMMUNITY_ENABLED } from '@/src/lib/features';
 import { haptics } from '@/src/lib/haptics';
@@ -326,6 +327,10 @@ export default function NotificationsScreen({ inTab = false }: { inTab?: boolean
     if (item.eventType === AI_REPORT_RESOLVED) {
       // The reported result: a practice result, the placement report of a test essay, else the list of reports.
       void openReportedResult(item.data ?? {});
+      return;
+    }
+    if (PREMIUM_NOTICE_EVENTS.has(item.eventType)) {
+      router.push('/(tabs)/account' as never);
       return;
     }
     // Other system notices have no screen in the app yet; opening one only marks it read.

@@ -9,6 +9,9 @@ import { createRequestId } from '@/src/lib/request-id';
 
 import { notificationDeviceApi } from './api';
 
+/** Premium was granted, or is ending or has ended. */
+export const PREMIUM_NOTICE_EVENTS = new Set(['access.subscription-granted.v1', 'access.subscription-expiry-notice.v1']);
+
 const INSTALLATION_ID_KEY = 'ieltspath.notificationInstallationId';
 const ANDROID_CHANNEL_ID = 'default';
 const registrationsInFlight = new Map<string, Promise<boolean>>();
@@ -77,6 +80,8 @@ export async function unregisterCurrentInstallation() {
 
 export function getNotificationRoute(data: Record<string, unknown> | undefined) {
   if (data?.eventType === 'library.vocabulary-review-due.v1') return '/(tabs)/flashcards' as const;
+  // Premium granted, ending or ended: the account screen shows until when, and where to enter a new key.
+  if (typeof data?.eventType === 'string' && PREMIUM_NOTICE_EVENTS.has(data.eventType)) return '/(tabs)/account' as const;
   // An examiner finished, or is late with, a review: the learner's teacher reviews list.
   if (data?.eventType === 'assessment.grading-completed.v1' || data?.eventType === 'assessment.grading-overdue.v1') {
     return { pathname: '/practice/history' as const, params: { tab: 'teacher' } };
