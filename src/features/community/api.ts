@@ -17,7 +17,7 @@ export type OffsetPage<T> = { content: T[]; page: number; size: number; totalEle
 export type Comment = { id: string; authorId: string; parentCommentId: string | null; body: string; createdAt?: string; updatedAt?: string; replyCount: number; author?: PublicProfile | null; myComment?: boolean; reactionCounts: Record<ReactionType, number>; myReaction: ReactionType | null };
 /** `title`, `body` and `data` are set only on notices that carry their own text, e.g. the answer to a report of an AI result. */
 export type Notification = {
-  id: string; actorId: string; actor?: PublicProfile | null; eventType: string; postId?: string | null; commentId?: string | null; createdAt: string; readAt?: string | null;
+  id: string; actorId: string; actor?: PublicProfile | null; eventType: string; postId?: string | null; commentId?: string | null; gradingJobId?: string | null; createdAt: string; readAt?: string | null;
   title?: string | null; body?: string | null;
   data?: { reportId?: string | null; subjectType?: string | null; subjectId?: string | null; attemptId?: string | null } | null;
 };

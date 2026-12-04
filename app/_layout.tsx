@@ -26,6 +26,7 @@ import { AppThemeProvider, rootScreenLayout } from "@/src/theme/app-theme";
 import { colors } from "@/src/theme";
 import { getNotificationRoute } from "@/src/features/notifications/push-notifications";
 import { openReportedResult } from "@/src/features/ai-report/open-reported-result";
+import { openTeacherReview } from "@/src/features/notifications/open-teacher-review";
 import { resetSpeakingSessions } from "@/src/features/practice/model/speaking-session";
 import { unreadQueryKey } from "@/src/features/community/use-unread";
 
@@ -145,6 +146,8 @@ function RootNavigator() {
         refreshAfterReportAnswer(timers);
         const text = (key: string) => (typeof data[key] === "string" ? (data[key] as string) : null);
         void openReportedResult({ subjectType: text("subjectType"), subjectId: text("subjectId"), attemptId: text("attemptId") });
+      } else if (data?.eventType === "assessment.grading-completed.v1" || data?.eventType === "assessment.grading-overdue.v1") {
+        void openTeacherReview(typeof data.gradingJobId === "string" ? data.gradingJobId : null);
       } else {
         router.push(getNotificationRoute(data) as never);
       }

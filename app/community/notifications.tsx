@@ -16,6 +16,7 @@ import { timeAgo } from '@/src/features/community/format';
 import { isReadNotification, removeNotifications } from '@/src/features/community/notification-cache';
 import { unreadQueryKey, useUnread } from '@/src/features/community/use-unread';
 import { openReportedResult } from '@/src/features/ai-report/open-reported-result';
+import { openTeacherReview } from '@/src/features/notifications/open-teacher-review';
 import { ApiError } from '@/src/lib/api-client';
 import { COMMUNITY_ENABLED } from '@/src/lib/features';
 import { haptics } from '@/src/lib/haptics';
@@ -317,9 +318,9 @@ export default function NotificationsScreen({ inTab = false }: { inTab?: boolean
       router.push('/(tabs)/flashcards' as never);
       return;
     }
-    // An examiner's review (Writing or Speaking) is read in the history; the notice names only the grading job.
+    // An examiner finished, or is late with, a review: open that answer (the list when it cannot be found).
     if (TEACHER_REVIEW_EVENTS.has(item.eventType)) {
-      router.push({ pathname: '/practice/history', params: { tab: 'teacher' } } as never);
+      void openTeacherReview(item.gradingJobId);
       return;
     }
     if (item.eventType === AI_REPORT_RESOLVED) {
