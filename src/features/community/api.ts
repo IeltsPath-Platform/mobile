@@ -24,12 +24,6 @@ export type Notification = {
 /** Whether learning emails (essay graded, result ready, examiner queue) are sent; security and billing emails always are. */
 export type MailPreferences = { learning: boolean };
 export type NotificationPreference = { eventType: string; enabled: boolean };
-export type NotificationDeviceRegistration = {
-  provider: 'FCM';
-  platform: 'ANDROID';
-  token: string;
-  appVersion: string;
-};
 export type PostInput = { category: PostCategory; title?: string; body: string; imageUrls: string[]; videoUrl?: string | null; targetBand?: number | null; background?: string | null };
 
 const query = (values: Record<string, string | undefined>) => {
@@ -109,10 +103,6 @@ export const communityApi = {
   mailPreferences: () => apiRequest<MailPreferences>('/api/notifications/mail-preferences', { auth: true }),
   updateMailPreferences: (learning: boolean) => apiRequest<MailPreferences>('/api/notifications/mail-preferences', { method: 'PUT', body: { learning }, auth: true }),
   updatePreference: (eventType: string, enabled: boolean) => apiRequest<NotificationPreference>(`/api/notifications/preferences/${encodeURIComponent(eventType)}`, { method: 'PUT', body: { enabled }, auth: true }),
-  registerNotificationDevice: (installationId: string, body: NotificationDeviceRegistration) =>
-    apiRequest<void>(`/api/notifications/devices/${installationId}`, { method: 'PUT', body, auth: true }),
-  unregisterNotificationDevice: (installationId: string) =>
-    apiRequest<void>(`/api/notifications/devices/${installationId}`, { method: 'DELETE', auth: true }),
   uploadImage: async (uri: string, name: string, type: string) => {
     const data = await imageUploadForm({ uri, name, type });
     return apiRequest<{ url: string }>('/api/community/media/images', { method: 'POST', body: data, auth: true, timeoutMs: 60_000 });

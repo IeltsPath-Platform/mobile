@@ -1,4 +1,4 @@
-import type { Subscription } from '../api/access'
+import type { Subscription } from './api'
 
 /** Whether the learner has Premium right now. False for no subscription and for one that could not be read. */
 export function isActivePremium(subscription: Subscription | null | undefined, now = Date.now()): boolean {

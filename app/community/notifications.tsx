@@ -15,8 +15,9 @@ import { CommunityAvatar } from '@/src/features/community/components/community-i
 import { timeAgo } from '@/src/features/community/format';
 import { isReadNotification, removeNotifications } from '@/src/features/community/notification-cache';
 import { unreadQueryKey, useUnread } from '@/src/features/community/use-unread';
-import { openReportedResult } from '@/src/features/practice/components/open-reported-result';
+import { openReportedResult } from '@/src/features/ai-report/open-reported-result';
 import { ApiError } from '@/src/lib/api-client';
+import { COMMUNITY_ENABLED } from '@/src/lib/features';
 import { haptics } from '@/src/lib/haptics';
 import { colors } from '@/src/theme';
 import { useTheme } from '@/src/theme/app-theme';
@@ -40,8 +41,8 @@ function eventLabel(type: string) {
 
 /** Notifications sent by the system (grading, Premium, results) have no person behind them; same wording as the web app. */
 const systemTexts: Record<string, string> = {
-  'assessment.grading-completed.v1': 'Giáo viên đã chấm xong bài của bạn. Xem nhận xét trên trang web IELTSPath.',
-  'assessment.grading-overdue.v1': 'Giáo viên chưa chấm bài của bạn. Bạn có thể chờ tiếp hoặc đổi giáo viên trên trang web.',
+  'assessment.grading-completed.v1': 'Giáo viên đã chấm xong bài của bạn. Chạm để xem nhận xét.',
+  'assessment.grading-overdue.v1': 'Giáo viên chưa chấm bài của bạn sau 48 giờ. Chạm để chờ tiếp hoặc đổi giáo viên.',
   'assessment.grading-requested.v1': 'Có bài mới chờ bạn chấm (hạn 48 giờ).',
   'assessment.grading-due-soon.v1': 'Có bài sắp quá hạn chấm (còn khoảng 12 giờ). Hãy ưu tiên chấm.',
   'assessment.result-ready.v1': 'Kết quả bài thi của bạn đã sẵn sàng.',
@@ -52,6 +53,7 @@ const systemTexts: Record<string, string> = {
 };
 
 const AI_REPORT_RESOLVED = 'learning.ai-result-report-resolved.v1';
+const TEACHER_REVIEW_EVENTS = new Set(['assessment.grading-completed.v1', 'assessment.grading-overdue.v1']);
 const isSystemNotification = (type: string) => !type.startsWith('community.');
 /** A notice that carries its own text is shown with it; the others use the app's wording of their type. */
 const systemText = (item: Notification) => {
@@ -205,14 +207,16 @@ export default function NotificationsScreen({ inTab = false }: { inTab?: boolean
   }, [list.data, filter]);
 
   // Only a deliberate pull shows the refresh spinner.
+  const { refetch: refetchList } = list;
+  const { refetch: refetchUnread } = unread;
   const refresh = useCallback(async () => {
     setPulling(true);
     try {
-      await Promise.all([list.refetch(), unread.refetch()]);
+      await Promise.all([refetchList(), refetchUnread()]);
     } finally {
       setPulling(false);
     }
-  }, [list.refetch, unread.refetch]);
+  }, [refetchList, refetchUnread]);
 
   const markAll = useCallback(async () => {
     await queryClient.cancelQueries({ queryKey: notificationsKey });
@@ -313,6 +317,11 @@ export default function NotificationsScreen({ inTab = false }: { inTab?: boolean
       router.push('/(tabs)/flashcards' as never);
       return;
     }
+    // An examiner's review (Writing or Speaking) is read in the history; the notice names only the grading job.
+    if (TEACHER_REVIEW_EVENTS.has(item.eventType)) {
+      router.push({ pathname: '/practice/history', params: { tab: 'teacher' } } as never);
+      return;
+    }
     if (item.eventType === AI_REPORT_RESOLVED) {
       // The reported result: a practice result, the placement report of a test essay, else the list of reports.
       void openReportedResult(item.data ?? {});
@@ -320,6 +329,8 @@ export default function NotificationsScreen({ inTab = false }: { inTab?: boolean
     }
     // Other system notices have no screen in the app yet; opening one only marks it read.
     if (isSystemNotification(item.eventType)) return;
+    // Community is hidden and its posts no longer open: an old notice of it is only marked read.
+    if (!COMMUNITY_ENABLED) return;
     if (item.eventType === 'community.user-followed.v1') router.push(`/community/users/${item.actorId}` as never);
     else if (item.postId) router.push({ pathname: '/community/[postId]', params: { postId: item.postId, commentId: item.commentId ?? '' } } as never);
     else Alert.alert('Nội dung không còn khả dụng', 'Thông báo đã được đánh dấu là đã đọc.');

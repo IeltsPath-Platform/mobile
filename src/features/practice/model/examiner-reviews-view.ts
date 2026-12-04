@@ -51,15 +51,20 @@ export const sourceText = (source: string | null | undefined) => SOURCE_TEXT[sou
 
 export const taskText = (task: string | null | undefined) => (task === 'TASK_1' ? 'Task 1' : task === 'TASK_2' ? 'Task 2' : 'Writing')
 
-export function dateText(iso: string | null | undefined) {
-  const date = iso ? new Date(iso) : null
-  return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('vi-VN') : ''
+const isSpeaking = (row: Pick<ExaminerReviewItem, 'skill'>) => row.skill === 'SPEAKING'
+
+/** The result screen of a reviewed answer: Speaking answers open the Speaking result, essays the Writing one. */
+export const reviewRoute = (row: Pick<ExaminerReviewItem, 'skill' | 'submissionId'>) =>
+  isSpeaking(row) ? `/practice/speaking-result/${row.submissionId}` : `/practice/writing-result/${row.submissionId}`
+
+/** What was sent, e.g. "Task 2 · Luyện tập" or "Speaking · Cả bài" (for Speaking, `task` is the scope PART or FULL). */
+export function reviewKindText(row: Pick<ExaminerReviewItem, 'skill' | 'task' | 'source'>) {
+  if (isSpeaking(row)) return `Speaking · ${row.task === 'FULL' ? 'Cả bài' : 'Theo part'}`
+  return `${taskText(row.task)} · ${sourceText(row.source)}`
 }
 
-/** Date and time to the minute, e.g. "21:30, 6/11/2026"; empty when there is no valid moment. */
-export function dateTimeText(iso: string | null | undefined) {
-  const date = iso ? new Date(iso) : null
-  if (!date || Number.isNaN(date.getTime())) return ''
-  const time = date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false })
-  return `${time}, ${date.toLocaleDateString('vi-VN')}`
-}
+/** The size of what was sent: the word count of an essay; a Speaking answer has none. */
+export const reviewSizeText = (row: Pick<ExaminerReviewItem, 'skill' | 'wordCount'>) => (isSpeaking(row) ? '' : ` · ${row.wordCount} từ`)
+
+// The date helpers live in src/lib/dates; re-exported for the practice screens that read them from here.
+export { dateText, dateTimeText } from '@/src/lib/dates'

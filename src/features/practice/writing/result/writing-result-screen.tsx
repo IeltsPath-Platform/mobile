@@ -13,8 +13,8 @@ import { safeErrorMessage } from '@/src/lib/error-message';
 import { colors } from '@/src/theme';
 
 import { getWritingSubmission, type WritingCorrection, type WritingCriterion, type WritingSubmission } from '../../api/writing';
-import { AiResultReportPanel } from '../../components/ai-result-report';
-import { Sheet } from '../../components/sheet';
+import { AiResultReportPanel } from '@/src/features/ai-report/report-panel';
+import { Sheet } from '@/src/components/ui/sheet';
 import { mapKnowledgeJudgments, mapStudyPoints } from '../../model/essay-mappers';
 import { correctedEssay, errorNames, markEssay, segmentAt } from '../../model/writing-result-model';
 import { formatClock } from '../../model/clock';

@@ -10,7 +10,7 @@ import { USER_DATA_KEYS } from '@/src/lib/user-data-keys';
 import { colors } from '@/src/theme';
 
 import { cancelRequest, cancelRequestMessage, changeExaminer, changeExaminerMessage, type MyGradingJob } from '../api/grading-jobs';
-import { Sheet } from '../components/sheet';
+import { Sheet } from '@/src/components/ui/sheet';
 import { ChangeExaminerSheet } from './grading-sheets';
 
 /** Whether the learner chose to keep waiting, per job and per examiner (a new examiner starts a new deadline). */

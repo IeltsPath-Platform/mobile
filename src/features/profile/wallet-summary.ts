@@ -1,23 +1,41 @@
-import type { Subscription } from '@/src/features/practice/api/access';
-import { isActivePremium } from '@/src/features/practice/model/premium';
+import type { Subscription } from '@/src/features/billing/api';
+import { isActivePremium } from '@/src/features/billing/premium';
 
 const DAY_MS = 86_400_000;
 
 /**
- * The Premium line of the profile: days left and teacher-grading credits while active. `subscription` is null for a
- * learner without one and undefined while it could not be read.
+ * Premium as the profile card shows it. `subscription` is null for a learner without one and undefined while it could
+ * not be read; `days` is null for a plan with no end date.
  */
-export function premiumLine(subscription: Subscription | null | undefined, now = Date.now()): string {
-  if (subscription === undefined) return 'Chưa tải được';
-  if (!isActivePremium(subscription, now)) return 'Chưa có Premium';
-  const credits = `${subscription!.remainingCredits} lượt giáo viên chấm`;
-  if (subscription!.endsAt === null) return `Đang dùng · ${credits}`;
+export type PremiumStatus =
+  | { kind: 'unknown' }
+  | { kind: 'none' }
+  | { kind: 'active'; days: number | null; credits: number };
+
+export function premiumStatus(subscription: Subscription | null | undefined, now = Date.now()): PremiumStatus {
+  if (subscription === undefined) return { kind: 'unknown' };
+  if (!isActivePremium(subscription, now)) return { kind: 'none' };
+  const active = subscription!;
   // Counted up so the last hours still read "1 ngày", never "0 ngày".
-  const days = Math.max(1, Math.ceil((Date.parse(subscription!.endsAt) - now) / DAY_MS));
-  return `Còn ${days} ngày · ${credits}`;
+  const days = active.endsAt === null ? null : Math.max(1, Math.ceil((Date.parse(active.endsAt) - now) / DAY_MS));
+  return { kind: 'active', days, credits: active.remainingCredits };
 }
 
-/** The balance as shown, with a thousands separator; a dash while it could not be read. */
+/** The Premium status in one sentence, for screen readers. */
+export function premiumLine(subscription: Subscription | null | undefined, now = Date.now()): string {
+  const status = premiumStatus(subscription, now);
+  if (status.kind === 'unknown') return 'Chưa tải được';
+  if (status.kind === 'none') return 'Chưa có Premium';
+  const credits = `${status.credits} lượt giáo viên chấm`;
+  return status.days === null ? `Đang dùng · ${credits}` : `Còn ${status.days} ngày · ${credits}`;
+}
+
+/** The balance with a thousands separator, e.g. "1.000"; a dash while it could not be read. */
+export function pointsValue(balance: number | null | undefined): string {
+  return balance == null ? '—' : balance.toLocaleString('vi-VN');
+}
+
+/** The balance as one phrase, e.g. "1.000 point". */
 export function pointsLine(balance: number | null | undefined): string {
-  return balance == null ? '—' : `${balance.toLocaleString('vi-VN')} point`;
+  return balance == null ? '—' : `${pointsValue(balance)} point`;
 }

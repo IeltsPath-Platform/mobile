@@ -1,5 +1,5 @@
-import type { AiResultReport, AiResultReportReason, AiResultSubjectType } from '../api/ai-result-reports';
-import { dateTimeText } from './examiner-reviews-view';
+import type { AiResultReport, AiResultReportReason, AiResultSubjectType } from './api';
+import { dateTimeText } from '@/src/lib/dates';
 
 /** The reasons in the order the sheet lists them; the server accepts exactly these four. */
 export const REPORT_REASONS: { value: AiResultReportReason; label: string; hint: string }[] = [
@@ -27,13 +27,26 @@ export const SUBJECT_LABEL: Record<AiResultSubjectType, string> = {
   WRITING_SUBMISSION: 'Writing',
   SPEAKING_SUBMISSION: 'Speaking',
   ASSESSMENT_ESSAY: 'Bài thi Writing',
+  PLACEMENT_SPEAKING: 'Speaking kiểm tra trình độ',
 };
+
+/** The title of a report in the list: the question or test the server names, else what kind of result it was. */
+export function reportTitle(item: { subjectType: string; promptPreview?: string | null }) {
+  if (item.promptPreview?.trim()) return item.promptPreview;
+  // The server names no prompt for the Speaking part of a placement test.
+  return item.subjectType === 'PLACEMENT_SPEAKING' ? 'Phần Speaking của bài kiểm tra trình độ' : 'Bài làm đã chấm';
+}
+
+/** Results graded for free (tests): an accepted report refunds nothing. */
+export const isFreeSubject = (subjectType: string) => subjectType === 'ASSESSMENT_ESSAY' || subjectType === 'PLACEMENT_SPEAKING';
 
 /** The result screen of a reported subject; null for essays of a test, which have no screen in the app. */
 export function subjectRoute(subjectType: string | null | undefined, subjectId: string | null | undefined) {
   if (!subjectId) return null;
   if (subjectType === 'WRITING_SUBMISSION') return `/practice/writing-result/${subjectId}`;
   if (subjectType === 'SPEAKING_SUBMISSION') return `/practice/speaking-result/${subjectId}`;
+  // The subject of a placement Speaking report is the placement attempt itself.
+  if (subjectType === 'PLACEMENT_SPEAKING') return `/placement/${subjectId}/result?from=history`;
   return null;
 }
 

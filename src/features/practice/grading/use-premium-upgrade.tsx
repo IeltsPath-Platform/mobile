@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState, type ReactNode } from 'react';
 
-import { accessApi } from '../api/access';
-import { isActivePremium } from '../model/premium';
-import { ActivateKeySheet, PremiumPlansSheet } from './grading-sheets';
-import type { ActivationProduct } from './products';
+import { accessApi } from '@/src/features/billing/api';
+import { isActivePremium } from '@/src/features/billing/premium';
+import { PremiumPlansSheet } from './grading-sheets';
+import { ActivateKeySheet } from '@/src/features/billing/activate-key-sheet';
+import type { ActivationProduct } from '@/src/features/billing/products';
 
 /** Whether the learner has Premium; undefined while unknown, so a screen then lets the server decide. */
 export function usePremiumStatus(): boolean | undefined {

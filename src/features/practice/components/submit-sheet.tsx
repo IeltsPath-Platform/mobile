@@ -5,7 +5,7 @@ import { FormAlert } from '@/src/components/ui/form-alert';
 import { Text } from '@/src/components/ui/text';
 import { colors } from '@/src/theme';
 
-import { Sheet } from './sheet';
+import { Sheet } from '@/src/components/ui/sheet';
 
 type SubmitSheetProps = {
   visible: boolean;

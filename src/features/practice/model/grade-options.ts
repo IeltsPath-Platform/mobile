@@ -1,6 +1,6 @@
 // Ported from frontend/src/features/practice/writing/gradeOptions.ts. Keep behaviour in step with the web version.
-import type { Subscription } from '../api/access'
-import { isActivePremium } from './premium'
+import type { Subscription } from '@/src/features/billing/api'
+import { isActivePremium } from '@/src/features/billing/premium'
 
 /** Sending the essay to a teacher: allowed with Premium and a grading credit left. */
 export interface TeacherOption {

@@ -18,8 +18,8 @@ vi.mock('@/src/lib/api-client', () => {
 });
 
 import { ApiError } from '@/src/lib/api-client';
-import { createAiResultReport, getAiResultReport, listMyAiResultReports, type AiResultReport } from '@/src/features/practice/api/ai-result-reports';
-import { noteProblem, reportOutcome, subjectRoute } from '@/src/features/practice/model/ai-report-view';
+import { createAiResultReport, getAiResultReport, listMyAiResultReports, type AiResultReport } from '@/src/features/ai-report/api';
+import { isFreeSubject, noteProblem, reportOutcome, reportTitle, subjectRoute } from '@/src/features/ai-report/view';
 import { essayItemId, placementApi } from '@/src/features/placement/api';
 
 const report = (over: Partial<AiResultReport> = {}): AiResultReport => ({
@@ -84,6 +84,11 @@ describe('report form and outcome', () => {
     expect(subjectRoute('WRITING_SUBMISSION', 'a')).toBe('/practice/writing-result/a');
     expect(subjectRoute('SPEAKING_SUBMISSION', 'b')).toBe('/practice/speaking-result/b');
     expect(subjectRoute('ASSESSMENT_ESSAY', 'c')).toBeNull();
+    // A placement Speaking report names the placement attempt, whose report the app shows.
+    expect(subjectRoute('PLACEMENT_SPEAKING', 'p')).toBe('/placement/p/result?from=history');
+    expect(reportTitle({ subjectType: 'PLACEMENT_SPEAKING', promptPreview: null })).toBe('Phần Speaking của bài kiểm tra trình độ');
+    expect(reportTitle({ subjectType: 'WRITING_SUBMISSION', promptPreview: 'Some people think' })).toBe('Some people think');
+    expect(isFreeSubject('PLACEMENT_SPEAKING') && isFreeSubject('ASSESSMENT_ESSAY') && !isFreeSubject('WRITING_SUBMISSION')).toBe(true);
     expect(subjectRoute('WRITING_SUBMISSION', null)).toBeNull();
   });
 });

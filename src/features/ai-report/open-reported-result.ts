@@ -1,11 +1,10 @@
 import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
-import { placementApi } from '@/src/features/placement/api';
-import { ApiError } from '@/src/lib/api-client';
 import { safeErrorMessage } from '@/src/lib/error-message';
 
-import { subjectRoute } from '../model/ai-report-view';
+import { isPlacementAttempt } from './api';
+import { subjectRoute } from './view';
 
 type Reported = { subjectType?: string | null; subjectId?: string | null; attemptId?: string | null };
 
@@ -23,14 +22,13 @@ export async function openReportedResult(reported: Reported) {
   const attemptId = reported.attemptId;
   if (reported.subjectType === 'ASSESSMENT_ESSAY' && attemptId) {
     try {
-      await placementApi.result(attemptId);
-      router.push({ pathname: '/placement/[attemptId]/result', params: { attemptId, from: 'history' } } as never);
-    } catch (cause) {
-      if (cause instanceof ApiError && cause.status === 404) {
-        Alert.alert('Xem trên trang web', 'Bài viết này thuộc một bài thi trên trang web IELTSPath. Hãy mở trang web để xem lại bài.');
+      if (await isPlacementAttempt(attemptId)) {
+        router.push({ pathname: '/placement/[attemptId]/result', params: { attemptId, from: 'history' } } as never);
       } else {
-        Alert.alert('Chưa mở được bài', safeErrorMessage(cause, 'Chưa mở được bài này. Vui lòng thử lại.'));
+        Alert.alert('Xem trên trang web', 'Bài viết này thuộc một bài thi trên trang web IELTSPath. Hãy mở trang web để xem lại bài.');
       }
+    } catch (cause) {
+      Alert.alert('Chưa mở được bài', safeErrorMessage(cause, 'Chưa mở được bài này. Vui lòng thử lại.'));
     }
     return;
   }

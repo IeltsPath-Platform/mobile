@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs/types';
 
+import { COMMUNITY_ENABLED } from '@/src/lib/features';
 import { haptics } from '@/src/lib/haptics';
 import { colors } from '@/src/theme';
 import { useTheme } from '@/src/theme/app-theme';
@@ -76,7 +77,7 @@ export function ColorfulTabBar({ state, emitter, navigateToTab }: BottomTabBarPr
           elevation: 8,
         }}>
         {state.routes
-          .filter((route) => route.name in tabs)
+          .filter((route) => route.name in tabs && (COMMUNITY_ENABLED || route.name !== 'community'))
           .map((route) => {
             const { label, Icon } = tabs[route.name as keyof typeof tabs];
             const focused = state.routes[state.index]?.key === route.key;

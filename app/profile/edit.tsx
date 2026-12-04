@@ -14,10 +14,10 @@ import { Button } from '@/src/components/ui/button';
 import { FormAlert } from '@/src/components/ui/form-alert';
 import { Text } from '@/src/components/ui/text';
 import { useCurrentUser } from '@/src/features/auth/auth-provider';
-import { Sheet } from '@/src/features/practice/components/sheet';
+import { Sheet } from '@/src/components/ui/sheet';
 import { profileApi, profileQueryKeys } from '@/src/features/profile/api';
 import { BAND_CHOICES, DEFAULT_TIMEZONE, deviceTimezone, parseBand, TIMEZONE_CHOICES, timezoneLabel } from '@/src/features/profile/profile-form';
-import { gamificationApi } from '@/src/features/progress/gamification-api';
+import { studySettingsApi, studySettingsQueryKey } from '@/src/features/settings/study-settings-api';
 import { ApiError } from '@/src/lib/api-client';
 import { safeErrorMessage } from '@/src/lib/error-message';
 import { haptics } from '@/src/lib/haptics';
@@ -34,9 +34,9 @@ export default function EditProfileScreen() {
   const insets = useSafeAreaInsets();
   const user = useCurrentUser();
   const learner = useQuery({ queryKey: profileQueryKeys.learner, queryFn: profileApi.getLearnerProfile });
-  const gamificationSettings = useQuery({
-    queryKey: ['gamification', 'settings'],
-    queryFn: gamificationApi.settings,
+  const studySettings = useQuery({
+    queryKey: studySettingsQueryKey,
+    queryFn: studySettingsApi.get,
     enabled: Boolean(user.data),
     staleTime: 5 * 60_000,
   });
@@ -87,11 +87,11 @@ export default function EditProfileScreen() {
   }, [learner.data, user.data?.fullName]);
 
   useEffect(() => {
-    if (gamificationSettings.data?.timezone && !timezoneHydrated.current) {
+    if (studySettings.data?.timezone && !timezoneHydrated.current) {
       timezoneHydrated.current = true;
-      setTimezone(gamificationSettings.data.timezone);
+      setTimezone(studySettings.data.timezone);
     }
-  }, [gamificationSettings.data?.timezone]);
+  }, [studySettings.data?.timezone]);
 
   const avatarMutation = useMutation({
     mutationFn: profileApi.deleteAvatar,
@@ -110,7 +110,7 @@ export default function EditProfileScreen() {
     || displayName !== (learner.data!.displayName ?? user.data!.fullName ?? '')
     || bio !== (learner.data!.bio ?? '')
     || parseBand(band) !== (learner.data!.selfReportedBand ?? null)
-    || timezone !== (gamificationSettings.data?.timezone || learner.data!.timezone || DEFAULT_TIMEZONE)
+    || timezone !== (studySettings.data?.timezone || learner.data!.timezone || DEFAULT_TIMEZONE)
     || visibility !== (learner.data!.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC')
   );
   const allowLeave = useDiscardGuard(dirty);
@@ -129,7 +129,7 @@ export default function EditProfileScreen() {
         throw new Error(`Thông tin tài khoản đã lưu, nhưng hồ sơ học viên chưa lưu được: ${error instanceof Error ? error.message : 'Vui lòng thử lại.'}`);
       });
       try {
-        await gamificationApi.updateSettings(timezone);
+        await studySettingsApi.updateTimezone(timezone);
       } catch (error) {
         throw new Error(`Hồ sơ đã lưu nhưng múi giờ học chưa đồng bộ: ${error instanceof Error ? error.message : 'Vui lòng thử lại.'}`);
       }
@@ -141,7 +141,7 @@ export default function EditProfileScreen() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: profileQueryKeys.user }),
         queryClient.invalidateQueries({ queryKey: profileQueryKeys.learner }),
-        queryClient.invalidateQueries({ queryKey: ['gamification', 'settings'] }),
+        queryClient.invalidateQueries({ queryKey: studySettingsQueryKey }),
         refreshCommunityAvatar(),
       ]);
       allowLeave();

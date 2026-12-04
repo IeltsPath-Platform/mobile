@@ -5,8 +5,9 @@ import { BackHeader } from '@/src/components/navigation/back-header';
 import { Text } from '@/src/components/ui/text';
 import { useCurrentUser } from '@/src/features/auth/auth-provider';
 import { communityApi } from '@/src/features/community/api';
-import { PushPermissionNotice } from '@/src/features/community/components/push-permission-notice';
+import { PushPermissionNotice } from '@/src/features/notifications/components/push-permission-notice';
 import { safeErrorMessage } from '@/src/lib/error-message';
+import { COMMUNITY_ENABLED } from '@/src/lib/features';
 import { colors } from '@/src/theme';
 import { useTheme } from '@/src/theme/app-theme';
 
@@ -112,7 +113,8 @@ export default function NotificationPreferencesScreen() {
     .filter((section) => section.key !== 'examiner' || isExaminer)
     .map((section) => ({
       ...section,
-      items: (query.data ?? []).filter((item) => preferenceCopy(item.eventType).group === section.key),
+      // Community is hidden: its switches would change notices the learner can no longer open.
+      items: (query.data ?? []).filter((item) => preferenceCopy(item.eventType).group === section.key && (COMMUNITY_ENABLED || !item.eventType.startsWith('community.'))),
     }))
     .filter((section) => section.items.length > 0);
 

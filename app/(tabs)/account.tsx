@@ -34,6 +34,7 @@ import { Text } from '@/src/components/ui/text';
 import { useAuth, useCurrentUser } from '@/src/features/auth/auth-provider';
 import { googleAvailable, requestFreshGoogleIdToken } from '@/src/features/auth/google';
 import { communityApi } from '@/src/features/community/api';
+import { COMMUNITY_ENABLED } from '@/src/lib/features';
 import { useUnread } from '@/src/features/community/use-unread';
 import { profileApi, profileQueryKeys } from '@/src/features/profile/api';
 import { ProfileHero } from '@/src/features/profile/components/profile-hero';
@@ -103,7 +104,7 @@ export default function AccountScreen() {
   const relationshipsQuery = useQuery({
     queryKey: ['community', 'relationship', user?.id],
     queryFn: () => communityApi.relationship(user?.id ?? ''),
-    enabled: signedIn && Boolean(user?.id),
+    enabled: COMMUNITY_ENABLED && signedIn && Boolean(user?.id),
     staleTime: 60_000,
   });
 
@@ -164,7 +165,7 @@ export default function AccountScreen() {
       await Promise.all([
         userQuery.refetch(),
         learnerQuery.refetch(),
-        relationshipsQuery.refetch(),
+        COMMUNITY_ENABLED ? relationshipsQuery.refetch() : undefined,
         unread.refetch(),
         queryClient.invalidateQueries({ queryKey: ['access'] }),
       ]);
@@ -294,9 +295,9 @@ export default function AccountScreen() {
             band={band}
             createdAt={user.createdAt}
             avatarUrl={avatarReference}
-            followers={followersCount}
+            followers={COMMUNITY_ENABLED ? followersCount : undefined}
             onEdit={() => router.push('/profile/edit' as never)}
-            onOpenCommunity={() => router.push(`/community/users/${user.id}` as never)}
+            onOpenCommunity={COMMUNITY_ENABLED ? () => router.push(`/community/users/${user.id}` as never) : undefined}
           />
           <Button
             className="mt-4"

@@ -11,7 +11,7 @@ import { vocabApi } from '@/src/features/vocab/api';
 import { haptics } from '@/src/lib/haptics';
 import { colors } from '@/src/theme';
 
-import { Sheet } from './sheet';
+import { Sheet } from '@/src/components/ui/sheet';
 
 /** The most characters of a highlighted text the library keeps. */
 const HIGHLIGHT_MAX = 2000;

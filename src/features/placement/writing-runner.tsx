@@ -6,7 +6,7 @@ import { BackButton } from '@/src/components/navigation/back-header';
 import { Button } from '@/src/components/ui/button';
 import { FormAlert } from '@/src/components/ui/form-alert';
 import { Text } from '@/src/components/ui/text';
-import { Sheet } from '@/src/features/practice/components/sheet';
+import { Sheet } from '@/src/components/ui/sheet';
 import { useAttemptAnswers } from '@/src/features/practice/hooks/use-attempt-answers';
 import type { SavedResponse, TestSection } from '@/src/features/practice/model/sections';
 import { safeErrorMessage } from '@/src/lib/error-message';

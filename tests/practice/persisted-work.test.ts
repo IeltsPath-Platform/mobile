@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const storage = vi.hoisted(() => ({ getItem: vi.fn(), setItem: vi.fn(async (_key: string, _value: string) => {}), removeItem: vi.fn(async (_key: string) => {}) }));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: storage }));
-vi.mock('expo-file-system', () => ({ File: class { exists = true; delete() {} } }));
+vi.mock('expo-file-system', () => ({ File: class { exists = true; delete() {} }, Directory: class { exists = false; delete() {} }, Paths: { document: 'documents' } }));
 
 import { clearSession, loadSession, saveRecording } from '@/src/features/practice/model/speaking-session';
 import { loadDraft } from '@/src/features/practice/model/writing-text';

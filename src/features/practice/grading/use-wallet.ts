@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
-import { accessApi, type ActivationResult, type Subscription } from '../api/access';
+import { accessApi, type ActivationResult, type Subscription } from '@/src/features/billing/api';
 
 /** `subscription` is null for a learner without any, undefined when it could not be read; `balance` null when unread. */
 export type GradingAccess = { balance: number | null; subscription: Subscription | null | undefined };

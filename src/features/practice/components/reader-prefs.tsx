@@ -5,7 +5,7 @@ import { Pressable, Switch, View } from 'react-native';
 import { Text } from '@/src/components/ui/text';
 import { colors } from '@/src/theme';
 
-import { Sheet } from './sheet';
+import { Sheet } from '@/src/components/ui/sheet';
 
 export type FontSize = 'small' | 'medium' | 'large';
 export type ReaderPrefs = { fontSize: FontSize; eyeComfort: boolean };

@@ -11,7 +11,7 @@ import { usePracticeSession } from '../api/practice-session';
 import type { WritingMode, WritingTask } from '../api/writing';
 import { ExamHeader } from '../components/exam-header';
 import { ReaderSettingsSheet, useReaderPrefs } from '../components/reader-prefs';
-import { Sheet } from '../components/sheet';
+import { Sheet } from '@/src/components/ui/sheet';
 import { KeyboardShell, closeTest, useLeaveTestGuard } from '../components/test-shell';
 import { WordLookupSheet } from '../components/word-lookup-sheet';
 import { useStudySession } from '../hooks/use-study-session';

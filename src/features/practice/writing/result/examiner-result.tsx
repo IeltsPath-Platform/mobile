@@ -17,7 +17,7 @@ import { getExaminer, getHumanReview, readStudyPoints, type ExaminerStudyPoint, 
 import { findJobOfReview, type MyGradingJob } from '../../api/grading-jobs';
 import { WEB_APP_URL, openOnWeb, practiseKnowledgePointOnWeb } from '../../api/learning-links';
 import type { WritingSubmission } from '../../api/writing';
-import { Sheet } from '../../components/sheet';
+import { Sheet } from '@/src/components/ui/sheet';
 import { BandScore, SkillBand } from '../../components/skill-band';
 import { ExaminerAvatar } from '../../grading/grading-sheets';
 import { LateExaminerNotice } from '../../grading/late-examiner-notice';

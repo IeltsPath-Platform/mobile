@@ -1,7 +1,7 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/src/features/auth/auth-provider';
-import { gamificationApi } from '@/src/features/progress/gamification-api';
+import { studySettingsApi, studySettingsQueryKey } from '@/src/features/settings/study-settings-api';
 import type { PageResponse } from '@/src/features/vocab/api';
 
 export function nextPage<T>(last: PageResponse<T>, pages: PageResponse<T>[]) {
@@ -31,6 +31,6 @@ export function useFlashcardAccess() {
 
 export function useStudyTimezone() {
   const enabled = useFlashcardAccess();
-  const settings = useQuery({ queryKey: ['gamification', 'settings'], queryFn: gamificationApi.settings, enabled, staleTime: 300_000 });
+  const settings = useQuery({ queryKey: studySettingsQueryKey, queryFn: studySettingsApi.get, enabled, staleTime: 300_000 });
   return settings.data?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'Asia/Ho_Chi_Minh';
 }

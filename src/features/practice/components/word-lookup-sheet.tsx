@@ -12,7 +12,7 @@ import { colors } from '@/src/theme';
 
 import { lookupWord, type WordEntry } from '../api/word-lookup';
 import { bareWord, lookupWords } from '../model/tokens';
-import { Sheet } from './sheet';
+import { Sheet } from '@/src/components/ui/sheet';
 
 const PART_OF_SPEECH: Record<string, string> = {
   NOUN: 'danh từ', VERB: 'động từ', ADJECTIVE: 'tính từ', ADVERB: 'trạng từ', PREPOSITION: 'giới từ',

@@ -11,8 +11,9 @@ import { colors } from '@/src/theme';
 
 import { getPendingExaminerSubmission, submitToExaminer } from '../api/examiners';
 import { getGradingTerms, submitFreeWriting, type WritingMode, type WritingTask } from '../api/writing';
-import { ActivateKeySheet, ExaminerPickSheet, GradeConfirmSheet, GradeMethodSheet, NotEnoughPointsSheet, PremiumPlansSheet, TermsSheet } from '../grading/grading-sheets';
-import { POINT_PRODUCTS, type ActivationProduct } from '../grading/products';
+import { ExaminerPickSheet, GradeConfirmSheet, GradeMethodSheet, NotEnoughPointsSheet, PremiumPlansSheet, TermsSheet } from '../grading/grading-sheets';
+import { ActivateKeySheet } from '@/src/features/billing/activate-key-sheet';
+import { POINT_PRODUCTS, type ActivationProduct } from '@/src/features/billing/products';
 import { useWallet } from '../grading/use-wallet';
 import { gradeOptions } from '../model/grade-options';
 import { isPremiumRequired } from '../api/premium-error';

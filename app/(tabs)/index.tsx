@@ -4,6 +4,7 @@ import { View, type ScrollViewInstance } from 'react-native';
 
 import { useTabBarScrollHandler, useTabReselect } from '@/src/components/navigation/tab-reselect-context';
 import { useAuth } from '@/src/features/auth/auth-provider';
+import { PlacementEntryCard } from '@/src/features/placement/placement-entry';
 import { PracticeHome } from '@/src/features/practice/home/practice-home';
 import { useTheme } from '@/src/theme/app-theme';
 
@@ -28,7 +29,7 @@ export default function HomeScreen() {
 
   return (
     <View className="flex-1 bg-canvas">
-      <PracticeHome ref={scrollRef} signedIn={signedIn} onScroll={handleTabBarScroll} />
+      <PracticeHome ref={scrollRef} signedIn={signedIn} placementCard={<PlacementEntryCard />} onScroll={handleTabBarScroll} />
     </View>
   );
 }

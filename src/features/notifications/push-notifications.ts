@@ -4,9 +4,10 @@ import { AndroidImportance } from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
+import { COMMUNITY_ENABLED } from '@/src/lib/features';
 import { createRequestId } from '@/src/lib/request-id';
 
-import { communityApi } from './api';
+import { notificationDeviceApi } from './api';
 
 const INSTALLATION_ID_KEY = 'ieltspath.notificationInstallationId';
 const ANDROID_CHANNEL_ID = 'default';
@@ -52,7 +53,7 @@ export async function registerCurrentInstallation(token?: string) {
 
   const registration = (async () => {
     const installationId = await getInstallationId();
-    await communityApi.registerNotificationDevice(installationId, {
+    await notificationDeviceApi.register(installationId, {
       provider: 'FCM',
       platform: 'ANDROID',
       token: nativeToken,
@@ -71,11 +72,17 @@ export async function registerCurrentInstallation(token?: string) {
 export async function unregisterCurrentInstallation() {
   if (Platform.OS !== 'android') return;
   const installationId = await SecureStore.getItemAsync(INSTALLATION_ID_KEY);
-  if (installationId) await communityApi.unregisterNotificationDevice(installationId);
+  if (installationId) await notificationDeviceApi.unregister(installationId);
 }
 
 export function getNotificationRoute(data: Record<string, unknown> | undefined) {
   if (data?.eventType === 'library.vocabulary-review-due.v1') return '/(tabs)/flashcards' as const;
+  // An examiner finished, or is late with, a review: the learner's teacher reviews list.
+  if (data?.eventType === 'assessment.grading-completed.v1' || data?.eventType === 'assessment.grading-overdue.v1') {
+    return { pathname: '/practice/history' as const, params: { tab: 'teacher' } };
+  }
+  // Community is hidden: its notices open the inbox, not a post or a profile.
+  if (!COMMUNITY_ENABLED) return '/(tabs)/notifications' as const;
   const postId = typeof data?.postId === 'string' ? data.postId : undefined;
   if (postId) {
     const commentId = typeof data?.commentId === 'string' ? data.commentId : '';

@@ -9,11 +9,11 @@ import { Text } from '@/src/components/ui/text';
 import { safeErrorMessage } from '@/src/lib/error-message';
 import { colors } from '@/src/theme';
 
-import { listMyAiResultReports, type AiResultReportListItem } from '../api/ai-result-reports';
-import { AI_REPORTS_LIST_KEY } from '../components/ai-result-report';
-import { openReportedResult } from '../components/open-reported-result';
-import { STATUS_LABEL, SUBJECT_LABEL, reasonLabel, subjectRoute } from '../model/ai-report-view';
-import { dateText } from '../model/examiner-reviews-view';
+import { listMyAiResultReports, type AiResultReportListItem } from './api';
+import { AI_REPORTS_LIST_KEY } from './report-panel';
+import { openReportedResult } from './open-reported-result';
+import { STATUS_LABEL, SUBJECT_LABEL, reasonLabel, reportTitle, subjectRoute } from './view';
+import { dateText } from '@/src/lib/dates';
 
 // A function, not a table: `colors` follows the theme and must be read at render.
 const statusColor = (status: AiResultReportListItem['status']) => (status === 'ACCEPTED' ? colors.success : status === 'DISMISSED' ? colors.danger : colors.accentWarm);
@@ -61,7 +61,7 @@ function ReportRow({ item }: { item: AiResultReportListItem }) {
             <Text weight="bold" className="text-[11px]" style={{ color }}>{STATUS_LABEL[item.status]}</Text>
           </View>
         </View>
-        <Text weight="bold" numberOfLines={2} className="text-sm text-ink">{item.promptPreview || 'Bài làm đã chấm'}</Text>
+        <Text weight="bold" numberOfLines={2} className="text-sm text-ink">{reportTitle(item)}</Text>
         <Text className="text-xs text-muted">Lý do: {reasonLabel(item.reason)}{item.status === 'ACCEPTED' && item.refundedPoints > 0 ? ` · Hoàn ${item.refundedPoints} point` : ''}</Text>
         {item.resolutionNote ? <Text numberOfLines={3} className="text-xs leading-4 text-ink">Giáo viên: {item.resolutionNote}</Text> : null}
       </View>

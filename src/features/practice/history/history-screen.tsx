@@ -15,12 +15,12 @@ import { safeErrorMessage } from '@/src/lib/error-message';
 import { listExaminerReviews } from '../api/examiner-reviews';
 import { getMyGradingJobs } from '../api/grading-jobs';
 import { WEB_APP_URL, openOnWeb } from '../api/learning-links';
-import { countReviews, dateText, joinReviews, sourceText, taskText, viewReviews, type ReviewFilter, type ReviewRow } from '../model/examiner-reviews-view';
+import { countReviews, dateText, joinReviews, reviewKindText, reviewRoute, reviewSizeText, viewReviews, type ReviewFilter, type ReviewRow } from '../model/examiner-reviews-view';
 import { loadBankHistory, loadCourseHistory, loadFreeHistory, loadKnowledgeHistory, type HistoryPage } from '../model/history-loaders';
 import { routeOf, type HistoryRow } from '../model/history-view';
 import { SKILL_META, skillInk } from '../model/skill-meta';
 import { BandIcon, SkillBand } from '../components/skill-band';
-import { AiReportList } from './ai-report-list';
+import { AiReportList } from '@/src/features/ai-report/report-list';
 
 export type HistoryTab = 'practice' | 'course' | 'knowledge' | 'teacher' | 'reports';
 type Skill = 'listening' | 'reading' | 'writing' | 'speaking';
@@ -146,8 +146,10 @@ function TeacherReviews() {
     initialPageParam: 0,
     queryFn: ({ pageParam, signal }) => listExaminerReviews(pageParam, undefined, signal),
     getNextPageParam: (last) => (last.hasNext ? last.page + 1 : undefined),
+    // An examiner can finish at any moment: read the list again whenever the tab opens, not after the app-wide minute.
+    staleTime: 0,
   });
-  const jobs = useQuery({ queryKey: ['practice', 'grading-jobs'], queryFn: ({ signal }) => getMyGradingJobs(signal) });
+  const jobs = useQuery({ queryKey: ['practice', 'grading-jobs'], queryFn: ({ signal }) => getMyGradingJobs(signal), staleTime: 0 });
   const rows = useMemo(() => joinReviews(reviews.data?.pages.flatMap((page) => page.items) ?? [], jobs.data ?? []), [reviews.data, jobs.data]);
   const counts = countReviews(rows);
   const shown = viewReviews(rows, filter);
@@ -176,7 +178,7 @@ function TeacherReviews() {
       ListEmptyComponent={reviews.isPending ? <RowSkeletons /> : reviews.isError ? (
         <EmptyState title="Chưa tải được danh sách" message={safeErrorMessage(reviews.error, 'Chưa tải được danh sách. Vui lòng thử lại.')} mood="oops" action={<Button label="Thử lại" variant="secondary" onPress={() => void reviews.refetch()} />} />
       ) : rows.length ? <Text className="py-6 text-center text-sm text-muted">Không có bài nào ở mục này.</Text> : (
-        <EmptyState title="Bạn chưa gửi bài nào cho giáo viên" message="Khi bạn chọn giáo viên chấm một bài Writing, bài đó sẽ hiện ở đây." action={<Button label="Đến danh mục Writing" onPress={() => router.push('/practice/catalog/writing' as never)} />} />
+        <EmptyState title="Bạn chưa gửi bài nào cho giáo viên" message="Khi bạn chọn giáo viên chấm một bài Writing hoặc Speaking, bài đó sẽ hiện ở đây." action={<Button label="Đến danh mục Writing" onPress={() => router.push('/practice/catalog/writing' as never)} />} />
       )}
       ListFooterComponent={reviews.isFetchingNextPage ? <ActivityIndicator className="py-4" color={colors.accent} /> : undefined}
     />
@@ -189,14 +191,14 @@ function ReviewCard({ row }: { row: ReviewRow }) {
   const Icon = kind === 'done' ? CheckCircle2 : kind === 'cancelled' ? Ban : kind === 'late' ? TriangleAlert : Hourglass;
   const status = kind === 'done' ? 'Đã chấm' : kind === 'cancelled' ? 'Đã hủy yêu cầu' : kind === 'late' ? 'Quá hạn 48 giờ' : 'Đang chờ chấm';
   return (
-    <Pressable onPress={() => router.push(`/practice/writing-result/${row.submissionId}` as never)} accessibilityRole="button" className="flex-row items-center gap-3 rounded-3xl bg-surface p-3" style={{ borderWidth: 1.5, borderBottomWidth: 3.5, borderColor: colors.line, borderBottomColor: colors.edge }}>
+    <Pressable onPress={() => router.push(reviewRoute(row) as never)} accessibilityRole="button" className="flex-row items-center gap-3 rounded-3xl bg-surface p-3" style={{ borderWidth: 1.5, borderBottomWidth: 3.5, borderColor: colors.line, borderBottomColor: colors.edge }}>
       <View className="h-14 w-14 items-center justify-center rounded-2xl" style={{ backgroundColor: `${color}1f` }}>
         {kind === 'done' && row.band !== null ? <><Text className="text-[10px] text-muted">Band</Text><Text weight="black" className="text-base" style={{ color }}>{row.band.toFixed(1)}</Text></> : <Icon size={22} color={color} />}
       </View>
       <View className="flex-1">
-        <Text numberOfLines={1} className="text-xs text-muted">{taskText(row.task)} · {sourceText(row.source)}</Text>
-        <Text weight="bold" numberOfLines={2} className="text-sm text-ink">{row.promptPreview || 'Bài viết của bạn'}</Text>
-        <Text numberOfLines={1} className="text-xs text-muted">Gửi {dateText(row.requestedAt)} · {row.wordCount} từ{row.done && row.completedAt ? ` · Chấm ${dateText(row.completedAt)}` : ''}</Text>
+        <Text numberOfLines={1} className="text-xs text-muted">{reviewKindText(row)}</Text>
+        <Text weight="bold" numberOfLines={2} className="text-sm text-ink">{row.promptPreview || (row.skill === 'SPEAKING' ? 'Bài nói của bạn' : 'Bài viết của bạn')}</Text>
+        <Text numberOfLines={1} className="text-xs text-muted">Gửi {dateText(row.requestedAt)}{reviewSizeText(row)}{row.done && row.completedAt ? ` · Chấm ${dateText(row.completedAt)}` : ''}</Text>
         <Text weight="bold" className="mt-0.5 text-xs" style={{ color }}>{status}</Text>
       </View>
       <ChevronRight size={18} color={colors.muted} />

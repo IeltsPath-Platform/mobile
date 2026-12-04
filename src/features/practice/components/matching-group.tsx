@@ -8,7 +8,7 @@ import { colors } from '@/src/theme';
 import type { QuestionOption } from '../model/types';
 import type { QuestionReview } from './question-field';
 import { useReaderPrefs } from './reader-prefs';
-import { Sheet } from './sheet';
+import { Sheet } from '@/src/components/ui/sheet';
 
 export type MatchingRow = { id: string; number: number; prompt: string; value: string; flagged?: boolean; review?: QuestionReview };
 

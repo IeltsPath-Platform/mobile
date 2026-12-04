@@ -24,8 +24,9 @@ import { queryClient } from "@/src/lib/query-client";
 import { ThemeSheetHost } from "@/src/features/settings/components/theme-sheet";
 import { AppThemeProvider, rootScreenLayout } from "@/src/theme/app-theme";
 import { colors } from "@/src/theme";
-import { getNotificationRoute } from "@/src/features/community/push-notifications";
-import { openReportedResult } from "@/src/features/practice/components/open-reported-result";
+import { getNotificationRoute } from "@/src/features/notifications/push-notifications";
+import { openReportedResult } from "@/src/features/ai-report/open-reported-result";
+import { resetSpeakingSessions } from "@/src/features/practice/model/speaking-session";
 import { unreadQueryKey } from "@/src/features/community/use-unread";
 
 const SPLASH = colors.accent;
@@ -114,7 +115,7 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <AppThemeProvider>
-        <AuthProvider>
+        <AuthProvider clearFeatureData={resetSpeakingSessions}>
           <RootNavigator />
         </AuthProvider>
         <ThemeSheetHost />
@@ -210,7 +211,6 @@ function RootNavigator() {
         </Stack.Protected>
         <Stack.Protected guard={enterApp}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="achievements" />
           <Stack.Screen name="profile/edit" options={{ headerShown: false }} />
           <Stack.Screen name="profile/change-password" options={{ headerShown: false }} />
           <Stack.Screen name="profile/delete-account" options={{ headerShown: false }} />

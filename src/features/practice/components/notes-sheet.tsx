@@ -5,7 +5,7 @@ import { Text } from '@/src/components/ui/text';
 import { colors } from '@/src/theme';
 
 import type { Annotations } from '../hooks/use-annotations';
-import { Sheet } from './sheet';
+import { Sheet } from '@/src/components/ui/sheet';
 
 type NotesSheetProps = {
   visible: boolean;

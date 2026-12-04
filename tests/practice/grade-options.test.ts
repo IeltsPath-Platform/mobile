@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Subscription } from '@/src/features/practice/api/access'
+import type { Subscription } from '@/src/features/billing/api'
 import { gradeOptions, NO_CREDITS, NO_PREMIUM } from '@/src/features/practice/model/grade-options'
 
 const NOW = Date.parse('2026-10-26T00:00:00Z')

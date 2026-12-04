@@ -19,9 +19,9 @@ import {
   type AiResultReport,
   type AiResultReportReason,
   type AiResultSubjectType,
-} from '../api/ai-result-reports';
-import { NOTE_MAX, REPORT_REASONS, noteProblem, reasonLabel, reportOutcome, type ReportTone } from '../model/ai-report-view';
-import { Sheet } from './sheet';
+} from './api';
+import { NOTE_MAX, REPORT_REASONS, isFreeSubject, noteProblem, reasonLabel, reportOutcome, type ReportTone } from './view';
+import { Sheet } from '@/src/components/ui/sheet';
 
 export const aiReportKey = (subjectType: AiResultSubjectType, subjectId: string) => ['practice', 'ai-report', subjectType, subjectId] as const;
 export const AI_REPORTS_LIST_KEY = ['practice', 'ai-reports', 'mine'] as const;
@@ -54,7 +54,7 @@ export function AiResultReportPanel({ subjectType, subjectId }: { subjectType: A
         <Text weight="extrabold" className="flex-1 text-base text-ink">Kết quả AI chấm chưa đúng?</Text>
       </View>
       {/* An essay of a test is graded for free, so there is nothing to refund. */}
-      <Text className="text-sm leading-5 text-muted">{subjectType === 'ASSESSMENT_ESSAY' ? 'Gửi báo cáo để giáo viên xem lại kết quả này.' : 'Gửi báo cáo để giáo viên xem lại. Nếu báo cáo đúng, bạn được hoàn point của lần chấm này.'}</Text>
+      <Text className="text-sm leading-5 text-muted">{isFreeSubject(subjectType) ? 'Gửi báo cáo để giáo viên xem lại kết quả này.' : 'Gửi báo cáo để giáo viên xem lại. Nếu báo cáo đúng, bạn được hoàn point của lần chấm này.'}</Text>
       <Button label="Báo cáo kết quả" variant="secondary" icon={<Flag size={16} color={colors.accentDeep} />} onPress={() => setOpen(true)} />
       <ReportSheet visible={open} onClose={() => setOpen(false)} subjectType={subjectType} subjectId={subjectId} />
     </View>

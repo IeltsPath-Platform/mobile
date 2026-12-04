@@ -7,6 +7,8 @@ export const REVIEWS_PAGE_SIZE = 10
 
 /** An essay the learner sent to an examiner; whether it was graded comes from the learner's grading jobs. */
 export const examinerReviewItemSchema = z.object({
+  /** WRITING or SPEAKING; older servers send none, which means an essay. */
+  skill: z.string().nullish(),
   submissionId: z.guid(),
   reviewSubmissionId: z.guid(),
   source: z.string().nullish(),

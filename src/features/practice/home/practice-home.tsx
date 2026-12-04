@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { ArrowRight, ChevronRight, Clock, Hourglass, History, Lightbulb, Target, Trophy } from 'lucide-react-native';
-import { forwardRef, useState } from 'react';
+import { forwardRef, useState, type ReactNode } from 'react';
 import { Pressable, RefreshControl, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +13,6 @@ import { colors } from '@/src/theme';
 
 import { routeOf, type HistoryRow } from '../model/history-view';
 import { suggestQuick, type QuickSuggestion } from '../model/quick-suggestions';
-import { PlacementEntryCard } from '@/src/features/placement/placement-entry';
 
 import { SKILL_META, skillColor, skillInk } from '../model/skill-meta';
 import type { SkillType } from '../model/types';
@@ -33,6 +32,8 @@ const GLASS = 'rgba(255,255,255,0.18)';
 
 type Props = {
   signedIn: boolean;
+  /** The placement test card, shown to a signed-in learner; given by the tab so this feature does not import placement. */
+  placementCard?: ReactNode;
   onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
 };
 
@@ -40,7 +41,7 @@ type Props = {
  * The home tab: a coloured hero with the greeting and the one thing to do next, the four skills as bold colour tiles,
  * a row of short sessions to swipe through, then anything waiting to be graded and a tip.
  */
-export const PracticeHome = forwardRef<ScrollViewInstance, Props>(function PracticeHome({ signedIn, onScroll }, ref) {
+export const PracticeHome = forwardRef<ScrollViewInstance, Props>(function PracticeHome({ signedIn, placementCard, onScroll }, ref) {
   const insets = useSafeAreaInsets();
   const data = useHomeData(signedIn);
   const open = (path: string) => {
@@ -99,7 +100,7 @@ export const PracticeHome = forwardRef<ScrollViewInstance, Props>(function Pract
           })}
         </View>
 
-        {signedIn ? <PlacementEntryCard /> : null}
+        {signedIn ? placementCard : null}
 
         <SectionTitle title="Luyện nhanh" note={personal ? 'Theo kết quả của bạn' : 'Vừa giờ nghỉ'} />
       </View>

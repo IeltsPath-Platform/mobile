@@ -6,10 +6,10 @@ import { AUTH_ENABLED } from '@/src/lib/env';
 import { tokenStorage } from '@/src/lib/token-storage';
 import * as Notifications from 'expo-notifications';
 import { signOutGoogle } from './google';
-import { registerCurrentInstallation, unregisterCurrentInstallation } from '@/src/features/community/push-notifications';
+import { registerCurrentInstallation, unregisterCurrentInstallation } from '@/src/features/notifications/push-notifications';
 
 import { authApi } from './api';
-import { adoptSessionOwner, clearUserData } from './clear-user-data';
+import { adoptSessionOwner, clearUserData, type FeatureDataCleanup } from './clear-user-data';
 import { isLearner, NotLearnerError } from './learner-only';
 import type { LoginInput, RegisterInput } from './schemas';
 
@@ -32,8 +32,11 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export const currentUserQueryKey = ['auth', 'me'] as const;
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({ children, clearFeatureData }: { children: ReactNode; clearFeatureData?: FeatureDataCleanup }) {
   const queryClient = useQueryClient();
+  // Read through a ref: the sign-in and sign-out callbacks are memoised and must use the latest one.
+  const featureCleanup = useRef(clearFeatureData);
+  useEffect(() => { featureCleanup.current = clearFeatureData; }, [clearFeatureData]);
   const [status, setStatus] = useState<AuthStatus>(AUTH_ENABLED ? 'loading' : 'unauthenticated');
 
   useEffect(() => {
@@ -104,7 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new NotLearnerError();
       }
       // Work left on the device by another account (drafts, recordings) must not reach this learner.
-      await adoptSessionOwner(tokens.accessToken);
+      await adoptSessionOwner(tokens.accessToken, featureCleanup.current);
       void queryClient.cancelQueries();
       queryClient.clear();
       if (me) queryClient.setQueryData(currentUserQueryKey, me);
@@ -164,7 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await Promise.race([serverCleanup, new Promise((resolve) => setTimeout(resolve, 3_000))]);
     await tokenStorage.clear();
     // Signing out hands the phone over: the learner's drafts, answers and recordings go with the session.
-    await clearUserData();
+    await clearUserData(featureCleanup.current);
     void signOutGoogle();
     void Notifications.dismissAllNotificationsAsync().catch(() => undefined);
     void Notifications.clearLastNotificationResponseAsync().catch(() => undefined);

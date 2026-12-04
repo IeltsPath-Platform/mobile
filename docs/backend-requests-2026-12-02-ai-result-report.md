@@ -22,6 +22,23 @@ Backend đã sửa ở nhánh `fix/ai-result-report-mobile-follow-ups` (PR #265,
 | 4. Định dạng lỗi | Giữ nguyên có chủ đích; mobile vẫn đọc được cả hai kiểu. |
 | 5. Build lại sau khi pull | Đã ghi vào `docs/local-development.md` mục 2. |
 
+## Cập nhật 04/12/2026 (backend `eb3d7326`, đã build lại toàn bộ)
+
+Đã thử trên máy thật và chạy đúng: báo cáo `PLACEMENT_SPEAKING` (gửi, giáo viên chấp nhận, thông báo trong app có đủ `data`),
+Speaking gửi giáo viên chấm (`AWAITING_EXAMINER`, `human-review` PENDING rồi DONE), Cộng đồng chỉ còn thẻ thành tích.
+
+Còn lại phía backend:
+
+1. **Mục 6 bên dưới vẫn chưa sửa:** `PushDeliveryRepositoryAdapter.loadCurrentBinding()` không đổi trong lần pull này; bấm thông báo đẩy
+   vẫn chỉ mở được danh sách báo cáo.
+2. **`promptPreview` rỗng cho báo cáo `PLACEMENT_SPEAKING`** trong `GET /api/learning/ai-result-reports/mine`. Mobile tạm ghi
+   "Phần Speaking của bài kiểm tra trình độ"; nên trả tên đề như các loại khác.
+3. **Thông báo `assessment.grading-completed.v1` / `grading-overdue.v1` không có `title`, `body`, `data`**, chỉ có `gradingJobId`.
+   Mobile không biết là bài Writing hay Speaking, bài nào, nên chỉ mở được danh sách "Giáo viên chấm". Đề nghị thêm `data`
+   (`skill`, `submissionId`) giống thông báo báo cáo AI.
+4. **`human-review` bỏ hẳn các trường chưa có** (`band`, `criteria`, `feedback` không xuất hiện khi PENDING) thay vì trả `null`.
+   Mobile đã xử lý được; ghi lại để contract nói rõ.
+
 ## 6. Thông báo đẩy vẫn thiếu dữ liệu báo cáo sau PR #265 (cần sửa)
 
 - **Thử trên máy thật (02/12, 23:18, backend `415afd27`, `notification-service` build lại):** thông báo đẩy gửi thành công

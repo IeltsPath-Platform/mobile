@@ -10,7 +10,7 @@ import { apiRequest, onSessionExpired } from '../src/lib/api-client';
 import { newPasswordError, weakPasswordMessage } from '../src/lib/password-rules';
 import { isPremiumRequired } from '../src/features/practice/api/premium-error';
 import { gradeOptions } from '../src/features/practice/model/grade-options';
-import { isActivePremium } from '../src/features/practice/model/premium';
+import { isActivePremium } from '@/src/features/billing/premium';
 import { describeDevice, formatSessionTime } from '../src/features/profile/session-view';
 
 const json = (status: number, data: unknown) => new Response(JSON.stringify(data), { status });

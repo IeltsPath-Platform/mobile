@@ -15,7 +15,7 @@ function joinedLabel(value?: string) {
   return `Tham gia ${date.getMonth() + 1}/${date.getFullYear()}`;
 }
 
-/** Identity row (avatar beside name and details) followed by the followers row. */
+/** Identity row (avatar beside name and details) followed by the followers row, which is left out without `onOpenCommunity`. */
 export function ProfileHero({
   name,
   email,
@@ -31,9 +31,9 @@ export function ProfileHero({
   band: string | null;
   createdAt?: string;
   avatarUrl?: string | null;
-  followers: string | number;
+  followers?: string | number;
   onEdit: () => void;
-  onOpenCommunity: () => void;
+  onOpenCommunity?: () => void;
 }) {
   useTheme();
   const joined = joinedLabel(createdAt);
@@ -88,7 +88,7 @@ export function ProfileHero({
         </View>
       </View>
 
-      <Pressable
+      {onOpenCommunity ? <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Người theo dõi: ${followers}. Xem hồ sơ cộng đồng`}
         onPress={onOpenCommunity}
@@ -100,7 +100,7 @@ export function ProfileHero({
         <Text weight="bold" className="flex-1 text-sm text-ink">Người theo dõi</Text>
         <Text weight="black" className="text-base text-ink">{followers}</Text>
         <ChevronRight size={18} color={colors.muted} />
-      </Pressable>
+      </Pressable> : null}
     </View>
   );
 }

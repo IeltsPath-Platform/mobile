@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countReviews, dateText, dateTimeText, joinReviews, sourceText, taskText, viewReviews } from '@/src/features/practice/model/examiner-reviews-view'
+import { countReviews, dateText, dateTimeText, joinReviews, reviewKindText, reviewRoute, reviewSizeText, sourceText, taskText, viewReviews } from '@/src/features/practice/model/examiner-reviews-view'
 import type { ExaminerReviewItem } from '@/src/features/practice/api/examiner-reviews'
 import type { MyGradingJob } from '@/src/features/practice/api/grading-jobs'
 
@@ -65,5 +65,24 @@ describe('the learner list of essays sent to a teacher', () => {
     expect(dateTimeText('2026-11-05T15:30:00')).toBe('15:30, 5/11/2026')
     expect(dateTimeText(null)).toBe('')
     expect(dateTimeText('not a date')).toBe('')
+  })
+})
+
+describe('Speaking answers in the examiner list', () => {
+  const essay = { skill: 'WRITING', submissionId: 'w1', task: 'TASK_2', source: 'PRACTICE_ITEM', wordCount: 260 }
+  const speaking = { skill: 'SPEAKING', submissionId: 's1', task: 'FULL', source: 'SPEAKING_PRACTICE', wordCount: 0 }
+
+  it('opens each answer on the result screen of its skill', () => {
+    expect(reviewRoute(essay)).toBe('/practice/writing-result/w1')
+    expect(reviewRoute(speaking)).toBe('/practice/speaking-result/s1')
+    // An older server sends no skill: the item is an essay.
+    expect(reviewRoute({ ...essay, skill: null })).toBe('/practice/writing-result/w1')
+  })
+
+  it('names the scope of a Speaking answer and gives no word count', () => {
+    expect(reviewKindText(speaking)).toBe('Speaking · Cả bài')
+    expect(reviewKindText({ ...speaking, task: 'PART' })).toBe('Speaking · Theo part')
+    expect(reviewSizeText(speaking)).toBe('')
+    expect(reviewSizeText(essay)).toBe(' · 260 từ')
   })
 })

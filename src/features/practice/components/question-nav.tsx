@@ -5,7 +5,7 @@ import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-nati
 import { Text } from '@/src/components/ui/text';
 import { colors } from '@/src/theme';
 
-import { Sheet } from './sheet';
+import { Sheet } from '@/src/components/ui/sheet';
 
 export type NavQuestion = { id: string; number: number; sectionIndex: number; answered: boolean; flagged: boolean };
 

@@ -8,7 +8,7 @@ import { Text } from '@/src/components/ui/text';
 import { colors } from '@/src/theme';
 
 import type { PracticeFormatCount, ReadingTestCard } from '../api/attempts';
-import { Sheet } from '../components/sheet';
+import { Sheet } from '@/src/components/ui/sheet';
 import { formatDuration } from '../model/clock';
 import { practiceFormatLabel } from '../model/format-labels';
 import type { SkillType } from '../model/types';

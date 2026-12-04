@@ -5,7 +5,8 @@ vi.mock('@/src/lib/api-client', () => ({ apiRequest: (...args: unknown[]) => api
 vi.mock('@/src/lib/image-upload-form', () => ({ imageUploadForm: vi.fn() }));
 
 import { communityApi } from '../src/features/community/api';
-import { gamificationApi } from '../src/features/progress/gamification-api';
+import { notificationDeviceApi } from '../src/features/notifications/api';
+import { studySettingsApi } from '../src/features/settings/study-settings-api';
 
 const lastCall = () => apiRequest.mock.calls.at(-1) as [string, { method?: string; body?: unknown; auth?: boolean }];
 
@@ -73,15 +74,15 @@ describe('community API requests match the gateway routes', () => {
   });
 
   it('registers and removes a push device by installation id', async () => {
-    await communityApi.registerNotificationDevice('inst-1', { platform: 'ANDROID', token: 'fcm' } as never);
+    await notificationDeviceApi.register('inst-1', { platform: 'ANDROID', token: 'fcm' } as never);
     expect(lastCall()).toMatchObject(['/api/notifications/devices/inst-1', { method: 'PUT', auth: true }]);
-    await communityApi.unregisterNotificationDevice('inst-1');
+    await notificationDeviceApi.unregister('inst-1');
     expect(lastCall()).toMatchObject(['/api/notifications/devices/inst-1', { method: 'DELETE', auth: true }]);
   });
 
   it('keeps the learning timezone on the learning-service settings route', async () => {
     apiRequest.mockResolvedValue({ timezone: 'Asia/Ho_Chi_Minh' });
-    await gamificationApi.updateSettings('Asia/Ho_Chi_Minh');
+    await studySettingsApi.updateTimezone('Asia/Ho_Chi_Minh');
     expect(lastCall()).toMatchObject(['/api/learning/me/settings', { method: 'PUT', body: { timezone: 'Asia/Ho_Chi_Minh' }, auth: true }]);
   });
 });

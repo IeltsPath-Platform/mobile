@@ -11,7 +11,7 @@ vi.mock('@/src/lib/api-client', () => {
 });
 
 import { ApiError } from '@/src/lib/api-client';
-import { activationErrorMessage } from '@/src/features/practice/api/access';
+import { activationErrorMessage } from '@/src/features/billing/api';
 
 describe('activationErrorMessage', () => {
   it('does not expose unknown exception text', () => {
