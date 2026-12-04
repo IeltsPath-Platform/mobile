@@ -146,3 +146,39 @@ export function placementVerdict(band: number | null): string {
   if (band < 7) return 'Bạn dùng tiếng Anh khá ổn, còn lỗi ở chỗ phức tạp.';
   return 'Bạn dùng tiếng Anh tốt và linh hoạt.';
 }
+
+/* ---------- Reading the bands ---------- */
+
+export type BandTone = 'good' | 'fair' | 'weak';
+
+/** How a band reads at a glance: 6.5 and up is good, 5.0 up to 6.5 fair, below 5.0 needs work. */
+export function bandTone(band: number): BandTone {
+  if (band >= 6.5) return 'good';
+  if (band >= 5) return 'fair';
+  return 'weak';
+}
+
+export const TONE_LABEL: Record<BandTone, string> = { good: 'Tốt', fair: 'Khá', weak: 'Cần cải thiện' };
+
+/**
+ * The strongest and the weakest graded skill, to tell the learner what to keep and what to work on first. Null when fewer
+ * than two skills are graded or they all have the same band (nothing stands out). Ties keep the test order.
+ */
+export function skillHighlights<S extends string>(bands: ReadonlyMap<S, number>, order: readonly S[]): { strongest: { skill: S; band: number }; weakest: { skill: S; band: number } } | null {
+  const graded = order.flatMap((skill) => { const band = bands.get(skill); return band == null ? [] : [{ skill, band }]; });
+  if (graded.length < 2) return null;
+  const strongest = graded.reduce((best, entry) => (entry.band > best.band ? entry : best));
+  const weakest = graded.reduce((worst, entry) => (entry.band < worst.band ? entry : worst));
+  return strongest.band === weakest.band ? null : { strongest, weakest };
+}
+
+/** A grader's comment split into its paragraphs (blank lines), trimmed, empty ones dropped. */
+export function paragraphs(text: string | null | undefined): string[] {
+  return (text ?? '').split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
+}
+
+/** "Đề mức band 3.0 – 5.0" for the pool the test was drawn from; null for an unknown pool. */
+export function poolLabel(pool: string | null | undefined): string | null {
+  const range = /^BAND_(\d)_(\d)$/.exec(pool ?? '');
+  return range ? `Đề mức band ${Number(range[1]).toFixed(1)} – ${Number(range[2]).toFixed(1)}` : null;
+}

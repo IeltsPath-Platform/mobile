@@ -111,6 +111,22 @@ export interface PlacementHistoryPage {
 const HISTORY_PAGE_SIZE = 5;
 const UPLOAD_TIMEOUT_MS = 90_000;
 
+/** Error code of a placement result whose attempt does not belong to the signed-in learner. */
+export const PLACEMENT_NOT_FOUND = 'PLACEMENT_ATTEMPT_NOT_FOUND';
+
+/**
+ * Whether the attempt is the signed-in learner's. Only a 404 says no: any other failure (offline, a server error) is
+ * not proof, so the caller keeps treating the result as still being graded.
+ */
+async function ownsAttempt(attemptId: string, signal?: AbortSignal): Promise<boolean> {
+  try {
+    await apiRequest<unknown>(`/api/assessments/attempts/${attemptId}`, { auth: true, signal });
+    return true;
+  } catch (error) {
+    return !(error instanceof ApiError && error.status === 404);
+  }
+}
+
 export const placementApi = {
   options: (signal?: AbortSignal) => apiRequest<PlacementOptions>('/api/learning/placement-test/options', { auth: true, signal }),
   assign: (pool: PlacementPool) => apiRequest<PlacementAssignment>('/api/learning/placement-test/assignments', { method: 'POST', auth: true, body: { pool } }),
@@ -128,10 +144,21 @@ export const placementApi = {
   completeSection: (attemptId: string, sectionId: string) =>
     apiRequest<void>(`/api/assessments/attempts/${attemptId}/sections/${sectionId}/complete`, { method: 'POST', auth: true, body: {} }),
   submit: (attemptId: string) => apiRequest<ReadingAttempt>(`/api/assessments/attempts/${attemptId}/submit`, { method: 'POST', auth: true, body: {} }),
-  /** 404 until every essay and recording is graded and the attempt completes. */
+  /**
+   * 404 until every essay and recording is graded and the attempt completes. The server also answers 404 for an attempt
+   * that is not the learner's (a result link opened in another account), so on a 404 the attempt itself is read: when it
+   * is not found either, the error carries {@link PLACEMENT_NOT_FOUND} and there is nothing to wait for.
+   */
   result: async (attemptId: string, signal?: AbortSignal) => {
-    const result = await apiRequest<PlacementResult>(`/api/assessments/attempts/${attemptId}/placement-result`, { auth: true, signal });
-    return { ...result, sections: result.sections ?? [] };
+    try {
+      const result = await apiRequest<PlacementResult>(`/api/assessments/attempts/${attemptId}/placement-result`, { auth: true, signal });
+      return { ...result, sections: result.sections ?? [] };
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404 && !(await ownsAttempt(attemptId, signal))) {
+        throw new ApiError(404, 'Không tìm thấy bài kiểm tra này trong tài khoản của bạn.', null, { code: PLACEMENT_NOT_FOUND });
+      }
+      throw error;
+    }
   },
   /**
    * The essays Learning graded behind the report's Writing band, each with its attempt item: the item is what a learner

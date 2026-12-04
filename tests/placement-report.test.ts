@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bandStep, daysUntil, feasibility, formatExamMonth, hoursPerWeek, monthToExamDate, stepLabel, upcomingMonths } from '@/src/features/placement/report';
+import { bandStep, bandTone, daysUntil, feasibility, formatExamMonth, hoursPerWeek, monthToExamDate, paragraphs, poolLabel, skillHighlights, stepLabel, TONE_LABEL, upcomingMonths } from '@/src/features/placement/report';
 
 const now = new Date(2026, 10, 28); // 28/11/2026
 
@@ -40,5 +40,38 @@ describe('history date', () => {
     const { formatTakenAt } = await import('@/src/features/placement/report');
     expect(formatTakenAt(new Date(2026, 10, 9, 7, 5).toISOString())).toBe('09/11/2026 · 07:05');
     expect(formatTakenAt('not a date')).toBe('');
+  });
+});
+
+describe('placement report highlights', () => {
+  const order = ['LISTENING', 'READING', 'WRITING', 'SPEAKING'] as const;
+
+  it('reads a band as good, fair or needing work', () => {
+    expect(bandTone(7)).toBe('good');
+    expect(bandTone(6.5)).toBe('good');
+    expect(bandTone(5)).toBe('fair');
+    expect(bandTone(4.5)).toBe('weak');
+    expect(TONE_LABEL[bandTone(0)]).toBe('Cần cải thiện');
+  });
+
+  it('names the strongest and weakest graded skill, ties in test order', () => {
+    const bands = new Map<(typeof order)[number], number>([['LISTENING', 0], ['READING', 0], ['SPEAKING', 5]]);
+    expect(skillHighlights(bands, order)).toEqual({ strongest: { skill: 'SPEAKING', band: 5 }, weakest: { skill: 'LISTENING', band: 0 } });
+  });
+
+  it('has no highlight with one graded skill or all bands equal', () => {
+    expect(skillHighlights(new Map([['READING', 6]]), order)).toBeNull();
+    expect(skillHighlights(new Map([['READING', 6], ['WRITING', 6]]), order)).toBeNull();
+  });
+
+  it('splits a comment into paragraphs', () => {
+    expect(paragraphs('Một.\n\n  Hai.\n \nBa.')).toEqual(['Một.', 'Hai.', 'Ba.']);
+    expect(paragraphs(null)).toEqual([]);
+    expect(paragraphs('Một dòng\nvẫn một đoạn')).toEqual(['Một dòng\nvẫn một đoạn']);
+  });
+
+  it('labels the pool the test was drawn from', () => {
+    expect(poolLabel('BAND_3_5')).toBe('Đề mức band 3.0 – 5.0');
+    expect(poolLabel(null)).toBeNull();
   });
 });
