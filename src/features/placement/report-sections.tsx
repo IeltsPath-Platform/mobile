@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { BookOpen, Check, ChevronDown, ChevronRight, ChevronUp, Flag, GraduationCap, Headphones, Map as MapIcon, Mic, PenLine, Quote, Sparkles, Target, TrendingUp, X, type LucideIcon } from 'lucide-react-native';
+import { BookOpen, Check, ChevronDown, ChevronRight, ChevronUp, Flag, GraduationCap, Headphones, Map as MapIcon, Mic, PenLine, Quote, Target, TrendingUp, X, type LucideIcon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -131,7 +131,6 @@ export function Highlights({ bands }: { bands: Map<PlacementSkill, number> }) {
           <Text weight="bold" className="text-xs uppercase tracking-wider text-muted">Điểm mạnh</Text>
           <Text weight="extrabold" className="text-[15px] text-ink">{SKILL_LABEL[found.strongest.skill]} · band {found.strongest.band.toFixed(1)}</Text>
         </View>
-        <Sparkles size={20} color={colors.success} />
       </View>
     </View>
   );
