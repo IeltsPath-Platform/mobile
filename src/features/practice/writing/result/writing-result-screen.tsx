@@ -23,7 +23,7 @@ import { loadResultContext, lowestIndex, measureEssay, roundBand } from '../../m
 import { BandScore, SkillBand } from '../../components/skill-band';
 import { leaveToCatalog } from '../../components/test-shell';
 import { ExaminerResultView } from './examiner-result';
-import { CriterionMeter, Note, Summary, StatTile, bandToneOf, toneColors, TONE_TEXT } from '../../components/result-blocks';
+import { CriterionMeter, Note, Summary, StatTile } from '../../components/result-blocks';
 import { Card, Collapsible, CorrectionCard, Quote, DataChecksView, NextSteps, Priorities, RevisionSummary, TaskChecksView, categoryOf } from './writing-blocks';
 
 const CATALOG = '/practice/catalog/writing';
@@ -34,13 +34,6 @@ const CRITERIA: Record<string, { name: string; meaning: string }> = {
   LR: { name: 'Lexical Resource', meaning: 'Vốn từ vựng' },
   GRA: { name: 'Grammatical Range & Accuracy', meaning: 'Ngữ pháp' },
 };
-
-function comment(band: number) {
-  if (band >= 7) return 'Bài viết rất tốt! Hãy giữ nhịp luyện tập để chạm band cao hơn.';
-  if (band >= 6) return 'Bài viết khá tốt! Hãy sửa các lỗi được đánh dấu để lên band cao hơn.';
-  if (band >= 5) return 'Bài viết đạt yêu cầu cơ bản. Tập trung vào tiêu chí thấp nhất để cải thiện nhanh.';
-  return 'Bài viết còn nhiều điểm cần cải thiện. Hãy luyện từng tiêu chí một từ phần gợi ý bên dưới.';
-}
 
 /** The result of a Writing submission: AI grade, teacher review, or the state while it is still being graded. */
 export function WritingResultScreen({ submissionId }: { submissionId: string }) {
@@ -143,7 +136,6 @@ function Graded({ submission, submissionId, title, seconds, limit, retryPath }: 
             label="Band Score · AI chấm"
             value={band.toFixed(1)}
             formula={bands.length ? `(${bands.map((value) => value.toFixed(1)).join(' + ')}) / ${bands.length} = ${(bands.reduce((a, c) => a + c, 0) / bands.length).toFixed(2)} → ${band.toFixed(1)}` : undefined}
-            comment={comment(band)}
             extra={seconds !== null ? <View className="mt-2 flex-row items-center gap-1 self-start rounded-full px-2.5 py-1" style={{ backgroundColor: 'rgba(255,255,255,0.18)' }}><Clock size={13} color="#ffffff" /><Text weight="bold" className="text-xs" style={{ color: '#ffffff' }}>{formatClock(seconds)}{limit ? ` / ${formatClock(limit)}` : ''}</Text></View> : null}
           />
         </SkillBand>
@@ -151,7 +143,8 @@ function Graded({ submission, submissionId, title, seconds, limit, retryPath }: 
 
         <Card title="Điểm từng tiêu chí" Icon={Gauge} right={<Text className="text-xs text-muted">Thang 0–9</Text>}>
           {criteria.map((item, index) => <CriterionMeter key={item.code} name={CRITERIA[item.code]?.name ?? item.code} meaning={CRITERIA[item.code]?.meaning} band={item.band} weakest={index === worst} />)}
-          {submission.summary ? <View className="mt-2"><Summary text={submission.summary} /></View> : null}
+          <Text className="mt-1 text-xs leading-5 text-muted">Điểm từng tiêu chí do AI chấm (thang 0–9) theo band descriptor của IELTS.</Text>
+          {submission.summary ? <View className="mt-3"><Summary text={submission.summary} /></View> : null}
         </Card>
 
         <View className="flex-row gap-3">
@@ -168,7 +161,7 @@ function Graded({ submission, submissionId, title, seconds, limit, retryPath }: 
             <StatTile Icon={AlignLeft} label="Số đoạn" value={String(metrics.paragraphs)} />
             <StatTile Icon={ScrollText} label="Từ/câu" value={String(metrics.wordsPerSentence)} />
             <StatTile Icon={Link2} label="Từ nối" value={String(metrics.linkingTotal)} note={metrics.linking.slice(0, 3).map((item) => `${item.word} ×${item.count}`).join(' · ') || 'chưa dùng từ nối'} />
-            <StatTile Icon={Repeat2} label="Lặp nhiều nhất" value={metrics.mostRepeated ? `${metrics.mostRepeated.word} ×${metrics.mostRepeated.count}` : '—'} note={metrics.mostRepeated ? 'nên đa dạng hóa' : 'không đáng kể'} />
+            <StatTile Icon={Repeat2} label="Lặp nhiều nhất" value={metrics.mostRepeated ? `${metrics.mostRepeated.word} ×${metrics.mostRepeated.count}` : '—'} />
           </View>
         </Card>
 
@@ -239,15 +232,13 @@ function Graded({ submission, submissionId, title, seconds, limit, retryPath }: 
 
 function CriterionDetail({ item, worst, limits }: { item: WritingCriterion; worst: boolean; limits: string[] }) {
   const info = CRITERIA[item.code] ?? { name: item.code, meaning: '' };
-  const tone = bandToneOf(item.band);
-  const { tint, soft } = toneColors(tone);
   return (
     <View className="gap-2.5 rounded-2xl p-3" style={{ backgroundColor: colors.canvas }}>
       <View className="flex-row items-center gap-3">
-        <View className="h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: soft }}><Text weight="black" className="text-lg text-ink" style={{ fontVariant: ['tabular-nums'] }}>{item.band.toFixed(1)}</Text></View>
+        <View className="h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: worst ? colors.dangerSoft : colors.surfaceTint }}><Text weight="black" className="text-lg text-ink" style={{ fontVariant: ['tabular-nums'] }}>{item.band.toFixed(1)}</Text></View>
         <View className="flex-1">
           <Text weight="extrabold" className="text-base text-ink">{info.name}</Text>
-          <Text className="text-xs text-muted">{info.meaning}{info.meaning ? ' · ' : ''}<Text weight="bold" className="text-xs" style={{ color: tint }}>{TONE_TEXT[tone]}</Text>{worst ? <Text weight="bold" className="text-xs" style={{ color: colors.danger }}> · thấp nhất</Text> : null}</Text>
+          <Text className="text-xs text-muted">{info.meaning}{worst ? <Text weight="bold" className="text-xs" style={{ color: colors.danger }}>{info.meaning ? ' · ' : ''}thấp nhất</Text> : null}</Text>
         </View>
       </View>
       {limits.length ? <Note kind="improve" label="Giới hạn band" items={limits} /> : null}

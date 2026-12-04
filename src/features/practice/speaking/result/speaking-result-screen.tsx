@@ -14,10 +14,10 @@ import { PremiumPlansSheet } from '../../grading/grading-sheets';
 import { ActivateKeySheet } from '@/src/features/billing/activate-key-sheet';
 import type { ActivationProduct } from '@/src/features/billing/products';
 import { useWallet } from '../../grading/use-wallet';
-import { averageBand, bandComment, splitWeakness, errorLabel, groupErrors, parseSpeakingResult, summaryLine, toneOf, weakestCriteria, weakestWord, type ResultCriterion, type ResultWord, type SpeakingResultView } from '../../model/speaking-result-view';
+import { averageBand, splitWeakness, errorLabel, groupErrors, parseSpeakingResult, summaryLine, toneOf, weakestCriteria, weakestWord, type ResultCriterion, type ResultWord, type SpeakingResultView } from '../../model/speaking-result-view';
 import { AiResultReportPanel } from '@/src/features/ai-report/report-panel';
 import { BandIcon, BandScore, SkillBand } from '../../components/skill-band';
-import { CriterionMeter, Note, Summary, SectionHeading, StatTile, StepNumber, bandToneOf, toneColors, TONE_TEXT } from '../../components/result-blocks';
+import { CriterionMeter, Note, Summary, SectionHeading, StatTile, StepNumber } from '../../components/result-blocks';
 import { Card } from '../../writing/result/writing-blocks';
 import { ExaminerSpeakingReview } from './examiner-speaking-review';
 import { OwnRecordingsCard } from './speaking-audio';
@@ -167,7 +167,7 @@ function ResultDetail({ view }: { view: SpeakingResultView }) {
           <Pressable onPress={() => setPlansOpen(true)} accessibilityRole="button" className="mt-1 self-start py-1"><Text weight="bold" className="text-sm" style={{ color: colors.accentDeep }}>Xem gói Premium ›</Text></Pressable>
         </View>
       </View>
-      {view.bandLimits.length ? <Note kind="improve" label="Vì sao band bị giới hạn" items={view.bandLimits} /> : null}
+      {view.bandLimits.length ? <Note kind="improve" label="Giới hạn band" items={view.bandLimits} /> : null}
 
       <View className="overflow-hidden rounded-3xl pb-5" style={{ backgroundColor: colors.skill.speaking }}>
         <View pointerEvents="none" style={{ position: 'absolute', right: -40, top: -40, width: 150, height: 150, borderRadius: 75, backgroundColor: '#ffffff', opacity: 0.12 }} />
@@ -175,7 +175,6 @@ function ResultDetail({ view }: { view: SpeakingResultView }) {
           label={view.label}
           value={fmt(shown)}
           formula={view.overallBand !== null ? 'Band tổng' : 'Trung bình các tiêu chí (band tổng hiện khi đủ ba part)'}
-          comment={shown !== null ? bandComment(shown) : undefined}
         />
       </View>
 
@@ -207,7 +206,7 @@ function ResultDetail({ view }: { view: SpeakingResultView }) {
       <Card title="Số đo giọng nói" Icon={AudioLines}>
         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
           <StatTile Icon={Timer} label="Từ / phút" value={view.metrics.wordsPerMinute ? view.metrics.wordsPerMinute.toFixed(0) : '—'} />
-          <StatTile Icon={PauseCircle} label="Quãng ngắt dài" value={view.metrics.longPauses === null ? '—' : String(view.metrics.longPauses)} />
+          <StatTile Icon={PauseCircle} label="Ngắt dài" value={view.metrics.longPauses === null ? '—' : String(view.metrics.longPauses)} />
           <StatTile Icon={Target} label="Chính xác" value={score(view.metrics.accuracy)} />
           <StatTile Icon={Waves} label="Trôi chảy" value={score(view.metrics.fluency)} />
           <StatTile Icon={Volume2} label="Phát âm" value={score(view.metrics.pronunciation)} />
@@ -273,10 +272,10 @@ function CriteriaAccordion({ criteria, worstCode }: { criteria: ResultCriterion[
         return (
           <View key={item.code} className="overflow-hidden rounded-3xl bg-surface" style={{ borderWidth: 1.5, borderColor: colors.line, borderBottomWidth: 3.5, borderBottomColor: colors.edge }}>
             <Pressable onPress={() => setOpen(isOpen ? null : item.code)} accessibilityRole="button" accessibilityState={{ expanded: isOpen }} className="flex-row items-center gap-3 p-3">
-              <View className="h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: toneColors(item.band === null ? null : bandToneOf(item.band)).soft }}><Text weight="black" className="text-lg text-ink" style={{ fontVariant: ['tabular-nums'] }}>{fmt(item.band)}</Text></View>
+              <View className="h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: item.code === worstCode ? colors.dangerSoft : colors.surfaceTint }}><Text weight="black" className="text-lg text-ink" style={{ fontVariant: ['tabular-nums'] }}>{fmt(item.band)}</Text></View>
               <View className="flex-1">
                 <Text weight="extrabold" className="text-base text-ink">{item.name}</Text>
-                <Text className="text-xs text-muted">{item.band !== null ? <Text weight="bold" className="text-xs" style={{ color: toneColors(bandToneOf(item.band)).tint }}>{TONE_TEXT[bandToneOf(item.band)]}</Text> : 'Chưa có điểm'}{item.code === worstCode ? <Text weight="bold" className="text-xs" style={{ color: colors.danger }}> · thấp nhất</Text> : null}{item.limited ? <Text weight="bold" className="text-xs" style={{ color: colors.warmShade }}> · đã giới hạn band</Text> : null}</Text>
+                {item.band === null || item.code === worstCode || item.limited ? <Text className="text-xs text-muted">{item.band === null ? 'Chưa có điểm' : ''}{item.code === worstCode ? <Text weight="bold" className="text-xs" style={{ color: colors.danger }}>{item.band === null ? ' · ' : ''}thấp nhất</Text> : null}{item.limited ? <Text weight="bold" className="text-xs" style={{ color: colors.warmShade }}>{item.band === null || item.code === worstCode ? ' · ' : ''}đã giới hạn band</Text> : null}</Text> : null}
                 {!isOpen && summaryLine(item.comment) ? <Text numberOfLines={1} className="mt-0.5 text-xs text-muted">{summaryLine(item.comment)}</Text> : null}
               </View>
               {isOpen ? <ChevronUp size={18} color={colors.muted} /> : <ChevronDown size={18} color={colors.muted} />}

@@ -7,7 +7,7 @@ import { Text } from '@/src/components/ui/text';
 import { colors } from '@/src/theme';
 import { safeErrorMessage } from '@/src/lib/error-message';
 
-import { capitalise, FixPair, IconTile, isDark, Note, StepNumber } from '../../components/result-blocks';
+import { FixPair, IconTile, isDark, Note, StepNumber } from '../../components/result-blocks';
 import { WEB_APP_URL, practiseKnowledgePointOnWeb } from '../../api/learning-links';
 import { getPracticeSinceEssay } from '../../api/history';
 import type { WritingCorrection, WritingDataChecks, WritingErrorGroup, WritingPriority, WritingRevision, WritingTaskChecks } from '../../api/writing';
@@ -127,7 +127,7 @@ export function RevisionSummary({ revision, names }: { revision: WritingRevision
   return (
     <Card title="So với bài trước" Icon={History}>
       <View className="gap-2">
-        {fixedCodes.length ? <Note kind="good" label={`Đã sửa ${fixedCodes.length} dạng lỗi`} text="Những lỗi này không còn xuất hiện trong bài mới." /> : null}
+        {fixedCodes.length ? <View className="flex-row items-center gap-1.5"><CircleCheck size={14} color={colors.success} strokeWidth={2.4} /><Text weight="extrabold" className="text-[13px]" style={{ color: colors.success }}>Đã sửa {fixedCodes.length} dạng lỗi</Text></View> : null}
         {repeatedCodes.length ? <Note kind="why" label="Còn lặp lại" items={repeatedCodes.map(label)} /> : null}
         {newCodes.length ? <Note kind="improve" label="Lỗi mới" items={newCodes.map(label)} /> : null}
       </View>
@@ -292,7 +292,7 @@ export function NextSteps({ points, judgments, submissionId }: { points: EssaySt
                 </View>
               </View>
               {step.excerpt ? <Quote text={step.excerpt} /> : null}
-              {step.reasons.map((reason) => <Text key={reason} className="mt-2 text-[15px] leading-6 text-ink">{capitalise(reason)}</Text>)}
+              {step.reasons.map((reason) => <Text key={reason} className="mt-2 text-[15px] leading-6 text-ink">{reason}</Text>)}
               {since ? (
                 <View className="mt-2 flex-row items-center gap-1.5 self-start rounded-full px-2.5 py-1" style={{ backgroundColor: colors.successSoft }}>
                   <CircleCheck size={13} color={colors.success} />

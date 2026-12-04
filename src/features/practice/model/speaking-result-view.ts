@@ -156,15 +156,6 @@ export function averageBand(criteria: ResultCriterion[]): number | null {
   return Math.round((bands.reduce((sum, band) => sum + band, 0) / bands.length) * 2) / 2
 }
 
-/** A short line about what the band means, in words a learner can act on. */
-export function bandComment(band: number): string {
-  if (band >= 7.5) return 'Rất tốt. Hãy giữ nhịp luyện đều để ổn định ở mức này.'
-  if (band >= 6.5) return 'Khá tốt. Còn một vài điểm cần mài giũa để lên band cao hơn.'
-  if (band >= 5.5) return 'Ở mức trung bình khá. Tập trung vào tiêu chí thấp nhất để tăng nhanh.'
-  if (band >= 4.5) return 'Cần củng cố nền tảng. Hãy luyện câu trả lời dài hơn và rõ ý hơn.'
-  return 'Cần luyện thêm nhiều. Bắt đầu từ câu đầy đủ chủ ngữ, động từ và một lý do.'
-}
-
 /** The first sentence of a comment, cut to fit one line of a closed bar; the whole comment is in the open panel. */
 export function summaryLine(comment: string, max = 120): string {
   const first = comment.trim().split(/(?<=[.!?])\s+/)[0] ?? ''

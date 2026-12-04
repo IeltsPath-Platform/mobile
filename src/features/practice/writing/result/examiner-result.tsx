@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, Check, ExternalLink, Hourglass } from 'lucide-react-native';
+import { Ban, BookOpen, Check, ExternalLink, Footprints, Gauge, Highlighter, Hourglass, MessageSquareText, SpellCheck } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
@@ -13,7 +13,7 @@ import { safeErrorMessage } from '@/src/lib/error-message';
 import { useSingleFlight } from '@/src/lib/use-single-flight';
 
 import { getApprovedErrorTypes, errorTypesByCode, type LearnerErrorType } from '../../api/examiner-reviews';
-import { getExaminer, getHumanReview, readStudyPoints, type ExaminerStudyPoint, type HumanReview } from '../../api/examiners';
+import { getExaminer, getHumanReview, readStudyPoints, type ExaminerStudyPoint, type HumanReview, type ReviewAnnotation } from '../../api/examiners';
 import { findJobOfReview, type MyGradingJob } from '../../api/grading-jobs';
 import { WEB_APP_URL, openOnWeb, practiseKnowledgePointOnWeb } from '../../api/learning-links';
 import type { WritingSubmission } from '../../api/writing';
@@ -25,12 +25,12 @@ import { CRITERION_NAME } from '../../model/essay-criteria';
 import { certificateText } from '../../model/examiner-labels';
 import { dateTimeText } from '../../model/examiner-reviews-view';
 import { criterionName, markByOffsets, shownMarks } from '../../model/review-marks';
+import { CriterionMeter, FixPair, Note, StepNumber, Summary } from '../../components/result-blocks';
 import { Card } from './writing-blocks';
 
 const POLL_MS = 60_000;
 const CATALOG = '/practice/catalog/writing';
 const SHORT_NAME: Record<string, string> = { taskResponse: 'TR', coherence: 'CC', lexical: 'LR', grammar: 'GRA' };
-const tidy = (text: string) => text.trim().replace(/\n\s*\n+/g, '\n');
 
 /** An essay sent to a teacher: who grades it, the way to the review, and the review itself once it is done. */
 export function ExaminerResultView({ submission, submissionId, title }: { submission: WritingSubmission; submissionId: string; title: string }) {
@@ -75,14 +75,17 @@ export function ExaminerResultView({ submission, submissionId, title }: { submis
       </SkillBand>
       <View style={{ padding: 16, gap: 14 }}>
         {profile.data ? (
-          <View className="flex-row items-center gap-3 rounded-3xl bg-surface p-4" style={{ borderWidth: 2, borderColor: colors.line }}>
+          <Card>
+           <View className="flex-row items-center gap-3">
             <ExaminerAvatar examiner={profile.data} size={52} />
             <View className="flex-1">
+              <Text weight="bold" className="text-xs text-muted">{done ? 'Giáo viên đã chấm' : 'Giáo viên chấm bài'}</Text>
               <Text weight="extrabold" className="text-base text-ink">{profile.data.displayName}</Text>
               {profile.data.ieltsBand != null ? <Text weight="bold" className="text-xs" style={{ color: colors.accentDeep }}>IELTS {profile.data.ieltsBand.toFixed(1)}</Text> : null}
               {profile.data.certificates.length ? <Text className="text-xs text-muted">{profile.data.certificates.map(certificateText).join(' · ')}</Text> : null}
             </View>
-          </View>
+           </View>
+          </Card>
         ) : null}
         {!done && !cancelled && job.data ? <LateExaminerNotice job={job.data} examinerName={profile.data?.displayName} onChanged={refresh} /> : null}
         {review.isPending ? <Text className="text-sm text-muted">Đang tải…</Text> : done && review.data ? (
@@ -132,7 +135,7 @@ function Waiting({ job }: { job: MyGradingJob | null }) {
     { state: 'next', title: 'Có kết quả', note: 'Hiện ngay tại màn hình này' },
   ] as const;
   return (
-    <Card title="Tiến trình chấm bài">
+    <Card title="Tiến trình chấm bài" Icon={Hourglass}>
       {steps.map((step, index) => (
         <View key={step.title} className="flex-row gap-3">
           <View className="items-center">
@@ -169,10 +172,29 @@ function Done({ review, essay, types }: { review: HumanReview; essay: string; ty
   const explained = codes.map((code) => types.get(code)).filter((type): type is LearnerErrorType => type !== undefined);
   const nameOf = (code: string) => types.get(code)?.name ?? code;
   const activeMark = marks.find((mark) => mark.number === active) ?? null;
+  const bands = criteria.map((item) => item.band);
+  const lowest = bands.length > 1 && Math.min(...bands) < Math.max(...bands) ? Math.min(...bands) : null;
 
   return (
     <>
-      <Card title={`Bài viết của bạn${marks.length ? ' đã được giáo viên đánh dấu' : ''}`}>
+      {review.feedback || criteria.length ? (
+        <Card title="Nhận xét của giáo viên" Icon={MessageSquareText}>
+          {review.feedback ? <Summary text={review.feedback} folded={false} /> : null}
+          {criteria.length ? (
+            <View className={review.feedback ? 'mt-3' : undefined}>
+              <View className="flex-row items-center gap-2"><Gauge size={15} color={colors.muted} /><Text weight="extrabold" className="flex-1 text-[13px] text-muted">Điểm và nhận xét từng tiêu chí</Text><Text className="text-xs text-muted">Thang 0–9</Text></View>
+              {criteria.map((item) => (
+                <View key={item.criterion}>
+                  <CriterionMeter name={criterionName(item.criterion)} band={item.band} weakest={item.band === lowest} />
+                  {item.comment?.trim() ? <Text className="-mt-0.5 mb-1 text-[15px] leading-6 text-ink">{item.comment.trim()}</Text> : null}
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </Card>
+      ) : null}
+
+      <Card title={`Bài viết của bạn${marks.length ? ' đã được giáo viên đánh dấu' : ''}`} Icon={Highlighter}>
         {marks.length ? <Text className="mb-2 text-xs text-muted">Chạm vào chỗ được tô màu để xem lỗi và cách sửa.</Text> : null}
         <Text className="text-base leading-7 text-ink">
           {segments.map((segment, index) => segment.annotation ? (
@@ -184,50 +206,57 @@ function Done({ review, essay, types }: { review: HumanReview; essay: string; ty
       </Card>
 
       {marks.length ? (
-        <Card title={`Các lỗi cần sửa (${marks.length})`}>
-          {marks.map(({ annotation, number }) => (
-            <Pressable key={number} onPress={() => setActive(number)} accessibilityRole="button" className="mt-2 rounded-2xl p-3" style={{ backgroundColor: number === active ? colors.warmSoft : colors.canvas }}>
-              <Text className="text-sm text-ink">
-                <Text weight="black" style={{ color: colors.accentWarm }}>{number}. </Text>
-                {annotation.errorCode ? <Text weight="bold">[{nameOf(annotation.errorCode)}] </Text> : null}
-                <Text weight="bold">{annotation.excerpt}</Text>{annotation.suggestion ? ` → ${annotation.suggestion}` : ''}
-              </Text>
-              {annotation.errorCode && types.get(annotation.errorCode)?.fixHint ? <Text className="mt-1 text-xs text-muted">Cách sửa: {types.get(annotation.errorCode)?.fixHint}</Text> : null}
-            </Pressable>
-          ))}
+        <Card title={`Các lỗi cần sửa (${marks.length})`} Icon={SpellCheck}>
+          <View className="gap-3">
+            {marks.map(({ annotation, number }) => (
+              <Pressable key={number} onPress={() => setActive(number)} accessibilityRole="button" accessibilityLabel={`Lỗi số ${number}`} className="gap-2.5 rounded-2xl p-3" style={{ backgroundColor: number === active ? colors.warmSoft : colors.canvas }}>
+                <MarkDetail number={number} annotation={annotation} name={annotation.errorCode ? nameOf(annotation.errorCode) : null} fixHint={annotation.errorCode ? types.get(annotation.errorCode)?.fixHint : null} />
+              </Pressable>
+            ))}
+          </View>
         </Card>
       ) : <Text className="text-sm text-muted">Giáo viên không đánh dấu lỗi cụ thể trong bài này.</Text>}
 
       {explained.length ? (
-        <Card title="Các loại lỗi trong bài">
-          {explained.map((type) => <View key={type.code} className="mt-2"><Text weight="bold" className="text-sm text-ink">{type.name}</Text>{type.fixHint ? <Text className="text-sm text-muted">{type.fixHint}</Text> : null}</View>)}
+        <Card title="Các loại lỗi trong bài" Icon={BookOpen}>
+          <View className="gap-3">
+            {explained.map((type) => (
+              <View key={type.code}>
+                <Text weight="extrabold" className="text-[15px] text-ink">{type.name}</Text>
+                {type.fixHint ? <Text className="mt-0.5 text-[15px] leading-6 text-ink">{type.fixHint}</Text> : null}
+              </View>
+            ))}
+          </View>
+          {(review.errorCodes ?? []).length ? <Text className="mt-3 text-xs text-muted">Các loại lỗi giáo viên ghi nhận: {(review.errorCodes ?? []).map(nameOf).join(', ')}</Text> : null}
         </Card>
       ) : null}
-
-      <Card title="Nhận xét của giáo viên">
-        {review.feedback ? <><Text weight="bold" className="text-sm text-ink">Nhận xét chung</Text><Text className="mt-1 text-sm leading-5 text-ink">{tidy(review.feedback)}</Text></> : null}
-        <Text weight="bold" className="mt-3 text-sm text-ink">Nhận xét theo từng tiêu chí</Text>
-        {criteria.map((item) => (
-          <View key={item.criterion} className="mt-2 rounded-2xl p-3" style={{ backgroundColor: colors.canvas }}>
-            <View className="flex-row items-center justify-between"><Text weight="bold" className="flex-1 text-sm text-ink">{criterionName(item.criterion)}</Text><Text weight="extrabold" className="text-sm text-ink">{item.band.toFixed(1)}</Text></View>
-            <View className="mt-1" style={{ height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: 'hidden' }}><View style={{ width: `${(item.band / 9) * 100}%`, height: 6, backgroundColor: colors.accent }} /></View>
-            {item.comment ? <Text className="mt-2 text-sm leading-5 text-ink">{tidy(item.comment)}</Text> : null}
-          </View>
-        ))}
-        {(review.errorCodes ?? []).length ? <Text className="mt-3 text-xs text-muted">Các loại lỗi giáo viên ghi nhận: {(review.errorCodes ?? []).map(nameOf).join(', ')}</Text> : null}
-      </Card>
 
       <StudyPoints points={readStudyPoints(review.studyPoints)} />
 
       <Sheet visible={activeMark !== null} onClose={() => setActive(null)} title={activeMark ? `Lỗi số ${activeMark.number}` : undefined}>
         {activeMark ? (
-          <View>
-            {activeMark.annotation.errorCode ? <Text weight="bold" className="text-sm" style={{ color: colors.accentWarm }}>{nameOf(activeMark.annotation.errorCode)}</Text> : null}
-            <Text className="mt-1 text-base text-ink"><Text weight="bold" style={{ color: colors.danger }}>{activeMark.annotation.excerpt}</Text>{activeMark.annotation.suggestion ? <>  →  <Text weight="bold" style={{ color: colors.success }}>{activeMark.annotation.suggestion}</Text></> : null}</Text>
-            {activeMark.annotation.errorCode && types.get(activeMark.annotation.errorCode)?.fixHint ? <Text className="mt-2 text-sm leading-5 text-ink">Cách sửa: {types.get(activeMark.annotation.errorCode)?.fixHint}</Text> : null}
+          <View className="gap-2.5">
+            <MarkDetail annotation={activeMark.annotation} name={activeMark.annotation.errorCode ? nameOf(activeMark.annotation.errorCode) : null} fixHint={activeMark.annotation.errorCode ? types.get(activeMark.annotation.errorCode)?.fixHint : null} />
           </View>
         ) : null}
       </Sheet>
+    </>
+  );
+}
+
+/** One mark the teacher made: its number in the essay, the error type they chose, what was written and their fix, and the
+ * fix the error catalogue gives for that type. Only what the teacher filled in is shown. */
+function MarkDetail({ number, annotation, name, fixHint }: { number?: number; annotation: ReviewAnnotation; name: string | null; fixHint?: string | null }) {
+  return (
+    <>
+      {number !== undefined || name ? (
+        <View className="flex-row items-center gap-2.5">
+          {number !== undefined ? <StepNumber value={number} /> : null}
+          {name ? <Text weight="extrabold" className="flex-1 text-base leading-6 text-ink">{name}</Text> : null}
+        </View>
+      ) : null}
+      <FixPair wrong={annotation.excerpt} right={annotation.suggestion} />
+      <Note kind="fix" text={fixHint} />
     </>
   );
 }
@@ -237,7 +266,8 @@ function StudyPoints({ points }: { points: ExaminerStudyPoint[] }) {
   const openOnce = useSingleFlight();
   if (!points.length) return null;
   return (
-    <Card title="Cần ôn">
+    <Card title="Cần ôn" Icon={Footprints}>
+      <View className="gap-3">
       {points.map((point, index) => {
         const title = point.name ?? point.code ?? CRITERION_NAME[point.criterionCode ?? ''] ?? point.criterionCode ?? 'Kiến thức cần học';
         const detail = point.kind === 'ERROR_CODE' ? `Lỗi giáo viên đánh dấu ×${point.count ?? 1}` : `${CRITERION_NAME[point.criterionCode ?? ''] ?? point.criterionCode ?? 'Tiêu chí'}${point.band != null ? ` · band ${point.band.toFixed(1)}` : ''}`;
@@ -250,11 +280,16 @@ function StudyPoints({ points }: { points: ExaminerStudyPoint[] }) {
           } catch (cause) { Alert.alert('Chưa mở được bài ôn', safeErrorMessage(cause, 'Hãy thử lại sau.')); }
         });
         return (
-          <View key={`${point.kind}-${point.knowledgePointId ?? index}`} className="mt-2 rounded-2xl p-3" style={{ backgroundColor: colors.canvas }}>
-            <Text weight="bold" className="text-sm text-ink">{title}</Text>
-            <Text className="text-xs text-muted">{detail}</Text>
+          <View key={`${point.kind}-${point.knowledgePointId ?? index}`} className="rounded-2xl p-3" style={{ backgroundColor: colors.canvas }}>
+            <View className="flex-row items-start gap-2.5">
+              <StepNumber value={index + 1} />
+              <View className="flex-1 pt-0.5">
+                <Text weight="extrabold" className="text-base leading-6 text-ink">{title}</Text>
+                <Text className="text-xs text-muted">{detail}</Text>
+              </View>
+            </View>
             {WEB_APP_URL && (point.reviewItemId || target) ? (
-              <Pressable onPress={() => void open()} accessibilityRole="link" className="mt-2 min-h-11 flex-row items-center gap-1.5 self-start rounded-full px-3" style={{ backgroundColor: colors.accentSoft }}>
+              <Pressable onPress={() => void open()} accessibilityRole="link" className="mt-2.5 min-h-11 flex-row items-center gap-1.5 self-start rounded-full px-3" style={{ backgroundColor: colors.accentSoft }}>
                 <ExternalLink size={14} color={colors.accentDeep} />
                 <Text weight="bold" className="text-sm" style={{ color: colors.accentDeep }}>{point.reviewItemId ? 'Ôn tập (web)' : 'Luyện (web)'}</Text>
               </Pressable>
@@ -262,6 +297,7 @@ function StudyPoints({ points }: { points: ExaminerStudyPoint[] }) {
           </View>
         );
       })}
+      </View>
     </Card>
   );
 }

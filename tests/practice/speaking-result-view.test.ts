@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { averageBand, bandComment, groupErrors, learnerIpa, parseSpeakingResult, splitWeakness, summaryLine, weakestCriteria } from '@/src/features/practice/model/speaking-result-view'
+import { averageBand, groupErrors, learnerIpa, parseSpeakingResult, splitWeakness, summaryLine, weakestCriteria } from '@/src/features/practice/model/speaking-result-view'
 
 describe('parseSpeakingResult', () => {
   it('reads a partly filled or wrongly typed result without throwing', () => {
@@ -60,12 +60,6 @@ describe('groupErrors', () => {
   })
 
   it('has no group without errors', () => expect(groupErrors([])).toEqual([]))
-})
-
-describe('bandComment', () => {
-  it('speaks differently to a high and a low band', () => {
-    expect(bandComment(8)).not.toBe(bandComment(4))
-  })
 })
 
 describe('summaryLine', () => {
