@@ -76,21 +76,25 @@ function IconTile({ Icon, color, soft, size = 40 }: { Icon: LucideIcon; color: s
   );
 }
 
-function Row({ Icon, tint, soft, title, detail, trailing, onPress, last = false }: { Icon: LucideIcon; tint: string; soft: string; title: string; detail?: string; trailing?: ReactNode; onPress: () => void; last?: boolean }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      className="min-h-16 flex-row items-center gap-3 px-4 py-3 active:bg-canvas"
-      style={last ? undefined : { borderBottomWidth: 1, borderBottomColor: colors.line }}>
+/** A list row; without onPress it is plain information, with no chevron and nothing to tap. */
+function Row({ Icon, tint, soft, title, detail, trailing, onPress, last = false }: { Icon: LucideIcon; tint: string; soft: string; title: string; detail?: string; trailing?: ReactNode; onPress?: () => void; last?: boolean }) {
+  const content = (
+    <>
       <IconTile Icon={Icon} color={tint} soft={soft} />
       <View className="flex-1">
         <Text weight="bold" className="text-[15px] text-ink">{title}</Text>
         {detail ? <Text className="mt-0.5 text-[13px] text-muted" numberOfLines={2}>{detail}</Text> : null}
       </View>
       {trailing}
-      <ChevronRight size={18} color={colors.muted} />
-    </Pressable>
+      {onPress ? <ChevronRight size={18} color={colors.muted} /> : null}
+    </>
+  );
+  const className = 'min-h-16 flex-row items-center gap-3 px-4 py-3';
+  const style = last ? undefined : { borderBottomWidth: 1, borderBottomColor: colors.line };
+  return onPress ? (
+    <Pressable onPress={onPress} accessibilityRole="button" className={`${className} active:bg-canvas`} style={style}>{content}</Pressable>
+  ) : (
+    <View className={className} style={style}>{content}</View>
   );
 }
 
@@ -465,12 +469,14 @@ export function CourseRow({ courses }: { courses: CourseSummary[] }) {
   if (!courses.length) return null;
   const sorted = [...courses].sort((a, b) => a.bandLevel - b.bandLevel);
   const recommended = sorted.find((course) => course.recommended) ?? sorted[0];
-  const openCourse = (course: CourseSummary) => { if (WEB_APP_URL) void openOnWeb(`/learn/courses/${course.courseId}`); };
+  // Courses are studied on the website; without its address in this build a course is information, not a link.
+  const openCourse = (course: CourseSummary) => { void openOnWeb(`/learn/courses/${course.courseId}`); };
+  const courseDetail = `Band ${Number(recommended.bandLevel).toFixed(1)} · ${recommended.topicCount} chủ đề${WEB_APP_URL ? '' : ' · học trên website'}`;
 
   return (
     <Section title="Nên học tiếp">
       <CardBox padded={false}>
-        <Row Icon={GraduationCap} tint={colors.success} soft={colors.successSoft} title={recommended.name} detail={`Band ${Number(recommended.bandLevel).toFixed(1)} · ${recommended.topicCount} chủ đề`} onPress={() => openCourse(recommended)}
+        <Row Icon={GraduationCap} tint={colors.success} soft={colors.successSoft} title={recommended.name} detail={courseDetail} onPress={WEB_APP_URL ? () => openCourse(recommended) : undefined}
           trailing={<Pill label="Hợp với bạn" tint={colors.success} soft={colors.successSoft} />} />
         <Row Icon={MapIcon} tint={colors.accentDeep} soft={colors.accentSoft} title="Xem cả lộ trình" detail={`${sorted.length} khóa từ band ${Number(sorted[0].bandLevel).toFixed(1)}`} onPress={() => setOpen(true)} last />
       </CardBox>
