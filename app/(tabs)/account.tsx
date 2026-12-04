@@ -8,7 +8,6 @@ import {
   MailCheck,
   MonitorSmartphone,
   Settings2,
-  Trash2,
   UserRound,
   UserX,
 } from 'lucide-react-native';
@@ -46,7 +45,7 @@ import {
   SettingsLinkRow,
   SettingsSection,
 } from '@/src/features/settings/components/settings-rows';
-import { clearAppSettingsStorage, useAppSettings } from '@/src/features/settings/use-app-settings';
+import { useAppSettings } from '@/src/features/settings/use-app-settings';
 import { ApiError } from '@/src/lib/api-client';
 import { haptics } from '@/src/lib/haptics';
 import { colors } from '@/src/theme';
@@ -111,7 +110,7 @@ export default function AccountScreen() {
   const unread = useUnread();
   const { settings } = useAppSettings();
   
-  const [busy, setBusy] = useState<'signout' | 'cache' | null>(null);
+  const [busy, setBusy] = useState<'signout' | null>(null);
   const [pullRefreshing, setPullRefreshing] = useState(false);
   const [tabRefreshing, setTabRefreshing] = useState(false);
   const [expandedSection, setExpandedSection] = useState<ExpandableSection>(null);
@@ -198,33 +197,6 @@ export default function AccountScreen() {
     Alert.alert('Đăng xuất', 'Bạn muốn đăng xuất khỏi IELTSPath?', [
       { text: 'Ở lại', style: 'cancel' },
       { text: 'Đăng xuất', style: 'destructive', onPress: () => void run() },
-    ]);
-  };
-
-  const clearCachePrompt = () => {
-    const run = async () => {
-      setBusy('cache');
-      try {
-        await clearAppSettingsStorage();
-        // Keep the signed-in user (['auth', 'me']); drop every other cached query.
-        queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'auth' });
-        haptics.success();
-        if (Platform.OS === 'web') window.alert('Đã xóa dữ liệu tạm trên máy.');
-        else Alert.alert('Đã xóa dữ liệu tạm', 'Cài đặt ứng dụng đã được đặt lại.');
-      } catch (error) {
-        haptics.error();
-        Alert.alert('Không xóa được dữ liệu tạm', errorMessage(error));
-      } finally {
-        setBusy(null);
-      }
-    };
-    if (Platform.OS === 'web') {
-      if (window.confirm('Xóa cài đặt đã lưu và dữ liệu tạm trên máy?')) void run();
-      return;
-    }
-    Alert.alert('Xóa dữ liệu tạm', 'Bạn có muốn xóa cài đặt đã lưu trên thiết bị?', [
-      { text: 'Hủy', style: 'cancel' },
-      { text: 'Xóa', style: 'destructive', onPress: () => void run() },
     ]);
   };
 
@@ -367,13 +339,6 @@ export default function AccountScreen() {
                   Alert.alert('Không mở được email', `Hãy gửi tới ${SUPPORT_EMAIL}.`),
                 )
               }
-            />
-            <SettingsLinkRow
-              icon={Trash2}
-              title="Xóa dữ liệu tạm"
-              danger
-              busy={busy === 'cache'}
-              onPress={clearCachePrompt}
             />
             <SettingsLinkRow
               icon={UserX}

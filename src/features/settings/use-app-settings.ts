@@ -73,12 +73,6 @@ export function subscribeAppSettings(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
-export async function clearAppSettingsStorage(): Promise<void> {
-  await AsyncStorage.removeItem(STORAGE_KEY);
-  memoryCache = { ...DEFAULT_APP_SETTINGS };
-  notifyListeners();
-}
-
 export function useAppSettings() {
   const [settings, setSettings] = useState<AppSettings>(memoryCache ?? DEFAULT_APP_SETTINGS);
   const [ready, setReady] = useState(memoryCache != null);
