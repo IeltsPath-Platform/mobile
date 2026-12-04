@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { BookOpenCheck, Clock, PenLine } from 'lucide-react-native';
+import { AlignLeft, BookOpenCheck, Clock, FileCheck2, FileText, Gauge, Highlighter, Link2, ListOrdered, PenLine, Repeat2, ScrollText, SpellCheck, Type } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, View, type ScrollViewInstance } from 'react-native';
 
@@ -23,7 +23,8 @@ import { loadResultContext, lowestIndex, measureEssay, roundBand } from '../../m
 import { BandScore, SkillBand } from '../../components/skill-band';
 import { leaveToCatalog } from '../../components/test-shell';
 import { ExaminerResultView } from './examiner-result';
-import { Card, Collapsible, CorrectionCard, DataChecksView, NextSteps, Priorities, RevisionSummary, TaskChecksView, categoryOf } from './writing-blocks';
+import { CriterionMeter, Note, Summary, StatTile, bandToneOf, toneColors, TONE_TEXT } from '../../components/result-blocks';
+import { Card, Collapsible, CorrectionCard, Quote, DataChecksView, NextSteps, Priorities, RevisionSummary, TaskChecksView, categoryOf } from './writing-blocks';
 
 const CATALOG = '/practice/catalog/writing';
 const CRITERIA: Record<string, { name: string; meaning: string }> = {
@@ -148,20 +149,9 @@ function Graded({ submission, submissionId, title, seconds, limit, retryPath }: 
         </SkillBand>
         <View style={{ padding: 16, gap: 14 }} onLayout={(event) => { contentY.current = event.nativeEvent.layout.y; }}>
 
-        <Card title="Điểm từng tiêu chí">
-          {criteria.map((item, index) => (
-            <View key={item.code} className="mt-2">
-              <View className="flex-row items-center justify-between">
-                <Text className="flex-1 text-sm text-ink">{CRITERIA[item.code]?.name ?? item.code}{index === worst ? <Text weight="bold" style={{ color: colors.danger }}>  · cần cải thiện nhất</Text> : null}</Text>
-                <Text weight="extrabold" className="text-sm text-ink">{item.band.toFixed(1)}</Text>
-              </View>
-              <View className="mt-1" style={{ height: 8, borderRadius: 4, backgroundColor: colors.line, overflow: 'hidden' }}>
-                <View style={{ width: `${(item.band / 9) * 100}%`, height: 8, backgroundColor: index === worst ? colors.danger : colors.accent }} />
-              </View>
-            </View>
-          ))}
-          <Text className="mt-3 text-xs text-muted">Điểm từng tiêu chí do AI chấm (thang 0–9) theo band descriptor của IELTS.</Text>
-          {submission.summary ? <Text className="mt-2 text-sm leading-5 text-ink">{submission.summary}</Text> : null}
+        <Card title="Điểm từng tiêu chí" Icon={Gauge} right={<Text className="text-xs text-muted">Thang 0–9</Text>}>
+          {criteria.map((item, index) => <CriterionMeter key={item.code} name={CRITERIA[item.code]?.name ?? item.code} meaning={CRITERIA[item.code]?.meaning} band={item.band} weakest={index === worst} />)}
+          {submission.summary ? <View className="mt-2"><Summary text={submission.summary} /></View> : null}
         </Card>
 
         <View className="flex-row gap-3">
@@ -172,17 +162,17 @@ function Graded({ submission, submissionId, title, seconds, limit, retryPath }: 
         <Priorities priorities={submission.priorities ?? []} onShow={showExcerpt} />
         {submission.revision ? <RevisionSummary revision={submission.revision} names={names} /> : null}
 
-        <Card title="Số đo tự động từ bài viết">
+        <Card title="Số đo tự động từ bài viết" Icon={ListOrdered}>
           <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-            <Metric label="Số từ" value={String(metrics.words)} />
-            <Metric label="Số đoạn" value={String(metrics.paragraphs)} />
-            <Metric label="Từ/câu" value={String(metrics.wordsPerSentence)} />
-            <Metric label="Từ nối" value={String(metrics.linkingTotal)} note={metrics.linking.slice(0, 3).map((item) => `${item.word} ×${item.count}`).join(' · ') || 'chưa dùng từ nối'} />
-            <Metric label="Lặp nhiều nhất" value={metrics.mostRepeated ? `${metrics.mostRepeated.word} ×${metrics.mostRepeated.count}` : '—'} note={metrics.mostRepeated ? 'nên đa dạng hóa' : 'không đáng kể'} />
+            <StatTile Icon={Type} label="Số từ" value={String(metrics.words)} />
+            <StatTile Icon={AlignLeft} label="Số đoạn" value={String(metrics.paragraphs)} />
+            <StatTile Icon={ScrollText} label="Từ/câu" value={String(metrics.wordsPerSentence)} />
+            <StatTile Icon={Link2} label="Từ nối" value={String(metrics.linkingTotal)} note={metrics.linking.slice(0, 3).map((item) => `${item.word} ×${item.count}`).join(' · ') || 'chưa dùng từ nối'} />
+            <StatTile Icon={Repeat2} label="Lặp nhiều nhất" value={metrics.mostRepeated ? `${metrics.mostRepeated.word} ×${metrics.mostRepeated.count}` : '—'} note={metrics.mostRepeated ? 'nên đa dạng hóa' : 'không đáng kể'} />
           </View>
         </Card>
 
-        <Collapsible title="Chi tiết theo từng tiêu chí" count={criteria.length}>
+        <Collapsible title="Nhận xét từng tiêu chí" count={criteria.length} Icon={FileCheck2} initiallyOpen>
           <View className="gap-3">{criteria.map((item, index) => <CriterionDetail key={item.code} item={item} worst={index === worst} limits={(submission.bandLimits ?? []).filter((limit) => limit.criterion === item.code).map((limit) => limit.message)} />)}</View>
         </Collapsible>
 
@@ -190,7 +180,7 @@ function Graded({ submission, submissionId, title, seconds, limit, retryPath }: 
         {submission.taskChecks ? <TaskChecksView checks={submission.taskChecks} onShow={showExcerpt} /> : null}
 
         <View onLayout={(event) => { essayY.current = event.nativeEvent.layout.y; }}>
-          <Card title="Bài viết đã được đánh dấu">
+          <Card title="Bài viết đã được đánh dấu" Icon={Highlighter}>
             {legend.length ? (
               <View className="mb-2 flex-row flex-wrap gap-1.5">
                 {legend.map((look) => <View key={look.label} className="rounded-full px-2 py-0.5" style={{ backgroundColor: look.soft }}><Text weight="bold" className="text-[11px]" style={{ color: look.color }}>{look.label}</Text></View>)}
@@ -215,13 +205,13 @@ function Graded({ submission, submissionId, title, seconds, limit, retryPath }: 
         </View>
 
         {corrections.length ? (
-          <Collapsible title="Các lỗi cần sửa" count={corrections.length} initiallyOpen>
-            <View className="gap-2">{corrections.map((item, index) => <CorrectionCard key={`${item.excerpt}-${index}`} item={item} group={item.errorCode ? groupOf.get(item.errorCode) : undefined} />)}</View>
+          <Collapsible title="Các lỗi cần sửa" count={corrections.length} Icon={SpellCheck} initiallyOpen>
+            <View className="gap-3">{corrections.map((item, index) => <CorrectionCard key={`${item.excerpt}-${index}`} item={item} group={item.errorCode ? groupOf.get(item.errorCode) : undefined} />)}</View>
           </Collapsible>
         ) : null}
 
         {corrected.some((segment) => segment.changed) ? (
-          <Collapsible title="Đọc bản đã sửa">
+          <Collapsible title="Đọc bản đã sửa" Icon={BookOpenCheck}>
             <Text className="text-base leading-7 text-ink">
               {corrected.map((segment, index) => <Text key={index} style={segment.changed ? { color: colors.success, textDecorationLine: 'underline', fontWeight: '700' } : undefined}>{segment.text}</Text>)}
             </Text>
@@ -232,7 +222,7 @@ function Graded({ submission, submissionId, title, seconds, limit, retryPath }: 
         <AiResultReportPanel subjectType="WRITING_SUBMISSION" subjectId={submissionId} />
 
         {submission.sampleAnswer ? (
-          <Collapsible title="Xem bài mẫu">
+          <Collapsible title="Xem bài mẫu" Icon={FileText}>
             <Text className="text-base leading-7 text-ink">{submission.sampleAnswer.replace(/\*\*/g, '')}</Text>
           </Collapsible>
         ) : null}
@@ -247,33 +237,25 @@ function Graded({ submission, submissionId, title, seconds, limit, retryPath }: 
   );
 }
 
-function Metric({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <View className="rounded-2xl bg-canvas px-3 py-2" style={{ minWidth: '30%', flexGrow: 1 }}>
-      <Text className="text-xs text-muted">{label}</Text>
-      <Text weight="extrabold" className="text-base text-ink">{value}</Text>
-      {note ? <Text numberOfLines={2} className="text-[11px] text-muted">{note}</Text> : null}
-    </View>
-  );
-}
-
 function CriterionDetail({ item, worst, limits }: { item: WritingCriterion; worst: boolean; limits: string[] }) {
   const info = CRITERIA[item.code] ?? { name: item.code, meaning: '' };
+  const tone = bandToneOf(item.band);
+  const { tint, soft } = toneColors(tone);
   return (
-    <View className="rounded-2xl p-3" style={{ backgroundColor: colors.canvas, borderWidth: worst ? 2 : 0, borderColor: colors.danger }}>
+    <View className="gap-2.5 rounded-2xl p-3" style={{ backgroundColor: colors.canvas }}>
       <View className="flex-row items-center gap-3">
-        <View className="h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: worst ? colors.danger : colors.accent }}><Text weight="black" style={{ color: colors.onAccent }}>{item.band.toFixed(1)}</Text></View>
+        <View className="h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: soft }}><Text weight="black" className="text-lg text-ink" style={{ fontVariant: ['tabular-nums'] }}>{item.band.toFixed(1)}</Text></View>
         <View className="flex-1">
-          <Text weight="extrabold" className="text-sm text-ink">{info.name}</Text>
-          <Text className="text-xs text-muted">{info.meaning} · band ước tính</Text>
+          <Text weight="extrabold" className="text-base text-ink">{info.name}</Text>
+          <Text className="text-xs text-muted">{info.meaning}{info.meaning ? ' · ' : ''}<Text weight="bold" className="text-xs" style={{ color: tint }}>{TONE_TEXT[tone]}</Text>{worst ? <Text weight="bold" className="text-xs" style={{ color: colors.danger }}> · thấp nhất</Text> : null}</Text>
         </View>
       </View>
-      {limits.map((message) => <Text key={message} className="mt-2 text-sm" style={{ color: colors.accentWarm }}>{message}</Text>)}
-      {item.strengths.map((text) => <Text key={text} className="mt-2 text-sm leading-5 text-ink"><Text weight="bold" style={{ color: colors.success }}>✓ Làm tốt: </Text>{text}</Text>)}
-      {item.improvements.map((text) => <Text key={text} className="mt-2 text-sm leading-5 text-ink"><Text weight="bold" style={{ color: colors.accentWarm }}>△ Cần cải thiện: </Text>{text}</Text>)}
-      {item.evidence?.map((text) => <Text key={text} className="mt-2 text-sm italic leading-5 text-ink"><Text weight="bold">Dẫn chứng: </Text>“{text}”</Text>)}
-      {item.descriptor ? <Text className="mt-2 text-xs leading-4 text-muted"><Text weight="bold">Mô tả band này: </Text>{item.descriptor}</Text> : null}
-      {item.nextBand ? <Text className="mt-2 text-sm leading-5" style={{ color: colors.accentDeep }}><Text weight="bold">Để lên band {item.nextBand.band.toFixed(1)}: </Text>{item.nextBand.descriptor}</Text> : null}
+      {limits.length ? <Note kind="improve" label="Giới hạn band" items={limits} /> : null}
+      <Note kind="good" items={item.strengths} />
+      <Note kind="improve" items={item.improvements} />
+      {item.evidence?.length ? <View><Text weight="extrabold" className="text-[13px] text-muted">Trích từ bài của bạn</Text>{item.evidence.map((text) => <Quote key={text} text={text} />)}</View> : null}
+      {item.nextBand ? <Note kind="next" label={`Để lên band ${item.nextBand.band.toFixed(1)}`} text={item.nextBand.descriptor} /> : null}
+      {item.descriptor ? <Text className="text-xs leading-5 text-muted"><Text weight="bold" className="text-xs text-muted">Mô tả band này: </Text>{item.descriptor}</Text> : null}
     </View>
   );
 }

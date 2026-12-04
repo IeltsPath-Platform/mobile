@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Info, Mic, Quote, TrendingUp } from 'lucide-react-native';
+import { AlertTriangle, AudioLines, CheckCircle2, ChevronDown, ChevronUp, Footprints, Gauge, Info, ListChecks, Mic, MessageSquareText, PauseCircle, ScrollText, SpellCheck, Target, Timer, Volume2, Waves } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
@@ -17,6 +17,7 @@ import { useWallet } from '../../grading/use-wallet';
 import { averageBand, bandComment, splitWeakness, errorLabel, groupErrors, parseSpeakingResult, summaryLine, toneOf, weakestCriteria, weakestWord, type ResultCriterion, type ResultWord, type SpeakingResultView } from '../../model/speaking-result-view';
 import { AiResultReportPanel } from '@/src/features/ai-report/report-panel';
 import { BandIcon, BandScore, SkillBand } from '../../components/skill-band';
+import { CriterionMeter, Note, Summary, SectionHeading, StatTile, StepNumber, bandToneOf, toneColors, TONE_TEXT } from '../../components/result-blocks';
 import { Card } from '../../writing/result/writing-blocks';
 import { ExaminerSpeakingReview } from './examiner-speaking-review';
 import { OwnRecordingsCard } from './speaking-audio';
@@ -159,14 +160,14 @@ function ResultDetail({ view }: { view: SpeakingResultView }) {
   const worst = weakestCriteria(view.criteria);
   return (
     <>
-      <View className="flex-row gap-2 rounded-3xl p-4" style={{ backgroundColor: colors.canvas, borderWidth: 2, borderColor: colors.line }}>
-        <Info size={16} color={colors.accentDeep} />
+      <View className="flex-row gap-2.5 rounded-2xl px-3.5 py-3" style={{ backgroundColor: colors.accentSoft }}>
+        <Info size={18} color={colors.accentDeep} />
         <View className="flex-1">
           <Text className="text-sm leading-5 text-ink"><Text weight="bold">Điểm do AI chấm chỉ mang tính tham khảo.</Text>{view.transcriptWarning ? ' Lần ghi âm này khó nhận dạng nên độ chính xác có thể thấp hơn.' : ''} Muốn nhận xét chính xác hơn, hãy dùng gói Premium để được giáo viên chấm.</Text>
           <Pressable onPress={() => setPlansOpen(true)} accessibilityRole="button" className="mt-1 self-start py-1"><Text weight="bold" className="text-sm" style={{ color: colors.accentDeep }}>Xem gói Premium ›</Text></Pressable>
         </View>
       </View>
-      {view.bandLimits.length ? <View className="rounded-3xl p-4" style={{ backgroundColor: colors.warmSoft }}>{view.bandLimits.map((message) => <Text key={message} className="text-sm leading-5 text-ink">• {message}</Text>)}</View> : null}
+      {view.bandLimits.length ? <Note kind="improve" label="Vì sao band bị giới hạn" items={view.bandLimits} /> : null}
 
       <View className="overflow-hidden rounded-3xl pb-5" style={{ backgroundColor: colors.skill.speaking }}>
         <View pointerEvents="none" style={{ position: 'absolute', right: -40, top: -40, width: 150, height: 150, borderRadius: 75, backgroundColor: '#ffffff', opacity: 0.12 }} />
@@ -178,52 +179,75 @@ function ResultDetail({ view }: { view: SpeakingResultView }) {
         />
       </View>
 
-      <Card title="Điểm từng tiêu chí" right={<Text className="text-xs text-muted">Thang 0–9</Text>}>
-        {view.criteria.map((item) => {
-          const weak = worst.some((entry) => entry.code === item.code);
-          return (
-            <View key={item.code} className="mt-2">
-              <View className="flex-row justify-between"><Text className="flex-1 text-sm text-ink">{item.name}{weak ? <Text weight="bold" style={{ color: colors.danger }}>  · cần cải thiện nhất</Text> : null}</Text><Text weight="extrabold" className="text-sm text-ink">{fmt(item.band)}</Text></View>
-              <View className="mt-1" style={{ height: 8, borderRadius: 4, backgroundColor: colors.line, overflow: 'hidden' }}><View style={{ width: `${((item.band ?? 0) / 9) * 100}%`, height: 8, backgroundColor: weak ? colors.danger : colors.skill.speaking }} /></View>
-            </View>
-          );
-        })}
-        {view.summary ? <Text className="mt-3 text-sm leading-5 text-ink">{view.summary}</Text> : null}
+      <Card title="Điểm từng tiêu chí" Icon={Gauge} right={<Text className="text-xs text-muted">Thang 0–9</Text>}>
+        {view.criteria.map((item) => <CriterionMeter key={item.code} name={item.name} band={item.band} weakest={worst.some((entry) => entry.code === item.code)} />)}
+        {view.summary ? <View className="mt-2"><Summary text={view.summary} /></View> : null}
       </Card>
 
       {view.focus.length || view.personalNote || view.studyPlan.length ? (
-        <Card title="Nên làm gì tiếp theo">
-          {view.personalNote ? <Text className="text-sm leading-5 text-ink">{view.personalNote}</Text> : null}
-          {view.focus.length ? <><Text weight="bold" className="mt-3 text-sm text-ink">Trọng tâm cải thiện</Text>{view.focus.map((item, index) => <Text key={index} className="mt-1 text-sm leading-5 text-ink">• {item}</Text>)}</> : null}
-          {view.studyPlan.length ? <><Text weight="bold" className="mt-3 text-sm text-ink">Kế hoạch luyện tập</Text>{view.studyPlan.map((item, index) => <Text key={index} className="mt-1 text-sm leading-5 text-ink">{index + 1}. {item}</Text>)}</> : null}
+        <Card title="Nên làm gì tiếp theo" Icon={Footprints}>
+          <View className="gap-2.5">
+            {view.personalNote ? <Text className="text-[15px] leading-6 text-ink">{view.personalNote}</Text> : null}
+            {view.focus.length ? <Note kind="improve" label="Trọng tâm cải thiện" items={view.focus} /> : null}
+            {view.studyPlan.length ? (
+              <View className="gap-2">
+                <Text weight="extrabold" className="mt-1 text-base text-ink">Kế hoạch luyện tập</Text>
+                {view.studyPlan.map((item, index) => (
+                  <View key={index} className="flex-row items-start gap-2.5 rounded-2xl p-3" style={{ backgroundColor: colors.canvas }}>
+                    <StepNumber value={index + 1} />
+                    <Text className="flex-1 pt-0.5 text-[15px] leading-6 text-ink">{item}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </View>
         </Card>
       ) : null}
 
-      <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-        <Tile label="Từ / phút" value={view.metrics.wordsPerMinute ? view.metrics.wordsPerMinute.toFixed(0) : '—'} />
-        <Tile label="Quãng ngắt dài" value={view.metrics.longPauses === null ? '—' : String(view.metrics.longPauses)} />
-        <Tile label="Chính xác" value={score(view.metrics.accuracy)} />
-        <Tile label="Trôi chảy" value={score(view.metrics.fluency)} />
-        <Tile label="Phát âm" value={score(view.metrics.pronunciation)} />
-      </View>
-      {view.weakWords.length ? <Card title="Từ phát âm cần luyện"><View className="flex-row flex-wrap gap-1.5">{view.weakWords.map((entry, index) => <View key={index} className="rounded-full px-3 py-1" style={{ backgroundColor: colors.dangerSoft }}><Text weight="bold" className="text-sm" style={{ color: colors.danger }}>{entry.word}</Text></View>)}</View></Card> : null}
+      <Card title="Số đo giọng nói" Icon={AudioLines}>
+        <View className="flex-row flex-wrap" style={{ gap: 8 }}>
+          <StatTile Icon={Timer} label="Từ / phút" value={view.metrics.wordsPerMinute ? view.metrics.wordsPerMinute.toFixed(0) : '—'} />
+          <StatTile Icon={PauseCircle} label="Quãng ngắt dài" value={view.metrics.longPauses === null ? '—' : String(view.metrics.longPauses)} />
+          <StatTile Icon={Target} label="Chính xác" value={score(view.metrics.accuracy)} />
+          <StatTile Icon={Waves} label="Trôi chảy" value={score(view.metrics.fluency)} />
+          <StatTile Icon={Volume2} label="Phát âm" value={score(view.metrics.pronunciation)} />
+        </View>
+      </Card>
+      {view.weakWords.length ? <Card title="Từ phát âm cần luyện" Icon={Volume2}><View className="flex-row flex-wrap gap-1.5">{view.weakWords.map((entry, index) => <View key={index} className="rounded-full px-3 py-1" style={{ backgroundColor: colors.dangerSoft }}><Text weight="bold" className="text-sm" style={{ color: colors.danger }}>{entry.word}</Text></View>)}</View></Card> : null}
 
-      <Text weight="extrabold" className="text-base text-ink">Chi tiết theo từng tiêu chí</Text>
+      <SectionHeading Icon={ListChecks} title="Nhận xét từng tiêu chí" />
       <CriteriaAccordion criteria={view.criteria} worstCode={worst[0]?.code ?? null} />
 
-      {view.transcripts.some((entry) => entry.words.length > 0) ? <><Text weight="extrabold" className="text-base text-ink">Phát âm từng từ, từng âm</Text><Pronunciation view={view} /></> : null}
+      {view.transcripts.some((entry) => entry.words.length > 0) ? <><SectionHeading Icon={Mic} title="Phát âm từng từ, từng âm" /><Pronunciation view={view} /></> : null}
 
-      {view.partNotes.length ? <Card title="Nhận xét theo part">{view.partNotes.map((entry) => <Text key={entry.partNo} className="mt-2 text-sm leading-5 text-ink"><Text weight="bold">Part {entry.partNo}: </Text>{entry.note}</Text>)}</Card> : null}
+      {view.partNotes.length ? (
+        <Card title="Nhận xét theo part" Icon={MessageSquareText}>
+          <View className="gap-2.5">
+            {view.partNotes.map((entry) => (
+              <View key={entry.partNo} className="rounded-2xl p-3" style={{ backgroundColor: colors.canvas }}>
+                <View className="self-start rounded-full px-2.5 py-0.5" style={{ backgroundColor: colors.accentSoft }}><Text weight="extrabold" className="text-xs" style={{ color: colors.accentDeep }}>Part {entry.partNo}</Text></View>
+                <Text className="mt-1.5 text-[15px] leading-6 text-ink">{entry.note}</Text>
+              </View>
+            ))}
+          </View>
+        </Card>
+      ) : null}
 
       {view.errors.length ? (
-        <Card title="Lỗi nên sửa">
-          {groupErrors(view.errors).map((group) => (
-            <View key={group.name} className="mt-3">
-              <Text weight="bold" className="text-sm text-ink">{group.name} <Text className="text-xs text-muted">· {group.items.length} chỗ</Text></Text>
+        <Card title="Lỗi nên sửa" Icon={SpellCheck}>
+          {groupErrors(view.errors).map((group, groupIndex) => (
+            <View key={group.name} className={groupIndex ? 'mt-4' : undefined}>
+              <View className="flex-row items-center gap-2">
+                <Text weight="extrabold" className="flex-1 text-base text-ink">{group.name}</Text>
+                <View className="rounded-full px-2.5 py-0.5" style={{ backgroundColor: colors.dangerSoft }}><Text weight="bold" className="text-xs text-ink">{group.items.length} chỗ</Text></View>
+              </View>
               {group.items.map((entry, index) => (
-                <View key={index} className="mt-1.5 rounded-2xl p-3" style={{ backgroundColor: colors.canvas }}>
-                  <Text className="text-sm italic text-ink">“{entry.excerpt}”{entry.partNo !== null ? <Text className="text-xs text-muted">  Part {entry.partNo}</Text> : null}</Text>
-                  {entry.suggestion ? <Text className="mt-1 text-sm text-ink"><Text weight="bold">Cách sửa: </Text>{entry.suggestion}</Text> : null}
+                <View key={index} className="mt-2 gap-2 rounded-2xl p-3" style={{ backgroundColor: colors.canvas }}>
+                  <View className="flex-row items-start gap-2">
+                    <Text className="flex-1 text-[15px] italic leading-6 text-ink">“{entry.excerpt}”</Text>
+                    {entry.partNo !== null ? <Text weight="bold" className="pt-1 text-xs text-muted">Part {entry.partNo}</Text> : null}
+                  </View>
+                  <Note kind="fix" text={entry.suggestion} />
                 </View>
               ))}
             </View>
@@ -239,10 +263,6 @@ function ResultDetail({ view }: { view: SpeakingResultView }) {
   );
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
-  return <View className="rounded-2xl bg-surface px-3 py-2" style={{ minWidth: '30%', flexGrow: 1, borderWidth: 2, borderColor: colors.line }}><Text className="text-xs text-muted">{label}</Text><Text weight="extrabold" className="text-lg text-ink">{value}</Text></View>;
-}
-
 /** Each criterion as a bar; the weakest is open on arrival and opening another closes it. */
 function CriteriaAccordion({ criteria, worstCode }: { criteria: ResultCriterion[]; worstCode: string | null }) {
   const [open, setOpen] = useState<string | null>(worstCode ?? criteria[0]?.code ?? null);
@@ -251,21 +271,32 @@ function CriteriaAccordion({ criteria, worstCode }: { criteria: ResultCriterion[
       {criteria.map((item) => {
         const isOpen = open === item.code;
         return (
-          <View key={item.code} className="overflow-hidden rounded-3xl bg-surface" style={{ borderWidth: 2, borderColor: item.code === worstCode ? colors.danger : colors.line }}>
+          <View key={item.code} className="overflow-hidden rounded-3xl bg-surface" style={{ borderWidth: 1.5, borderColor: colors.line, borderBottomWidth: 3.5, borderBottomColor: colors.edge }}>
             <Pressable onPress={() => setOpen(isOpen ? null : item.code)} accessibilityRole="button" accessibilityState={{ expanded: isOpen }} className="flex-row items-center gap-3 p-3">
-              <View className="h-11 w-11 items-center justify-center rounded-2xl" style={{ backgroundColor: colors.skill.speaking }}><Text weight="black" style={{ color: '#ffffff' }}>{fmt(item.band)}</Text></View>
+              <View className="h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: toneColors(item.band === null ? null : bandToneOf(item.band)).soft }}><Text weight="black" className="text-lg text-ink" style={{ fontVariant: ['tabular-nums'] }}>{fmt(item.band)}</Text></View>
               <View className="flex-1">
-                <Text weight="extrabold" className="text-sm text-ink">{item.name} <Text className="text-xs text-muted">{item.code}</Text>{item.limited ? <Text weight="bold" className="text-xs" style={{ color: colors.accentWarm }}>  · đã giới hạn band</Text> : null}</Text>
-                <Text numberOfLines={isOpen ? undefined : 1} className="text-xs text-muted">{summaryLine(item.comment)}</Text>
+                <Text weight="extrabold" className="text-base text-ink">{item.name}</Text>
+                <Text className="text-xs text-muted">{item.band !== null ? <Text weight="bold" className="text-xs" style={{ color: toneColors(bandToneOf(item.band)).tint }}>{TONE_TEXT[bandToneOf(item.band)]}</Text> : 'Chưa có điểm'}{item.code === worstCode ? <Text weight="bold" className="text-xs" style={{ color: colors.danger }}> · thấp nhất</Text> : null}{item.limited ? <Text weight="bold" className="text-xs" style={{ color: colors.warmShade }}> · đã giới hạn band</Text> : null}</Text>
+                {!isOpen && summaryLine(item.comment) ? <Text numberOfLines={1} className="mt-0.5 text-xs text-muted">{summaryLine(item.comment)}</Text> : null}
               </View>
               {isOpen ? <ChevronUp size={18} color={colors.muted} /> : <ChevronDown size={18} color={colors.muted} />}
             </Pressable>
             {isOpen ? (
-              <View className="gap-2 px-4 pb-4">
-                {item.comment ? <Text className="text-sm leading-5 text-ink">{item.comment}</Text> : null}
-                {item.strengths.length ? <View><View className="flex-row items-center gap-1"><CheckCircle2 size={14} color={colors.success} /><Text weight="bold" className="text-sm" style={{ color: colors.success }}>Điểm tốt</Text></View>{item.strengths.map((point, index) => <Text key={index} className="mt-1 text-sm leading-5 text-ink">• {point}</Text>)}</View> : null}
-                {item.weaknesses.length ? <View><View className="flex-row items-center gap-1"><TrendingUp size={14} color={colors.accentWarm} /><Text weight="bold" className="text-sm" style={{ color: colors.accentWarm }}>Cần cải thiện</Text></View>{item.weaknesses.map((point, index) => <WeaknessRow key={index} point={point} />)}</View> : null}
-                {item.evidence.length ? <View><View className="flex-row items-center gap-1"><Quote size={14} color={colors.muted} /><Text weight="bold" className="text-sm text-muted">Trích từ bài của bạn</Text></View>{item.evidence.map((entry, index) => <View key={index} className="mt-1 rounded-xl p-2" style={{ backgroundColor: colors.canvas }}><Text className="text-sm italic text-ink">“{entry.quote}”</Text>{entry.note ? <Text className="text-xs text-muted">{entry.note}</Text> : null}</View>)}</View> : null}
+              <View className="gap-2.5 px-4 pb-4">
+                <Summary text={item.comment} title="Nhận xét" />
+                <Note kind="good" label="Điểm tốt" items={item.strengths} />
+                {item.weaknesses.length ? (
+                  <View className="gap-2">
+                    <View className="flex-row items-center gap-1.5"><View className="h-2 w-2 rounded-full" style={{ backgroundColor: colors.warning }} /><Text weight="extrabold" className="text-[13px]" style={{ color: colors.warmShade }}>Cần cải thiện · {item.weaknesses.length}</Text></View>
+                    {item.weaknesses.map((point, index) => <WeaknessRow key={index} point={point} />)}
+                  </View>
+                ) : null}
+                {item.evidence.length ? (
+                  <View className="gap-1.5">
+                    <Text weight="extrabold" className="text-[13px] text-muted">Trích từ bài của bạn</Text>
+                    {item.evidence.map((entry, index) => <View key={index} className="flex-row gap-2.5 py-1"><View className="w-1 rounded-full" style={{ backgroundColor: colors.muted }} /><View className="flex-1"><Text className="text-[15px] italic leading-6 text-ink">“{entry.quote}”</Text>{entry.note ? <Text className="mt-0.5 text-xs leading-5 text-muted">{entry.note}</Text> : null}</View></View>)}
+                  </View>
+                ) : null}
                 {!item.comment && !item.strengths.length && !item.weaknesses.length ? <Text className="text-sm text-muted">Chưa có nhận xét chi tiết cho tiêu chí này.</Text> : null}
               </View>
             ) : null}
@@ -358,7 +389,7 @@ function Pronunciation({ view }: { view: SpeakingResultView }) {
 function Transcripts({ view }: { view: SpeakingResultView }) {
   const [open, setOpen] = useState<number | null>(null);
   return (
-    <Card title="Bản chép lời">
+    <Card title="Bản chép lời" Icon={ScrollText}>
       {view.transcripts.map((entry, index) => (
         <View key={index} className="mt-2 rounded-2xl" style={{ backgroundColor: colors.canvas }}>
           <Pressable onPress={() => setOpen(open === index ? null : index)} accessibilityRole="button" accessibilityState={{ expanded: open === index }} className="min-h-11 flex-row items-center gap-2 px-3 py-2">
@@ -375,12 +406,13 @@ function Transcripts({ view }: { view: SpeakingResultView }) {
 /** One weakness: its title, then the fix, the rule and the drill the grader wrote under their labels (plain text when it wrote none). */
 function WeaknessRow({ point }: { point: string }) {
   const parts = splitWeakness(point);
+  const detailed = Boolean(parts.fix || parts.rule || parts.drill);
   return (
-    <View className="mt-1 gap-0.5">
-      <Text className="text-sm leading-5 text-ink">• {parts.title || point}</Text>
-      {parts.fix ? <Text className="pl-3 text-sm leading-5 text-ink"><Text weight="bold" style={{ color: colors.success }}>Sửa: </Text>{parts.fix}</Text> : null}
-      {parts.rule ? <Text className="pl-3 text-sm leading-5 text-ink"><Text weight="bold">Quy tắc: </Text>{parts.rule}</Text> : null}
-      {parts.drill ? <Text className="pl-3 text-sm leading-5 text-ink"><Text weight="bold" style={{ color: colors.accentWarm }}>Luyện: </Text>{parts.drill}</Text> : null}
+    <View className="gap-2 rounded-2xl p-3" style={{ backgroundColor: colors.canvas }}>
+      <Text weight={detailed ? 'extrabold' : 'regular'} className="text-[15px] leading-6 text-ink">{parts.title || point}</Text>
+      <Note kind="fix" text={parts.fix} />
+      <Note kind="rule" text={parts.rule} />
+      <Note kind="drill" text={parts.drill} />
     </View>
   );
 }

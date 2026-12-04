@@ -1,4 +1,4 @@
-import { Pause, Play } from 'lucide-react-native';
+import { Headphones, Pause, Play } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
@@ -36,7 +36,7 @@ export function AudioButton({ label, spoken, audio, tint = colors.accentDeep, so
         className="min-h-11 flex-row items-center gap-1.5 self-start rounded-full px-4"
         style={{ backgroundColor: soft }}>
         {audio.loading ? <ActivityIndicator size="small" color={tint} /> : audio.playing ? <Pause size={15} color={tint} /> : <Play size={15} color={tint} />}
-        <Text weight="bold" className="text-sm" style={{ color: tint }}>{audio.playing ? 'Đang phát' : label}</Text>
+        <Text weight="bold" className="text-sm" style={{ color: tint }}>{label}</Text>
       </Pressable>
       {audio.error ? <Text className="text-xs" style={{ color: colors.danger }}>{ERROR_TEXT[audio.error]}</Text> : null}
     </View>
@@ -61,7 +61,7 @@ export function OwnRecordingsCard({ submissionId, recordings }: { submissionId: 
   const stored = recordings.filter((recording) => recording.uploaded);
   if (stored.length === 0) return null;
   return (
-    <Card title="Nghe lại bài nói của bạn">
+    <Card title="Nghe lại bài nói của bạn" Icon={Headphones}>
       {stored.map((recording) => <OwnRecordingRow key={recording.questionVersionId} submissionId={submissionId} recording={recording} player={player} />)}
     </Card>
   );
