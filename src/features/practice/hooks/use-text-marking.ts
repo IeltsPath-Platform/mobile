@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { haptics } from '@/src/lib/haptics';
 
@@ -51,7 +51,11 @@ export function useTextMarking({ annotations, sectionId, textOf, blockOrder, loo
   useLayoutEffect(() => { latest.current = { selection, highlights, lookupEnabled, blockOrder, lengthOf }; });
 
   // A selection belongs to the part it was made in.
-  useEffect(() => { setSelection(null); }, [sectionId]);
+  const [selectionSection, setSelectionSection] = useState(sectionId);
+  if (selectionSection !== sectionId) {
+    setSelectionSection(sectionId);
+    setSelection(null);
+  }
 
   const onWordLongPress = useCallback<WordHandler>((block, index, _word, point) => {
     haptics.hold();

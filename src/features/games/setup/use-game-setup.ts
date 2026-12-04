@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
@@ -38,17 +38,22 @@ export function useGameSetup() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
 
-  useEffect(() => {
+  // A new game requested through the route selects it (adjusted while rendering, when the parameter changes).
+  const [seenRequestedKind, setSeenRequestedKind] = useState(requestedKind);
+  if (requestedKind !== seenRequestedKind) {
+    setSeenRequestedKind(requestedKind);
     if (requestedKind) setKind(requestedKind);
-  }, [requestedKind]);
+  }
 
   const minQuestions = mode === 'SOLO' ? 3 : 5;
   // Switching to multiplayer raises the Rocket minimum; keep the form valid.
-  useEffect(() => {
+  const [seenMinQuestions, setSeenMinQuestions] = useState(minQuestions);
+  if (minQuestions !== seenMinQuestions) {
+    setSeenMinQuestions(minQuestions);
     setQuestionCount((count) => Math.max(minQuestions, count));
-  }, [minQuestions]);
+  }
 
-  const games = catalog.data?.games ?? [];
+  const games = useMemo(() => catalog.data?.games ?? [], [catalog.data?.games]);
   const playable = useMemo(
     () => games.filter((item) => (item.gameType === 'WORDLY' || item.gameType === 'ROCKET') && item.status === 'AVAILABLE'),
     [games],

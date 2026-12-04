@@ -41,7 +41,9 @@ export function useExaminerVoice(text: string, muted = false) {
     AsyncStorage.getItem(STORAGE_KEY).then((value) => setAutoReadState(value !== 'off')).catch(() => undefined);
   }, []);
 
-  const stop = useCallback(() => { generation.current += 1; void Speech.stop(); setSpeaking(false); }, []);
+  /** Cancels any reading in flight without touching React state. */
+  const halt = useCallback(() => { generation.current += 1; void Speech.stop(); }, []);
+  const stop = useCallback(() => { halt(); setSpeaking(false); }, [halt]);
 
   const replay = useCallback(() => {
     if (!text || mutedRef.current) return;
@@ -68,7 +70,13 @@ export function useExaminerVoice(text: string, muted = false) {
     return () => { clearTimeout(timer); stop(); };
   }, [text, autoRead, replay, stop]);
 
-  useEffect(() => { if (muted) stop(); }, [muted, stop]);
+  // Muting silences the examiner: the flag drops while rendering, the device voice stops in the effect.
+  const [wasMuted, setWasMuted] = useState(muted);
+  if (muted !== wasMuted) {
+    setWasMuted(muted);
+    if (muted) setSpeaking(false);
+  }
+  useEffect(() => { if (muted) halt(); }, [muted, halt]);
   useEffect(() => stop, [stop]);
 
   const setAutoRead = useCallback((on: boolean) => {

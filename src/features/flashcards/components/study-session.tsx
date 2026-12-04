@@ -58,7 +58,7 @@ export function StudySession({
         current.pronunciationAudioReference,
       );
     return () => sound.stopSpeaking();
-  }, [current?.id, current?.pronunciationAudioReference]);
+  }, [current?.id, current?.front, current?.pronunciationAudioReference]);
   useEffect(() => {
     if (!finished) return;
     haptics.success();

@@ -248,7 +248,12 @@ export function ExamPlayer({ src, alreadyPlayed, onStarted, onEnded, onPlayingCh
   useEffect(() => {
     if (status.didJustFinish && !ended.current) { ended.current = true; setPhase('done'); onPlayingChange?.(false); onEnded(); }
   }, [status.didJustFinish, onEnded, onPlayingChange]);
-  useEffect(() => { if (status.error) setPhase('failed'); }, [status.error]);
+  // A new playback error fails the part (adjusted while rendering, when the error changes).
+  const [seenError, setSeenError] = useState<string | null>(null);
+  if (status.error !== seenError) {
+    setSeenError(status.error);
+    if (status.error) setPhase('failed');
+  }
 
   const progress = status.duration > 0 ? Math.min(1, status.currentTime / status.duration) : 0;
   const live = phase === 'playing' || phase === 'interrupted';

@@ -72,15 +72,17 @@ export function ConfettiBurst({
   originY?: number;
 }) {
   const reduceMotion = useReducedMotion();
-  const [visible, setVisible] = useState(false);
+  // The trigger whose burst has finished playing; any other trigger is still on screen.
+  const [finishedTrigger, setFinishedTrigger] = useState(0);
+  const visible = trigger !== finishedTrigger;
   const count = size === 'large' ? 38 : 20;
   const spread = size === 'large' ? 170 : 110;
-  const particles = useMemo(() => makeParticles(count, spread), [count, spread, trigger]);
+  // A fresh set of particles for every burst.
+  const particles = useMemo(() => (trigger ? makeParticles(count, spread) : []), [count, spread, trigger]);
   // Mount the pieces only while the burst plays so idle screens carry no hidden views.
   useEffect(() => {
     if (!trigger) return;
-    setVisible(true);
-    const timer = setTimeout(() => setVisible(false), 1500);
+    const timer = setTimeout(() => setFinishedTrigger(trigger), 1500);
     return () => clearTimeout(timer);
   }, [trigger]);
   if (!trigger || !visible || reduceMotion) return null;

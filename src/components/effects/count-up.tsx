@@ -8,10 +8,7 @@ export function CountUp({ value, duration = 1000, ...props }: TextProps & { valu
   const reduceMotion = useReducedMotion();
   const [shown, setShown] = useState(reduceMotion ? value : 0);
   useEffect(() => {
-    if (reduceMotion) {
-      setShown(value);
-      return;
-    }
+    if (reduceMotion) return;
     const start = Date.now();
     const timer = setInterval(() => {
       const t = Math.min(1, (Date.now() - start) / duration);
@@ -20,5 +17,5 @@ export function CountUp({ value, duration = 1000, ...props }: TextProps & { valu
     }, 32);
     return () => clearInterval(timer);
   }, [value, duration, reduceMotion]);
-  return <Text {...props}>{shown}</Text>;
+  return <Text {...props}>{reduceMotion ? value : shown}</Text>;
 }

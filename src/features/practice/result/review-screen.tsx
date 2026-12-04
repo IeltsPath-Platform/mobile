@@ -51,7 +51,7 @@ export function ReviewScreen({ attemptId, skill }: { attemptId: string; skill: '
   const [openItem, setOpenItem] = useState<string | null>(null);
   const [evidence, setEvidence] = useState<ActiveEvidence | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const questions = useScrollToItem(12);
+  const { scrollRef: questionsScrollRef, onItemLayout, scrollToItem } = useScrollToItem(12);
   const passageScroll = useRef<ScrollViewInstance>(null);
   // Item layouts are relative to their group; the scroll offset is the group's y plus the item's y.
   const groupY = useRef(new Map<string, number>());
@@ -89,7 +89,7 @@ export function ReviewScreen({ attemptId, skill }: { attemptId: string; skill: '
   const publishItem = (id: string) => {
     const item = itemY.current.get(id);
     const offset = item ? groupY.current.get(item.group) : undefined;
-    if (item && offset !== undefined) questions.onItemLayout(id, offset + item.y);
+    if (item && offset !== undefined) onItemLayout(id, offset + item.y);
   };
   const scrollToParagraph = (index: number) => {
     const y = paragraphY.current[index];
@@ -110,7 +110,7 @@ export function ReviewScreen({ attemptId, skill }: { attemptId: string; skill: '
     if (target >= 0 && target !== activeIndex) setActiveIndex(target);
     setTab('questions');
     setOpenItem(item.itemId);
-    questions.scrollToItem(item.itemId, relayout);
+    scrollToItem(item.itemId, relayout);
   };
 
   const showEvidence = (next: ActiveEvidence) => {
@@ -177,7 +177,7 @@ export function ReviewScreen({ attemptId, skill }: { attemptId: string; skill: '
           </ScrollView>
         </View>
       ) : (
-        <ScrollView ref={questions.scrollRef} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 20 }}>
+        <ScrollView ref={questionsScrollRef} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 20 }}>
           {groupItems(section).map((group) => (
             <View key={group.key} className="gap-3" onLayout={(event) => { groupY.current.set(group.key, event.nativeEvent.layout.y); group.items.forEach((entry) => publishItem(entry.id)); }}>
               <View>

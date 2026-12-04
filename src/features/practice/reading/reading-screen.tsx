@@ -63,7 +63,7 @@ export function ReadingScreen({ attemptId, attempt, sections, saved, placement }
   const [coach, setCoach] = useState(!COACH_KEY_SEEN.current);
   const panel = useRef<SnapPanelHandle>(null);
   const passageScroll = useRef<ScrollViewInstance>(null);
-  const questions = useScrollToItem(8);
+  const { scrollRef: questionsScrollRef, onItemLayout, scrollToItem } = useScrollToItem(8);
   const guardOff = useLeaveTestGuard(!runner.submitting && !runner.closed, unsavedAnswersMessage(runner.answers.failed));
 
   const label = (index: number) => `Passage ${sections[index]?.partNo ?? index + 1}`;
@@ -75,7 +75,7 @@ export function ReadingScreen({ attemptId, attempt, sections, saved, placement }
     runner.goTo(itemId);
     if (!sameSection) passageScroll.current?.scrollTo({ y: 0, animated: false });
     panel.current?.snapTo(1);
-    questions.scrollToItem(itemId, !sameSection);
+    scrollToItem(itemId, !sameSection);
   };
 
   // One object for every question, so the memoised question text is not redrawn on each keystroke.
@@ -147,7 +147,7 @@ export function ReadingScreen({ attemptId, attempt, sections, saved, placement }
           </ScrollView>
 
           <SnapPanel ref={panel} tint={TINT} onSnap={marking.hideMenu} title={current ? `Câu ${current.number} / ${runner.navQuestions.length} · đã làm ${runner.navQuestions.length - runner.unanswered}` : 'Câu hỏi'}>
-            <ScrollView ref={questions.scrollRef} keyboardShouldPersistTaps="handled" onScrollBeginDrag={marking.hideMenu} contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 24 + insets.bottom }}>
+            <ScrollView ref={questionsScrollRef} keyboardShouldPersistTaps="handled" onScrollBeginDrag={marking.hideMenu} contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 24 + insets.bottom }}>
               <QuestionGroups
                 section={section}
                 numberByItem={runner.numberByItem}
@@ -159,7 +159,7 @@ export function ReadingScreen({ attemptId, attempt, sections, saved, placement }
                 onBlur={(itemId) => { void runner.answers.saveAnswer(itemId); }}
                 onFocusItem={focusItem}
                 onToggleFlag={runner.toggleFlag}
-                onItemLayout={questions.onItemLayout}
+                onItemLayout={onItemLayout}
                 tint={TINT}
                 showTips={!runner.timed}
                 markable={markable}

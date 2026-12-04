@@ -97,6 +97,7 @@ export default function CommunityScreen() {
     queryFn: ({ pageParam }) => communityApi.feed(pageParam, scope, category, query),
     getNextPageParam: (last) => (last.hasNext ? last.nextCursor ?? undefined : undefined),
   });
+  type FeedData = typeof feed.data;
 
   const refreshFeedFromTop = useCallback(() => {
     if (!refreshPrimed.current) {
@@ -112,7 +113,7 @@ export default function CommunityScreen() {
     setManualRefreshing(true);
     void communityApi.feed(undefined, scope, category, query)
       .then((firstPage) => {
-        queryClient.setQueryData(key, (current: typeof feed.data) => current
+        queryClient.setQueryData(key, (current: FeedData) => current
           ? { ...current, pages: [firstPage], pageParams: [undefined] }
           : { pages: [firstPage], pageParams: [undefined] });
       })
@@ -127,6 +128,7 @@ export default function CommunityScreen() {
 
   useTabReselect('community', refreshFeedFromTop);
 
+  const userId = user.data?.id;
   // Tabs stay mounted while navigating elsewhere. Refresh stale pages on return
   // without clearing the cached feed or moving the user's scroll position.
   useFocusEffect(
@@ -140,21 +142,21 @@ export default function CommunityScreen() {
         const [, , feedScope, feedCategory, feedQuery] = cached.queryKey as readonly [string, string, Scope, PostCategory | undefined, string];
         void communityApi.feed(undefined, feedScope, feedCategory, feedQuery)
           .then((firstPage) => {
-            queryClient.setQueryData(cached.queryKey, (current: typeof feed.data) => current
+            queryClient.setQueryData(cached.queryKey, (current: FeedData) => current
               ? { ...current, pages: [firstPage, ...current.pages.slice(1)] }
               : current);
           })
           .catch(() => { /* background refresh; the cached feed stays visible and pull-to-refresh reports errors */ });
       }
-      if (user.data?.id) {
+      if (userId) {
         void queryClient.refetchQueries({
-          queryKey: ['community', 'profile', user.data.id],
+          queryKey: ['community', 'profile', userId],
           type: 'active',
           stale: true,
         });
       }
       return () => { refreshPrimed.current = false; };
-    }, [headerHeightShared, headerReveal, previousScrollOffset, queryClient, signedIn, user.data?.id]),
+    }, [headerHeightShared, headerReveal, queryClient, signedIn, userId]),
   );
 
   const posts = useMemo(() => dedupePosts(feed.data?.pages), [feed.data]);

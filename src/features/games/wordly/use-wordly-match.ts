@@ -58,7 +58,14 @@ export function useWordlyMatch(matchId: string) {
   const [reward, setReward] = useState<Reward | null>(null);
   const [burst, setBurst] = useState({ n: 0, large: false });
   const [damage, setDamage] = useState(0);
+  // The ref serves the submit path synchronously (a quick second press reuses the same requestId); the state mirrors
+  // it for rendering. Every write goes through setPendingGuess so the two never disagree.
   const pendingGuess = useRef<PendingGuess | null>(null);
+  const [pendingGuessView, setPendingGuessView] = useState<PendingGuess | null>(null);
+  const setPendingGuess = useCallback((value: PendingGuess | null) => {
+    pendingGuess.current = value;
+    setPendingGuessView(value);
+  }, []);
   const hintRequest = useRef<{ wordId: string; requestId: string } | null>(null);
   const hintInFlight = useRef(false);
 
@@ -128,29 +135,39 @@ export function useWordlyMatch(matchId: string) {
   useLayoutEffect(() => { connectedRef.current = connected; });
 
   const word = current.data;
+  const wordId = word?.playerWordId;
+  const attemptsUsed = word?.attemptsUsed;
   const myTurn = match.data?.playerMode === 'SOLO' || Boolean(match.data?.ownPlayer);
-  const pendingForWord = pendingGuess.current?.wordId === word?.playerWordId ? pendingGuess.current : null;
+  const pendingForWord = pendingGuessView?.wordId === wordId ? pendingGuessView : null;
   const seconds = useCountdown(word?.timeEnabled ? word.deadlineAt : null, serverOffset);
+  const { refetch: refetchCurrent } = current;
+  const { refetch: refetchMatch } = match;
+  const { refetch: refetchRanking } = ranking;
 
-  // A new word starts from a clean slate.
-  useEffect(() => {
+  // A new word starts from a clean slate (adjusted while rendering, when the word changes).
+  const [shownWordId, setShownWordId] = useState(wordId);
+  if (wordId !== shownWordId) {
+    setShownWordId(wordId);
     setGuess('');
     setError('');
     setFeedback('');
     setGuessPending(false);
+    setPendingGuessView(null);
+  }
+  useEffect(() => {
     pendingGuess.current = null;
-  }, [word?.playerWordId]);
+  }, [wordId]);
 
   // A pending guess resolves once the server counts the attempt.
   useEffect(() => {
-    if (!guessPending || !word || pendingGuess.current?.wordId !== word.playerWordId) return;
-    if (word.attemptsUsed > pendingGuess.current.attemptsUsed) {
-      pendingGuess.current = null;
+    if (!guessPending || wordId === undefined || attemptsUsed === undefined || pendingGuess.current?.wordId !== wordId) return;
+    if (attemptsUsed > pendingGuess.current.attemptsUsed) {
+      setPendingGuess(null);
       setGuessPending(false);
       setGuess('');
       setError('');
     }
-  }, [guessPending, word?.attemptsUsed, word?.playerWordId]);
+  }, [guessPending, attemptsUsed, wordId, setPendingGuess]);
 
   // A 202 that the server never settles must not lock the player out: after a while, release the
   // input but keep the same requestId so pressing ĐOÁN replays the guess idempotently.
@@ -166,19 +183,19 @@ export function useWordlyMatch(matchId: string) {
   // The server decides timeouts; ask for the new state as soon as the clock hits zero.
   useEffect(() => {
     if (seconds !== 0 || word?.wordStatus !== 'ACTIVE') return;
-    const timer = setTimeout(() => void current.refetch(), 700);
+    const timer = setTimeout(() => void refetchCurrent(), 700);
     return () => clearTimeout(timer);
-  }, [seconds, word?.playerWordId, word?.wordStatus, current.refetch]);
+  }, [seconds, wordId, word?.wordStatus, refetchCurrent]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
-      void current.refetch();
-      void match.refetch();
-      void ranking.refetch();
+      void refetchCurrent();
+      void refetchMatch();
+      void refetchRanking();
     });
     return () => subscription.remove();
-  }, [current.refetch, match.refetch, ranking.refetch]);
+  }, [refetchCurrent, refetchMatch, refetchRanking]);
 
   useEffect(() => {
     if (match.data?.status === 'COMPLETED') showResult();
@@ -196,14 +213,15 @@ export function useWordlyMatch(matchId: string) {
     !guessPending &&
     (pendingForWord === null || pendingForWord.guess === guess);
 
+  const columns = word?.columns;
   const changeGuess = useCallback(
     (text: string) => {
-      if (locked || !word) return;
-      setGuess(normalizeWordlyGuess(text, word.columns));
+      if (locked || columns === undefined) return;
+      setGuess(normalizeWordlyGuess(text, columns));
       setError('');
       setFeedback('');
     },
-    [locked, word?.columns],
+    [locked, columns],
   );
 
   /** Turns a graded guess into feedback: toast, confetti, red flash, haptics and sound. */
@@ -238,28 +256,30 @@ export function useWordlyMatch(matchId: string) {
     if (!word || !canSubmit || hintInFlight.current) return;
     setBusy(true);
     setError('');
-    if (pendingGuess.current?.wordId !== word.playerWordId || pendingGuess.current.guess !== guess) {
-      pendingGuess.current = {
+    let pending = pendingGuess.current;
+    if (pending?.wordId !== word.playerWordId || pending.guess !== guess) {
+      pending = {
         wordId: word.playerWordId,
         guess,
         requestId: createRequestId(),
         attemptsUsed: word.attemptsUsed,
       };
+      setPendingGuess(pending);
     }
     try {
       const result = await gameApi.guess(matchId, {
-        requestId: pendingGuess.current.requestId,
+        requestId: pending.requestId,
         playerWordId: word.playerWordId,
         guess,
       });
       if ('code' in result && result.code === 'REQUEST_PENDING') {
         setGuessPending(true);
         setError('Đang xử lý lượt đoán, trạng thái sẽ tự đồng bộ.');
-        void current.refetch();
+        void refetchCurrent();
       } else {
         const accepted = result as GuessResponse;
         const solved = accepted.letters.every((status) => status === 'CORRECT');
-        pendingGuess.current = null;
+        setPendingGuess(null);
         setGuessPending(false);
         celebrate(word, accepted, solved);
         if (accepted.wordStatus !== 'ACTIVE') {
@@ -290,14 +310,14 @@ export function useWordlyMatch(matchId: string) {
       haptics.error();
       void sound.play('wrong');
       setShakeKey((key) => key + 1);
-      void current.refetch();
+      void refetchCurrent();
       const message = cause instanceof Error ? cause.message : '';
       const dictionaryRejected = (cause instanceof ApiError && cause.code === 'WORD_NOT_FOUND')
         || /không có trong từ điển của ván chơi/i.test(message);
       const definitive = isDefinitiveRejection(cause, dictionaryRejected);
       if (definitive) {
         // The server rejected this answer for good; release the lock so it can be edited.
-        pendingGuess.current = null;
+        setPendingGuess(null);
         setGuessPending(false);
       }
       if (dictionaryRejected) setError('Từ này không có trong bộ từ của ván. Hãy sửa đáp án rồi thử lại.');
@@ -306,7 +326,7 @@ export function useWordlyMatch(matchId: string) {
     } finally {
       setBusy(false);
     }
-  }, [word, canSubmit, guess, matchId, multiplayer, qc, current.refetch, showResult]);
+  }, [word, canSubmit, guess, matchId, multiplayer, qc, refetchCurrent, showResult, setPendingGuess]);
 
   const hintReason = word ? hintUnavailableReason(word) : null;
   const hintDisabled =

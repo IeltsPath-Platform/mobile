@@ -75,16 +75,17 @@ export default function PostDetailScreen() {
   const jumpTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(jumpTimer.current), []);
   const loadedPages = comments.data?.pages.length ?? 0;
+  const { hasNextPage: hasMoreComments, isFetchingNextPage: fetchingMoreComments, fetchNextPage: fetchMoreComments } = comments;
   useEffect(() => {
-    if (!targetCommentId || jumped.current || comments.isFetchingNextPage) return;
+    if (!targetCommentId || jumped.current || fetchingMoreComments) return;
     const index = rows.findIndex((row) => row.id === targetCommentId);
     if (index >= 0) {
       jumped.current = true;
       jumpTimer.current = setTimeout(() => listRef.current?.scrollToIndex({ index, viewOffset: 12, animated: true }), 250);
-    } else if (comments.hasNextPage && loadedPages < MAX_DEEP_LINK_PAGES) {
-      void comments.fetchNextPage();
+    } else if (hasMoreComments && loadedPages < MAX_DEEP_LINK_PAGES) {
+      void fetchMoreComments();
     }
-  }, [targetCommentId, rows, loadedPages, comments.hasNextPage, comments.isFetchingNextPage, comments.fetchNextPage]);
+  }, [targetCommentId, rows, loadedPages, hasMoreComments, fetchingMoreComments, fetchMoreComments]);
 
   const scrollToComments = () => listRef.current?.scrollToOffset({ offset: Math.max(headerHeight.current - 8, 0), animated: true });
 

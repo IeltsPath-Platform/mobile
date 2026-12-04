@@ -53,8 +53,7 @@ export function ListeningScreen({ attemptId, attempt, sections, saved, placement
   const [gridOpen, setGridOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
   const [played, setPlayed] = useState<ReadonlySet<string> | null>(runner.timed ? null : new Set());
-  const questions = useScrollToItem(12);
-  const scroll = questions.scrollRef;
+  const { scrollRef: scroll, onItemLayout, scrollToItem } = useScrollToItem(12);
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const guardOff = useLeaveTestGuard(!runner.submitting && !runner.closed, unsavedAnswersMessage(runner.answers.failed));
 
@@ -69,7 +68,7 @@ export function ListeningScreen({ attemptId, attempt, sections, saved, placement
   const select = (itemId: string) => {
     const sameSection = runner.navQuestions.find((question) => question.id === itemId)?.sectionIndex === runner.activeIndex;
     runner.goTo(itemId);
-    questions.scrollToItem(itemId, !sameSection);
+    scrollToItem(itemId, !sameSection);
   };
 
   // One object for every question, so the memoised question text is not redrawn on each keystroke.
@@ -84,13 +83,14 @@ export function ListeningScreen({ attemptId, attempt, sections, saved, placement
     });
   }, [attemptId]);
 
+  const { selectSection } = runner;
   /** The recording of a part is over: after a short pause the next part opens and its recording starts. */
   const audioEnded = useCallback((endedIndex: number) => {
     const next = endedIndex + 1;
     if (next >= sections.length) return;
     if (advanceTimer.current) clearTimeout(advanceTimer.current);
-    advanceTimer.current = setTimeout(() => { runner.selectSection(next); scroll.current?.scrollTo({ y: 0, animated: false }); }, 2000);
-  }, [sections.length, runner.selectSection, scroll]);
+    advanceTimer.current = setTimeout(() => { selectSection(next); scroll.current?.scrollTo({ y: 0, animated: false }); }, 2000);
+  }, [sections.length, selectSection, scroll]);
 
   const submit = async () => {
     guardOff();
@@ -145,7 +145,7 @@ export function ListeningScreen({ attemptId, attempt, sections, saved, placement
             onBlur={(itemId) => { void runner.answers.saveAnswer(itemId); }}
             onFocusItem={runner.setCurrentId}
             onToggleFlag={runner.toggleFlag}
-            onItemLayout={questions.onItemLayout}
+            onItemLayout={onItemLayout}
             tint={TINT}
             markable={markable}
           />

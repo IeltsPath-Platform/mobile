@@ -36,8 +36,8 @@ export function CommunityReactionControl({ selected, disabled = false, onSelect,
   useEffect(() => () => clearTimeout(clearSuppressTimer.current), []);
   useEffect(() => { onOpenChange?.(open); }, [open, onOpenChange]);
   useEffect(() => {
-    for (const { type } of reactions) {
-      Animated.spring(scales.get(type)!, {
+    for (const [type, scale] of scales) {
+      Animated.spring(scale, {
         toValue: hovered === type ? 1.38 : 1,
         stiffness: 320,
         damping: 15,

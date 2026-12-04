@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, AppState } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -25,7 +25,14 @@ export function useRocketMatch(matchId: string) {
   const router = useRouter();
   const qc = useQueryClient();
   const connectedRef = useRef(false);
+  // The ref serves the answer path synchronously; the state mirrors it for rendering. Every write goes through
+  // setPendingAnswer so the two never disagree.
   const pendingAnswer = useRef<PendingAnswer | null>(null);
+  const [pendingAnswerView, setPendingAnswerView] = useState<PendingAnswer | null>(null);
+  const setPendingAnswer = useCallback((value: PendingAnswer | null) => {
+    pendingAnswer.current = value;
+    setPendingAnswerView(value);
+  }, []);
 
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -116,22 +123,29 @@ export function useRocketMatch(matchId: string) {
   const awaitingOpen = Boolean(round && !round.deadlineAt);
   const secondsLeft = useCountdown(round ? (round.deadlineAt ?? round.opensAt) : null, offset) ?? 0;
 
-  useEffect(() => {
-    setSelectedOption(round?.me.answered ? round.me.optionId : null);
-  }, [round?.roundId, round?.me.answered, round?.me.optionId]);
+  // The highlighted option follows the server's record of the round (adjusted while rendering, when it changes).
+  const answeredOption = round?.me.answered ? round.me.optionId : null;
+  const selectionSource = JSON.stringify([round?.roundId ?? null, round?.me.answered ?? null, round?.me.optionId ?? null]);
+  const [seenSelectionSource, setSeenSelectionSource] = useState<string | null>(null);
+  if (selectionSource !== seenSelectionSource) {
+    setSeenSelectionSource(selectionSource);
+    setSelectedOption(answeredOption);
+  }
 
   useEffect(() => {
     if (current.data?.matchFinished) showResult();
   }, [current.data?.matchFinished, showResult]);
 
+  const { refetch: refetchCurrent } = current;
+  const { refetch: refetchMatch } = match;
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
-      void current.refetch();
-      void match.refetch();
+      void refetchCurrent();
+      void refetchMatch();
     });
     return () => subscription.remove();
-  }, [current.refetch, match.refetch]);
+  }, [refetchCurrent, refetchMatch]);
 
   // Feedback fires once per resolved round.
   const reportedRounds = useRef(new Set<string>());
@@ -158,10 +172,12 @@ export function useRocketMatch(matchId: string) {
   const result = current.data?.lastRoundResult;
   const seeded = useRef(false);
   const lastRoundNumber = useRef(0);
+  const roundNumber = round?.number;
   useEffect(() => {
-    if (round) lastRoundNumber.current = round.number;
-  }, [round?.number]);
-  useEffect(() => {
+    if (roundNumber !== undefined) lastRoundNumber.current = roundNumber;
+  }, [roundNumber]);
+  // Reads the latest render's values; the effect below decides when it runs.
+  const reportRoundResult = useEffectEvent(() => {
     if (!current.isSuccess) return;
     // A result already present on the first load (mount/resume) is old news; do not celebrate it.
     const firstLoad = !seeded.current;
@@ -191,9 +207,13 @@ export function useRocketMatch(matchId: string) {
       haptics.error();
       void sound.play('wrong');
     }
+  });
+  // Once per new result id, and when the first successful load arrives.
+  useEffect(() => {
+    reportRoundResult();
   }, [result?.roundId, current.isSuccess]);
 
-  const pendingForRound = pendingAnswer.current?.roundId === round?.roundId ? pendingAnswer.current : null;
+  const pendingForRound = pendingAnswerView?.roundId === round?.roundId ? pendingAnswerView : null;
 
   const answer = useCallback(
     async (optionId: string) => {
@@ -204,14 +224,14 @@ export function useRocketMatch(matchId: string) {
         existing?.roundId === round.roundId && existing.optionId === optionId
           ? existing
           : { roundId: round.roundId, optionId, requestId: createRequestId() };
-      pendingAnswer.current = pending;
+      setPendingAnswer(pending);
       haptics.select();
       setSelectedOption(optionId);
       setBusy(true);
       setError('');
       try {
         const ack = await gameApi.rocketAnswer(matchId, round.roundId, pending.requestId, optionId);
-        pendingAnswer.current = null;
+        setPendingAnswer(null);
         if (ack.roundResult) logRound(ack.roundResult);
         if (ack.roundResult?.matchFinished) {
           showResult();
@@ -225,15 +245,15 @@ export function useRocketMatch(matchId: string) {
           return { ...latest, round: { ...latest.round, me: { answered: true, optionId: ack.optionId } } };
         });
         // The ACK is authoritative; a failed resync must not un-answer the question.
-        void current.refetch();
+        void refetchCurrent();
       } catch (reason) {
         setError(reason instanceof Error ? reason.message : 'Không gửi được câu trả lời. Hãy thử lại đáp án đã chọn.');
-        void current.refetch();
+        void refetchCurrent();
       } finally {
         setBusy(false);
       }
     },
-    [round, awaitingOpen, busy, matchId, qc, current.refetch, showResult, logRound],
+    [round, awaitingOpen, busy, matchId, qc, refetchCurrent, showResult, logRound, setPendingAnswer],
   );
 
   const leave = useCallback(async () => {

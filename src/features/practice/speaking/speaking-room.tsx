@@ -77,7 +77,8 @@ export function SpeakingRoom({ task, parts, initialIndex, timed }: Props) {
     const awayMs = away.current.total + (away.current.since ? now - away.current.since : 0);
     return Math.max(0, limit - Math.floor((now - opened - awayMs) / 1000));
   }, [limit, opened]);
-  const [expired, setExpired] = useState(() => limit !== null && readRemaining() <= 0);
+  // On the first render no time has been spent away yet, so the remaining time needs only the opening moment.
+  const [expired, setExpired] = useState(() => limit !== null && Math.max(0, limit - Math.floor((Date.now() - opened) / 1000)) <= 0);
   useEffect(() => {
     if (limit === null || expired) return;
     const timer = setTimeout(() => { if (readRemaining() <= 0) setExpired(true); else setResumes((count) => count + 1); }, readRemaining() * 1000);
