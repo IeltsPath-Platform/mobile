@@ -83,7 +83,10 @@ export default function GameResultScreen() {
   const { name } = GAME_META[kind];
   // Cosmetic grade from accuracy; rewards themselves come from the server.
   const solved = rocketStats ? rocketStats.correctCount : (wordlyStats?.player.wordsSolved ?? 0);
-  const attempted = rocketStats ? rocketStats.totalRounds : (wordlyStats?.player.wordsProcessed ?? 0);
+  // A game left early is graded against the words it was set to have, not only the ones reached.
+  const attempted = rocketStats
+    ? rocketStats.totalRounds
+    : Math.max(wordlyStats?.player.wordsProcessed ?? 0, wordlyStats?.settings.wordLimit ?? 0);
   const accuracy = attempted ? solved / attempted : 0;
   // A game left before anything was solved earns no star and no praise.
   const stars = solved === 0 ? 0 : accuracy >= 0.8 ? 3 : accuracy >= 0.5 ? 2 : 1;
@@ -96,7 +99,7 @@ export default function GameResultScreen() {
       ]
     : wordlyStats
       ? [
-          { label: 'Từ giải được', value: `${wordlyStats.player.wordsSolved}/${wordlyStats.player.wordsProcessed}`, tone: 'success', icon: Check },
+          { label: 'Từ giải được', value: `${wordlyStats.player.wordsSolved}/${attempted}`, tone: 'success', icon: Check },
           { label: 'Chuỗi tốt nhất', value: `${wordlyStats.player.bestStreak}`, tone: 'accent', icon: Award },
         ]
       : [];

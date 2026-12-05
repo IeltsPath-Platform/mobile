@@ -43,7 +43,8 @@ export default function GameRoomScreen() {
     queryKey: roomKey,
     queryFn: ({ signal }) => gameApi.getRoom(roomId, signal),
     enabled: Boolean(roomId),
-    refetchInterval: 15_000,
+    // A safety net for missed socket events while the lobby is open; a closed or unreachable room has nothing left to report.
+    refetchInterval: (q) => (q.state.status === 'error' || (q.state.data && q.state.data.status !== 'WAITING') ? false : 15_000),
     retry: 1,
   });
   const room = query.data;
