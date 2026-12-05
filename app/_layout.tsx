@@ -28,7 +28,7 @@ import { getNotificationRoute } from "@/src/features/notifications/push-notifica
 import { openReportedResult } from "@/src/features/ai-report/open-reported-result";
 import { openTeacherReview } from "@/src/features/notifications/open-teacher-review";
 import { resetSpeakingSessions } from "@/src/features/practice/model/speaking-session";
-import { unreadQueryKey } from "@/src/features/community/use-unread";
+import { notificationKeys } from "@/src/features/notifications/api";
 
 const SPLASH = colors.accent;
 const AI_REPORT_RESOLVED = "learning.ai-result-report-resolved.v1";
@@ -156,8 +156,8 @@ function RootNavigator() {
     const subscription = Notifications.addNotificationResponseReceivedListener(openNotification);
     // A push that arrives with the app open refreshes the badge and the list at once, so the count needs no fast polling.
     const received = Notifications.addNotificationReceivedListener((notification) => {
-      void queryClient.invalidateQueries({ queryKey: unreadQueryKey });
-      void queryClient.invalidateQueries({ queryKey: ["community", "notifications"] });
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.unread });
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.list });
       if (notification.request.content.data?.eventType === AI_REPORT_RESOLVED) refreshAfterReportAnswer(timers);
     });
     void Notifications.getLastNotificationResponseAsync().then((response) => {
@@ -223,13 +223,7 @@ function RootNavigator() {
           <Stack.Screen name="practice" options={{ headerShown: false }} />
           <Stack.Screen name="placement" options={{ headerShown: false }} />
           <Stack.Screen name="flashcards" options={{ headerShown: false }} />
-          <Stack.Screen name="community/[postId]" options={{ headerShown: false }} />
-          <Stack.Screen name="community/bookmarked" options={{ headerShown: false }} />
-          <Stack.Screen name="community/blocked" options={{ headerShown: false }} />
-          <Stack.Screen name="community/users/[userId]" options={{ headerShown: false }} />
-          <Stack.Screen name="community/notifications" options={{ headerShown: false }} />
-          <Stack.Screen name="community/notification-preferences" options={{ headerShown: false }} />
-          <Stack.Screen name="community/composer" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="notification-preferences" options={{ headerShown: false }} />
         </Stack.Protected>
         <Stack.Screen
           name="+not-found"

@@ -28,8 +28,6 @@ export type AppColors = TokenColors & {
   warmShade: string;
   /** Flat fill of a disabled chunky button. */
   disabledFill: string;
-  /** Reaction accents used by the community reaction tray and summaries. */
-  reaction: Record<'like' | 'love' | 'helpful' | 'accurate', string>;
 };
 
 export const FONT_SCALE = { S: 0.9, M: 1, L: 1.15 } as const;
@@ -51,7 +49,6 @@ export const lightColors: AppColors = {
   xpShade: '#d9a300',
   warmShade: '#d97c00',
   disabledFill: '#e4e9f1',
-  reaction: { like: '#1877f2', love: '#e41e3f', helpful: '#d97706', accurate: '#059669' },
 };
 
 /** Layered slate night theme: canvas → surface → tint, with visible borders instead of shadows. */
@@ -74,14 +71,6 @@ export const darkColors: AppColors = {
   dangerSoft: '#3a2328',
   success: '#5fd068',
   successSoft: '#1d3a27',
-  community: {
-    general: { foreground: '#a9bfff', background: '#26365e', border: '#40598d' },
-    question: { foreground: '#ff9eaa', background: '#492b38', border: '#744252' },
-    discussion: { foreground: '#72d8ae', background: '#1c4038', border: '#2d6554' },
-    writing: { foreground: '#c7a4ff', background: '#382c52', border: '#5b477b' },
-    speaking: { foreground: '#82d6f5', background: '#1d3a4a', border: '#326177' },
-    resources: { foreground: '#ffca76', background: '#49391f', border: '#70582e' },
-  },
   heroStart: '#173a63',
   heroEnd: '#1f6bb0',
   skill: lightTokens.skill,
@@ -100,7 +89,6 @@ export const darkColors: AppColors = {
   xpShade: '#c99a00',
   warmShade: '#c97800',
   disabledFill: '#2f414b',
-  reaction: { like: '#4c9bff', love: '#ff5a78', helpful: '#f0a23a', accurate: '#34c48f' },
 };
 
 const COLOR_VARS = [

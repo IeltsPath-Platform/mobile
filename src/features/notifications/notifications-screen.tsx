@@ -1,35 +1,34 @@
-import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { AtSign, Bell, CheckCheck, CornerDownRight, Heart, MessageCircle, Settings, Trash2, UserPlus, type LucideIcon } from 'lucide-react-native';
+import { Bell, CheckCheck, Settings, Trash2 } from 'lucide-react-native';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, RefreshControl, SectionList, View } from 'react-native';
 
-import { BackHeader } from '@/src/components/navigation/back-header';
 import { useTabBarScrollHandler } from '@/src/components/navigation/tab-reselect-context';
 import { Button } from '@/src/components/ui/button';
 import { EmptyState } from '@/src/components/ui/empty-state';
 import { Skeleton } from '@/src/components/ui/skeleton';
 import { Text } from '@/src/components/ui/text';
-import { communityApi, notificationHasNext, type Notification } from '@/src/features/community/api';
-import { CommunityAvatar } from '@/src/features/community/components/community-image';
-import { timeAgo } from '@/src/features/community/format';
-import { isReadNotification, removeNotifications } from '@/src/features/community/notification-cache';
-import { unreadQueryKey, useUnread } from '@/src/features/community/use-unread';
 import { openReportedResult } from '@/src/features/ai-report/open-reported-result';
-import { openTeacherReview } from '@/src/features/notifications/open-teacher-review';
-import { PREMIUM_NOTICE_EVENTS } from '@/src/features/notifications/push-notifications';
 import { ApiError } from '@/src/lib/api-client';
-import { COMMUNITY_ENABLED } from '@/src/lib/features';
 import { haptics } from '@/src/lib/haptics';
 import { colors } from '@/src/theme';
 import { useTheme } from '@/src/theme/app-theme';
 
-const notificationsKey = ['community', 'notifications'] as const;
-const unreadKey = unreadQueryKey;
+import { notificationHasNext, notificationKeys, notificationsApi, type Notification } from './api';
+import { isReadNotification, removeNotifications } from './notification-cache';
+import { openTeacherReview } from './open-teacher-review';
+import { PREMIUM_NOTICE_EVENTS } from './push-notifications';
+import { timeAgo } from './time-ago';
+import { useUnread } from './use-unread';
+
+const notificationsKey = notificationKeys.list;
+const unreadKey = notificationKeys.unread;
 /** The list is only re-requested on focus once it is older than this, so tab switches never flash a spinner. */
 const FOCUS_REFRESH_AFTER_MS = 30_000;
 
-const eventLabels: Record<string, string> = {
+/** Community is gone from the app, but the web app can still send follows and reactions: they are shown as plain text. */
+const communityLabels: Record<string, string> = {
   'community.post-commented.v1': 'đã bình luận về bài viết của bạn',
   'community.comment-replied.v1': 'đã trả lời bình luận của bạn',
   'community.comment-mentioned.v1': 'đã nhắc đến bạn trong bình luận',
@@ -37,9 +36,6 @@ const eventLabels: Record<string, string> = {
   'community.user-followed.v1': 'đã bắt đầu theo dõi bạn',
 };
 
-function eventLabel(type: string) {
-  return eventLabels[type] ?? 'đã tương tác với bạn trong cộng đồng';
-}
 
 /** Notifications sent by the system (grading, Premium, results) have no person behind them; same wording as the web app. */
 const systemTexts: Record<string, string> = {
@@ -56,24 +52,15 @@ const systemTexts: Record<string, string> = {
 
 const AI_REPORT_RESOLVED = 'learning.ai-result-report-resolved.v1';
 const TEACHER_REVIEW_EVENTS = new Set(['assessment.grading-completed.v1', 'assessment.grading-overdue.v1']);
-const isSystemNotification = (type: string) => !type.startsWith('community.');
 /** A notice that carries its own text is shown with it; the others use the app's wording of their type. */
-const systemText = (item: Notification) => {
+const noticeText = (item: Notification) => {
   const own = [item.title, item.body].filter((part): part is string => Boolean(part?.trim())).join('. ');
-  return own || (systemTexts[item.eventType] ?? 'Bạn có thông báo mới.');
-};
-
-/** Icon + tint for the small badge on each avatar, so the event type reads before the text does. */
-function eventBadge(type: string): { Icon: LucideIcon; color: string } {
-  switch (type) {
-    case 'community.post-commented.v1': return { Icon: MessageCircle, color: colors.accent };
-    case 'community.comment-replied.v1': return { Icon: CornerDownRight, color: colors.accent };
-    case 'community.comment-mentioned.v1': return { Icon: AtSign, color: colors.warning };
-    case 'community.post-reacted.v1': return { Icon: Heart, color: colors.reaction.love };
-    case 'community.user-followed.v1': return { Icon: UserPlus, color: colors.success };
-    default: return { Icon: MessageCircle, color: colors.muted };
+  if (own) return own;
+  if (item.eventType.startsWith('community.')) {
+    return `${item.actor?.displayName?.trim() || 'Một thành viên'} ${communityLabels[item.eventType] ?? 'đã tương tác với bạn trong cộng đồng'}.`;
   }
-}
+  return systemTexts[item.eventType] ?? 'Bạn có thông báo mới.';
+};
 
 /** 2px frame with a 4px bottom edge; the highlighted variant switches to the accent palette. */
 function frameStyle(highlighted = false) {
@@ -106,20 +93,8 @@ function groupByDay(items: Notification[]): Section[] {
 }
 
 const NotificationRow = memo(function NotificationRow({ item, onOpen, onDelete }: { item: Notification; onOpen: (item: Notification) => void; onDelete: (item: Notification) => void }) {
-  const system = isSystemNotification(item.eventType);
-  const actorQuery = useQuery({
-    queryKey: ['community', 'profile', item.actorId],
-    queryFn: () => communityApi.profile(item.actorId),
-    enabled: !system && !item.actor && Boolean(item.actorId),
-    staleTime: 5 * 60_000,
-    retry: false,
-  });
-  const actor = item.actor ?? actorQuery.data;
   const unread = !item.readAt;
-  const { Icon, color } = eventBadge(item.eventType);
-  const name = actor?.displayName ?? 'Thành viên';
-  const label = eventLabel(item.eventType);
-  const spoken = system ? systemText(item) : `${name} ${label}`;
+  const spoken = noticeText(item);
 
   return (
     <Pressable
@@ -130,34 +105,16 @@ const NotificationRow = memo(function NotificationRow({ item, onOpen, onDelete }
       onLongPress={() => onDelete(item)}
       className="mx-4 mb-2.5 min-h-[80px] flex-row items-center rounded-3xl px-4 py-3 active:opacity-80"
       style={frameStyle(unread)}>
-      {system ? (
-        <View className="h-12 w-12 items-center justify-center rounded-full" style={{ backgroundColor: colors.accentSoft }}>
-          <Bell size={22} color={colors.accentDeep} />
-        </View>
-      ) : (
-        <View>
-          <CommunityAvatar uri={actor?.avatarUrl} name={actor?.displayName} size={48} />
-          <View
-            className="absolute -bottom-1 -right-1 h-6 w-6 items-center justify-center rounded-full"
-            style={{ backgroundColor: colors.surface, borderWidth: 2, borderColor: unread ? colors.accentSoft : colors.surface }}>
-            <Icon size={12} color={color} fill={item.eventType === 'community.post-reacted.v1' ? color : 'transparent'} />
-          </View>
-        </View>
-      )}
+      <View className="h-12 w-12 items-center justify-center rounded-full" style={{ backgroundColor: colors.accentSoft }}>
+        <Bell size={22} color={colors.accentDeep} />
+      </View>
       <View className="ml-3.5 flex-1">
-        {system ? (
-          item.title?.trim() ? (
-            <Text className="text-base leading-[22px] text-ink" numberOfLines={3}>
-              <Text weight="black">{item.title.trim()}</Text>
-              {item.body?.trim() ? `\n${item.body.trim()}` : ''}
-            </Text>
-          ) : <Text className="text-base leading-[22px] text-ink" numberOfLines={3}>{systemText(item)}</Text>
-        ) : (
-          <Text className="text-base leading-[22px]" numberOfLines={3}>
-            <Text weight="black">{name}</Text>
-            <Text className="text-ink"> {label}.</Text>
+        {item.title?.trim() ? (
+          <Text className="text-base leading-[22px] text-ink" numberOfLines={3}>
+            <Text weight="black">{item.title.trim()}</Text>
+            {item.body?.trim() ? `\n${item.body.trim()}` : ''}
           </Text>
-        )}
+        ) : <Text className="text-base leading-[22px] text-ink" numberOfLines={3}>{spoken}</Text>}
         <Text weight="bold" className="mt-1 text-xs" style={{ color: unread ? colors.accentDeep : colors.muted }}>{timeAgo(item.createdAt)}</Text>
       </View>
       {unread ? <View className="ml-3 h-3 w-3 rounded-full" style={{ backgroundColor: colors.accent }} /> : null}
@@ -178,7 +135,7 @@ function IconAction({ label, onPress, children }: { label: string; onPress: () =
   );
 }
 
-export default function NotificationsScreen({ inTab = false }: { inTab?: boolean }) {
+export function NotificationsScreen() {
   useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -187,7 +144,7 @@ export default function NotificationsScreen({ inTab = false }: { inTab?: boolean
   const [pulling, setPulling] = useState(false);
   const list = useInfiniteQuery({
     queryKey: notificationsKey,
-    queryFn: ({ pageParam }) => communityApi.notifications(Number(pageParam), 20),
+    queryFn: ({ pageParam }) => notificationsApi.list(Number(pageParam), 20),
     initialPageParam: 0 as number,
     getNextPageParam: (last, pages) => (notificationHasNext(last, 20) ? pages.length : undefined),
     staleTime: FOCUS_REFRESH_AFTER_MS,
@@ -232,7 +189,7 @@ export default function NotificationsScreen({ inTab = false }: { inTab?: boolean
     }));
     queryClient.setQueryData(unreadKey, { count: 0 });
     try {
-      await communityApi.markAll();
+      await notificationsApi.markAll();
     } catch (error) {
       queryClient.setQueryData(notificationsKey, previousList);
       queryClient.setQueryData(unreadKey, previousUnread);
@@ -285,14 +242,14 @@ export default function NotificationsScreen({ inTab = false }: { inTab?: boolean
     haptics.tap();
     Alert.alert('Xóa thông báo?', 'Thông báo này sẽ bị xóa khỏi hộp thư của bạn.', [
       { text: 'Hủy', style: 'cancel' },
-      { text: 'Xóa', style: 'destructive', onPress: () => void deleteOptimistically((row) => row.id === item.id, () => communityApi.deleteNotification(item.id), 'Không thể xóa thông báo') },
+      { text: 'Xóa', style: 'destructive', onPress: () => void deleteOptimistically((row) => row.id === item.id, () => notificationsApi.delete(item.id), 'Không thể xóa thông báo') },
     ]);
   }, [deleteOptimistically]);
 
   const confirmDeleteRead = useCallback(() => {
     Alert.alert('Xóa thông báo đã đọc?', 'Tất cả thông báo đã đọc sẽ bị xóa. Thông báo chưa đọc được giữ lại.', [
       { text: 'Hủy', style: 'cancel' },
-      { text: 'Xóa', style: 'destructive', onPress: () => void deleteOptimistically(isReadNotification, () => communityApi.deleteReadNotifications(), 'Không thể xóa thông báo đã đọc') },
+      { text: 'Xóa', style: 'destructive', onPress: () => void deleteOptimistically(isReadNotification, () => notificationsApi.deleteRead(), 'Không thể xóa thông báo đã đọc') },
     ]);
   }, [deleteOptimistically]);
 
@@ -308,7 +265,7 @@ export default function NotificationsScreen({ inTab = false }: { inTab?: boolean
         }));
         queryClient.setQueryData<{ count: number }>(unreadKey, (data) => data && ({ count: Math.max(0, data.count - 1) }));
         try {
-          await communityApi.markRead(item.id);
+          await notificationsApi.markRead(item.id);
         } catch {
           void queryClient.invalidateQueries({ queryKey: notificationsKey });
           void queryClient.invalidateQueries({ queryKey: unreadKey });
@@ -333,13 +290,7 @@ export default function NotificationsScreen({ inTab = false }: { inTab?: boolean
       router.push('/(tabs)/account' as never);
       return;
     }
-    // Other system notices have no screen in the app yet; opening one only marks it read.
-    if (isSystemNotification(item.eventType)) return;
-    // Community is hidden and its posts no longer open: an old notice of it is only marked read.
-    if (!COMMUNITY_ENABLED) return;
-    if (item.eventType === 'community.user-followed.v1') router.push(`/community/users/${item.actorId}` as never);
-    else if (item.postId) router.push({ pathname: '/community/[postId]', params: { postId: item.postId, commentId: item.commentId ?? '' } } as never);
-    else Alert.alert('Nội dung không còn khả dụng', 'Thông báo đã được đánh dấu là đã đọc.');
+    // The other notices have no screen of their own: opening one only marks it read.
   }, [queryClient, router]);
 
   let empty: React.ReactElement;
@@ -370,7 +321,7 @@ export default function NotificationsScreen({ inTab = false }: { inTab?: boolean
         framed={false}
         mood={filter === 'unread' ? 'cheer' : 'wave'}
         title={filter === 'unread' ? 'Bạn đã đọc hết rồi!' : 'Chưa có thông báo'}
-        message={filter === 'unread' ? 'Không còn thông báo nào chưa đọc.' : 'Khi ai đó thích, bình luận hoặc theo dõi bạn, bạn sẽ thấy ở đây.'}
+        message={filter === 'unread' ? 'Không còn thông báo nào chưa đọc.' : 'Kết quả chấm bài, nhắc ôn từ vựng và tin về Premium sẽ hiện ở đây.'}
       />
     );
   }
@@ -387,7 +338,7 @@ export default function NotificationsScreen({ inTab = false }: { inTab?: boolean
           <Trash2 size={22} color={colors.ink} />
         </IconAction>
       ) : null}
-      <IconAction label="Tuỳ chọn thông báo" onPress={() => router.push('/community/notification-preferences' as never)}>
+      <IconAction label="Tuỳ chọn thông báo" onPress={() => router.push('/notification-preferences' as never)}>
         <Settings size={22} color={colors.ink} />
       </IconAction>
     </>
@@ -395,13 +346,9 @@ export default function NotificationsScreen({ inTab = false }: { inTab?: boolean
 
   return (
     <View className="flex-1 bg-canvas">
-      {inTab ? (
-        <Text accessibilityRole="header" weight="black" className="px-5 pt-2 text-[28px] text-ink">
-          Thông báo
-        </Text>
-      ) : (
-        <BackHeader title="Thông báo" fallbackHref="/(tabs)/community" rightAction={<View className="flex-row gap-2">{actions}</View>} />
-      )}
+      <Text accessibilityRole="header" weight="black" className="px-5 pt-2 text-[28px] text-ink">
+        Thông báo
+      </Text>
       <View className="flex-row items-center gap-2 px-4 pb-2 pt-3">
         {(
           [
@@ -422,7 +369,7 @@ export default function NotificationsScreen({ inTab = false }: { inTab?: boolean
             </Pressable>
           );
         })}
-        {inTab ? actions : null}
+        {actions}
       </View>
       <SectionList<Notification, Section>
         sections={sections}

@@ -37,7 +37,7 @@ export function AppSettingsPanel() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Thông báo"
-        onPress={() => router.push('/community/notification-preferences' as never)}
+        onPress={() => router.push('/notification-preferences' as never)}
         className="min-h-16 flex-row items-center gap-3 px-4 py-3 active:opacity-70">
         <Bell size={22} color={colors.accentDeep} />
         <View className="flex-1">

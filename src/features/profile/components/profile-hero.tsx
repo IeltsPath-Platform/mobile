@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { CalendarDays, ChevronRight, PenLine, UsersRound } from 'lucide-react-native';
+import { CalendarDays, PenLine } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '@/src/components/ui/text';
@@ -15,25 +15,21 @@ function joinedLabel(value?: string) {
   return `Tham gia ${date.getMonth() + 1}/${date.getFullYear()}`;
 }
 
-/** Identity row (avatar beside name and details) followed by the followers row, which is left out without `onOpenCommunity`. */
+/** Identity row: avatar beside name and details. */
 export function ProfileHero({
   name,
   email,
   band,
   createdAt,
   avatarUrl,
-  followers,
   onEdit,
-  onOpenCommunity,
 }: {
   name: string;
   email: string;
   band: string | null;
   createdAt?: string;
   avatarUrl?: string | null;
-  followers?: string | number;
   onEdit: () => void;
-  onOpenCommunity?: () => void;
 }) {
   useTheme();
   const joined = joinedLabel(createdAt);
@@ -88,19 +84,6 @@ export function ProfileHero({
         </View>
       </View>
 
-      {onOpenCommunity ? <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Người theo dõi: ${followers}. Xem hồ sơ cộng đồng`}
-        onPress={onOpenCommunity}
-        className="mt-4 min-h-12 flex-row items-center gap-3 rounded-2xl px-3 active:opacity-70"
-        style={{ backgroundColor: `${colors.social}1f` }}>
-        <View className="h-8 w-8 items-center justify-center rounded-xl" style={{ backgroundColor: colors.social }}>
-          <UsersRound size={16} color="#ffffff" />
-        </View>
-        <Text weight="bold" className="flex-1 text-sm text-ink">Người theo dõi</Text>
-        <Text weight="black" className="text-base text-ink">{followers}</Text>
-        <ChevronRight size={18} color={colors.muted} />
-      </Pressable> : null}
     </View>
   );
 }

@@ -4,41 +4,15 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, Switch, View } from 'r
 import { BackHeader } from '@/src/components/navigation/back-header';
 import { Text } from '@/src/components/ui/text';
 import { useCurrentUser } from '@/src/features/auth/auth-provider';
-import { communityApi } from '@/src/features/community/api';
+import { notificationKeys, notificationsApi } from '@/src/features/notifications/api';
 import { PushPermissionNotice } from '@/src/features/notifications/components/push-permission-notice';
 import { safeErrorMessage } from '@/src/lib/error-message';
-import { COMMUNITY_ENABLED } from '@/src/lib/features';
 import { colors } from '@/src/theme';
 import { useTheme } from '@/src/theme/app-theme';
 
-type PreferenceGroup = 'activity' | 'connections' | 'learning' | 'premium' | 'examiner' | 'other';
+type PreferenceGroup = 'learning' | 'premium' | 'examiner' | 'other';
 
 const PREFERENCE_COPY: Record<string, { title: string; detail: string; group: PreferenceGroup }> = {
-  'community.post-commented.v1': {
-    title: 'Bình luận bài viết',
-    detail: 'Khi có người bình luận bài viết bạn đăng.',
-    group: 'activity',
-  },
-  'community.comment-replied.v1': {
-    title: 'Trả lời bình luận',
-    detail: 'Khi có người trả lời bình luận của bạn.',
-    group: 'activity',
-  },
-  'community.comment-mentioned.v1': {
-    title: 'Được nhắc đến',
-    detail: 'Khi có người nhắc tên bạn trong bình luận.',
-    group: 'activity',
-  },
-  'community.post-reacted.v1': {
-    title: 'Cảm xúc bài viết',
-    detail: 'Khi có người bày tỏ cảm xúc với bài viết của bạn.',
-    group: 'activity',
-  },
-  'community.user-followed.v1': {
-    title: 'Người theo dõi mới',
-    detail: 'Khi có người mới bắt đầu theo dõi bạn.',
-    group: 'connections',
-  },
   'assessment.grading-completed.v1': {
     title: 'Đã có kết quả chấm',
     detail: 'Khi bài viết của bạn được chấm xong.',
@@ -91,8 +65,6 @@ const preferenceCopy = (type: string) =>
   PREFERENCE_COPY[type] ?? { title: 'Thông báo khác', detail: 'Loại thông báo mới. Cập nhật ứng dụng để xem chi tiết.', group: 'other' as const };
 
 const SECTIONS: { key: PreferenceGroup; title: string }[] = [
-  { key: 'activity', title: 'BÀI VIẾT & BÌNH LUẬN' },
-  { key: 'connections', title: 'NGƯỜI THEO DÕI' },
   { key: 'learning', title: 'HỌC TẬP' },
   { key: 'premium', title: 'TÀI KHOẢN PREMIUM' },
   { key: 'examiner', title: 'GIÁM KHẢO' },
@@ -102,27 +74,27 @@ const SECTIONS: { key: PreferenceGroup; title: string }[] = [
 export default function NotificationPreferencesScreen() {
   useTheme();
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ['community', 'notification-preferences'], queryFn: communityApi.preferences });
+  const query = useQuery({ queryKey: notificationKeys.preferences, queryFn: notificationsApi.preferences });
   const user = useCurrentUser();
   // The server lists every type for every account; grading-queue reminders only concern examiners.
   const isExaminer = user.data?.roles.some((role) => role.name === 'EXAMINER') ?? false;
-  const mail = useQuery({ queryKey: ['community', 'mail-preferences'], queryFn: communityApi.mailPreferences });
+  const mail = useQuery({ queryKey: notificationKeys.mailPreferences, queryFn: notificationsApi.mailPreferences });
   const [busy, setBusy] = useState<string>();
   const [mailBusy, setMailBusy] = useState(false);
   const sections = SECTIONS
     .filter((section) => section.key !== 'examiner' || isExaminer)
     .map((section) => ({
       ...section,
-      // Community is hidden: its switches would change notices the learner can no longer open.
-      items: (query.data ?? []).filter((item) => preferenceCopy(item.eventType).group === section.key && (COMMUNITY_ENABLED || !item.eventType.startsWith('community.'))),
+      // Community is gone from the app: its switches would change notices the learner has no screen for.
+      items: (query.data ?? []).filter((item) => preferenceCopy(item.eventType).group === section.key && !item.eventType.startsWith('community.')),
     }))
     .filter((section) => section.items.length > 0);
 
   const update = async (eventType: string, enabled: boolean) => {
     setBusy(eventType);
     try {
-      await communityApi.updatePreference(eventType, enabled);
-      await queryClient.invalidateQueries({ queryKey: ['community', 'notification-preferences'] });
+      await notificationsApi.updatePreference(eventType, enabled);
+      await queryClient.invalidateQueries({ queryKey: notificationKeys.preferences });
     } catch (error) {
       Alert.alert('Chưa thể lưu tuỳ chọn', safeErrorMessage(error, 'Vui lòng thử lại.'));
     } finally { setBusy(undefined); }
@@ -131,14 +103,14 @@ export default function NotificationPreferencesScreen() {
   const updateMail = async (learning: boolean) => {
     setMailBusy(true);
     try {
-      queryClient.setQueryData(['community', 'mail-preferences'], await communityApi.updateMailPreferences(learning));
+      queryClient.setQueryData(notificationKeys.mailPreferences, await notificationsApi.updateMailPreferences(learning));
     } catch (error) {
       Alert.alert('Chưa thể lưu tuỳ chọn email', safeErrorMessage(error, 'Vui lòng thử lại.'));
     } finally { setMailBusy(false); }
   };
 
   return <View className="flex-1 bg-canvas">
-    <BackHeader title="Tuỳ chọn thông báo" fallbackHref="/(tabs)/community" />
+    <BackHeader title="Tuỳ chọn thông báo" fallbackHref="/(tabs)/notifications" />
     <ScrollView contentContainerClassName="px-4 pb-10 pt-4">
       <Text className="mb-4 text-sm text-muted">Chọn hoạt động bạn muốn nhận thông báo.</Text>
       <PushPermissionNotice />

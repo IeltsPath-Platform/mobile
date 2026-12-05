@@ -53,14 +53,6 @@ export default function EditProfileScreen() {
   const [avatarMenu, setAvatarMenu] = useState(false);
   const [timezonePicker, setTimezonePicker] = useState(false);
   const [bandPicker, setBandPicker] = useState(false);
-  const refreshCommunityAvatar = () => {
-    if (!user.data?.id) return Promise.resolve();
-    return Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['community', 'profile', user.data.id] }),
-      queryClient.invalidateQueries({ queryKey: ['community', 'feed'] }),
-      queryClient.invalidateQueries({ queryKey: ['community', 'profile-list'] }),
-    ]);
-  };
 
   // Hydrate each source once so background refetches never wipe typed input.
   const userHydrated = useRef(false);
@@ -98,7 +90,6 @@ export default function EditProfileScreen() {
     onSuccess: async (profile) => {
       queryClient.setQueryData(profileQueryKeys.learner, profile);
       setAvatarError('');
-      await refreshCommunityAvatar();
     },
     onError: (error: Error) => setAvatarError(safeErrorMessage(error, 'Không thể cập nhật ảnh đại diện.')),
   });
@@ -142,7 +133,6 @@ export default function EditProfileScreen() {
         queryClient.invalidateQueries({ queryKey: profileQueryKeys.user }),
         queryClient.invalidateQueries({ queryKey: profileQueryKeys.learner }),
         queryClient.invalidateQueries({ queryKey: studySettingsQueryKey }),
-        refreshCommunityAvatar(),
       ]);
       allowLeave();
       router.back();
@@ -204,7 +194,6 @@ export default function EditProfileScreen() {
       });
       queryClient.setQueryData(profileQueryKeys.learner, profile);
       await queryClient.invalidateQueries({ queryKey: profileQueryKeys.learner });
-      await refreshCommunityAvatar();
       haptics.success();
     } catch (error) {
       setAvatarError(safeErrorMessage(error, 'Không tải được ảnh đại diện.'));

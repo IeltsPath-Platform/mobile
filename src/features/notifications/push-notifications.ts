@@ -4,7 +4,6 @@ import { AndroidImportance } from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-import { COMMUNITY_ENABLED } from '@/src/lib/features';
 import { createRequestId } from '@/src/lib/request-id';
 
 import { notificationDeviceApi } from './api';
@@ -86,16 +85,6 @@ export function getNotificationRoute(data: Record<string, unknown> | undefined) 
   if (data?.eventType === 'assessment.grading-completed.v1' || data?.eventType === 'assessment.grading-overdue.v1') {
     return { pathname: '/practice/history' as const, params: { tab: 'teacher' } };
   }
-  // Community is hidden: its notices open the inbox, not a post or a profile.
-  if (!COMMUNITY_ENABLED) return '/(tabs)/notifications' as const;
-  const postId = typeof data?.postId === 'string' ? data.postId : undefined;
-  if (postId) {
-    const commentId = typeof data?.commentId === 'string' ? data.commentId : '';
-    return { pathname: '/community/[postId]' as const, params: { postId, commentId } };
-  }
-  const actorId = typeof data?.actorId === 'string' ? data.actorId : undefined;
-  if (data?.eventType === 'community.user-followed.v1' && actorId) {
-    return { pathname: '/community/users/[userId]' as const, params: { userId: actorId } };
-  }
-  return '/community/notifications' as const;
+  // Everything else, community notices sent from the web app included, opens the inbox.
+  return '/(tabs)/notifications' as const;
 }

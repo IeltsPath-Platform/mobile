@@ -32,9 +32,8 @@ import { FormAlert } from '@/src/components/ui/form-alert';
 import { Text } from '@/src/components/ui/text';
 import { useAuth, useCurrentUser } from '@/src/features/auth/auth-provider';
 import { googleAvailable, requestFreshGoogleIdToken } from '@/src/features/auth/google';
-import { communityApi } from '@/src/features/community/api';
-import { COMMUNITY_ENABLED } from '@/src/lib/features';
-import { useUnread } from '@/src/features/community/use-unread';
+import { notificationKeys } from '@/src/features/notifications/api';
+import { useUnread } from '@/src/features/notifications/use-unread';
 import { profileApi, profileQueryKeys } from '@/src/features/profile/api';
 import { ProfileHero } from '@/src/features/profile/components/profile-hero';
 import { ProfileWalletCard } from '@/src/features/profile/components/profile-wallet-card';
@@ -100,13 +99,6 @@ export default function AccountScreen() {
       { text: 'Hủy liên kết', style: 'destructive', onPress: () => void unlink() },
     ]);
 
-  const relationshipsQuery = useQuery({
-    queryKey: ['community', 'relationship', user?.id],
-    queryFn: () => communityApi.relationship(user?.id ?? ''),
-    enabled: COMMUNITY_ENABLED && signedIn && Boolean(user?.id),
-    staleTime: 60_000,
-  });
-
   const unread = useUnread();
   const { settings } = useAppSettings();
   
@@ -123,10 +115,9 @@ export default function AccountScreen() {
       [
         profileQueryKeys.user,
         profileQueryKeys.learner,
-        ['community', 'relationship', user?.id],
-        ['community', 'unread'],
+        notificationKeys.unread,
       ] as const,
-    [user?.id],
+    [],
   );
 
   // Refresh stale profile sections in the background; keep cached content and
@@ -164,7 +155,6 @@ export default function AccountScreen() {
       await Promise.all([
         userQuery.refetch(),
         learnerQuery.refetch(),
-        COMMUNITY_ENABLED ? relationshipsQuery.refetch() : undefined,
         unread.refetch(),
         queryClient.invalidateQueries({ queryKey: ['access'] }),
       ]);
@@ -203,11 +193,9 @@ export default function AccountScreen() {
   const displayName = learnerQuery.data?.displayName || user?.fullName || 'Học viên';
   const avatarReference = learnerQuery.data?.avatarReference;
   const band = learnerQuery.data?.selfReportedBand != null ? `Band ${learnerQuery.data.selfReportedBand}` : null;
-  const followersCount = relationshipsQuery.data?.followerCount ?? (relationshipsQuery.isPending ? '…' : '—');
-  const hasSummaryError = learnerQuery.isError || relationshipsQuery.isError;
+  const hasSummaryError = learnerQuery.isError;
   const retrySummary = () => {
     if (learnerQuery.isError) void learnerQuery.refetch();
-    if (relationshipsQuery.isError) void relationshipsQuery.refetch();
   };
 
   return (
@@ -267,9 +255,7 @@ export default function AccountScreen() {
             band={band}
             createdAt={user.createdAt}
             avatarUrl={avatarReference}
-            followers={COMMUNITY_ENABLED ? followersCount : undefined}
             onEdit={() => router.push('/profile/edit' as never)}
-            onOpenCommunity={COMMUNITY_ENABLED ? () => router.push(`/community/users/${user.id}` as never) : undefined}
           />
           <Button
             className="mt-4"

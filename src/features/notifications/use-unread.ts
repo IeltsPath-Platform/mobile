@@ -3,10 +3,10 @@ import { usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useAuth } from '@/src/features/auth/auth-provider';
-import { communityApi } from './api';
+import { notificationKeys, notificationsApi } from './api';
 import { shouldPollUnread, UNREAD_POLL_MS } from './unread-polling';
 
-export const unreadQueryKey = ['community', 'unread'] as const;
+export const unreadQueryKey = notificationKeys.unread;
 
 /** Every observer of a query runs its own timer, so only the tab badge asks for `poll`; the others read its cache. */
 export function useUnread({ polls = false }: { polls?: boolean } = {}) {
@@ -16,7 +16,7 @@ export function useUnread({ polls = false }: { polls?: boolean } = {}) {
   const poll = shouldPollUnread({ authenticated: status === 'authenticated', appActive: active, pathname });
   const query = useQuery({
     queryKey: unreadQueryKey,
-    queryFn: communityApi.unread,
+    queryFn: notificationsApi.unread,
     enabled: poll,
     refetchInterval: polls && poll ? UNREAD_POLL_MS : false,
     retry: 1,

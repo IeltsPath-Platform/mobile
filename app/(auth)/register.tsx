@@ -43,7 +43,7 @@ export default function RegisterScreen() {
   return (
     <AuthScreen
       title="Tạo tài khoản"
-      description="Luyện IELTS mỗi ngày và giữ nhịp cùng cộng đồng."
+      description="Luyện IELTS mỗi ngày, đủ bốn kỹ năng."
       actions={<Button label="Tạo tài khoản" loadingLabel="Đang tạo phiên…" loading={isSubmitting} onPress={() => void onSubmit()} />}
       footer={<AuthLink prompt="Đã có tài khoản?" label="Đăng nhập" href="/login" />}>
       {formError ? <FormAlert message={formError} /> : null}

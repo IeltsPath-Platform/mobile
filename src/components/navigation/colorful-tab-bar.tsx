@@ -1,10 +1,9 @@
-import { Bell, BookOpenCheck, Gamepad2, House, UserRound, Users } from 'lucide-react-native';
+import { Bell, BookOpenCheck, Gamepad2, House, UserRound } from 'lucide-react-native';
 import { Animated, Pressable, View } from 'react-native';
 import { useEffect, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs/types';
 
-import { COMMUNITY_ENABLED } from '@/src/lib/features';
 import { haptics } from '@/src/lib/haptics';
 import { colors } from '@/src/theme';
 import { useTheme } from '@/src/theme/app-theme';
@@ -15,7 +14,6 @@ const tabs = {
   index: { label: 'Hôm nay', Icon: House },
   flashcards: { label: 'Thẻ từ', Icon: BookOpenCheck },
   practice: { label: 'Trò chơi', Icon: Gamepad2 },
-  community: { label: 'Cộng đồng', Icon: Users },
   notifications: { label: 'Thông báo', Icon: Bell },
   account: { label: 'Hồ sơ', Icon: UserRound },
 };
@@ -77,7 +75,7 @@ export function ColorfulTabBar({ state, emitter, navigateToTab }: BottomTabBarPr
           elevation: 8,
         }}>
         {state.routes
-          .filter((route) => route.name in tabs && (COMMUNITY_ENABLED || route.name !== 'community'))
+          .filter((route) => route.name in tabs)
           .map((route) => {
             const { label, Icon } = tabs[route.name as keyof typeof tabs];
             const focused = state.routes[state.index]?.key === route.key;

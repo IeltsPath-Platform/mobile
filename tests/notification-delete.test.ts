@@ -2,10 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const apiRequest = vi.fn();
 vi.mock('@/src/lib/api-client', () => ({ apiRequest: (...args: unknown[]) => apiRequest(...args), ApiError: class ApiError extends Error { status = 503; } }));
-vi.mock('@/src/lib/image-upload-form', () => ({ imageUploadForm: vi.fn() }));
 
-import { communityApi } from '../src/features/community/api';
-import { isReadNotification, removeNotifications } from '../src/features/community/notification-cache';
+import { notificationsApi } from '../src/features/notifications/api';
+import { isReadNotification, removeNotifications } from '../src/features/notifications/notification-cache';
 
 const row = (id: string, readAt: string | null = null) => ({ id, readAt });
 
@@ -16,10 +15,23 @@ beforeEach(() => {
 
 describe('notification deletion', () => {
   it('deletes one notification and all read notifications on the backend routes', async () => {
-    await communityApi.deleteNotification('n 1');
+    await notificationsApi.delete('n 1');
     expect(apiRequest).toHaveBeenLastCalledWith('/api/notifications/n%201', { method: 'DELETE', auth: true });
-    await communityApi.deleteReadNotifications();
+    await notificationsApi.deleteRead();
     expect(apiRequest).toHaveBeenLastCalledWith('/api/notifications/read', { method: 'DELETE', auth: true });
+  });
+
+  it('reads and marks notices on the backend routes', async () => {
+    await notificationsApi.list(2, 20);
+    expect(apiRequest).toHaveBeenLastCalledWith('/api/notifications?page=2&size=20', { auth: true });
+    await notificationsApi.unread();
+    expect(apiRequest).toHaveBeenLastCalledWith('/api/notifications/unread-count', { auth: true });
+    await notificationsApi.markRead('n1');
+    expect(apiRequest).toHaveBeenLastCalledWith('/api/notifications/n1/read', { method: 'PUT', auth: true });
+    await notificationsApi.markAll();
+    expect(apiRequest).toHaveBeenLastCalledWith('/api/notifications/read-all', { method: 'PUT', auth: true });
+    await notificationsApi.updatePreference('assessment.result-ready.v1', false);
+    expect(apiRequest).toHaveBeenLastCalledWith('/api/notifications/preferences/assessment.result-ready.v1', { method: 'PUT', body: { enabled: false }, auth: true });
   });
 
   it('removes matching rows from every page and keeps the page structure', () => {

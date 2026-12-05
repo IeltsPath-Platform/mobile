@@ -4,7 +4,8 @@ import { Component, useEffect, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 
 import { Text } from '@/src/components/ui/text';
-import { useUnread } from '@/src/features/community/use-unread';
+import { notificationKeys } from '@/src/features/notifications/api';
+import { useUnread } from '@/src/features/notifications/use-unread';
 import { colors } from '@/src/theme';
 
 /** The badge is decoration: if it ever throws, hide it instead of taking the whole tab bar down. */
@@ -22,7 +23,7 @@ class BadgeBoundary extends Component<{ children: ReactNode }, { failed: boolean
 }
 
 /**
- * Red unread counter on the bell. It shares the ['community', 'unread'] cache with the notifications
+ * Red unread counter on the bell. It shares the unread-count cache with the notifications
  * screen (reading there clears it) and refreshes the moment a push arrives instead of waiting for the poll.
  */
 function Badge({ borderColor }: { borderColor: string }) {
@@ -32,8 +33,8 @@ function Badge({ borderColor }: { borderColor: string }) {
   useEffect(() => {
     if (Platform.OS === 'web') return;
     const subscription = Notifications.addNotificationReceivedListener(() => {
-      void queryClient.invalidateQueries({ queryKey: ['community', 'unread'] });
-      void queryClient.invalidateQueries({ queryKey: ['community', 'notifications'] });
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.unread });
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.list });
     });
     return () => subscription.remove();
   }, [queryClient]);

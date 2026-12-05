@@ -14,7 +14,7 @@ Chỉ demo những gì đã chạy ổn trên máy Redmi 9 (dev build). Thứ t�
 
 ## 1. Mở đầu (1 phút)
 
-Nói: "IELTSPath là ứng dụng luyện IELTS đủ 4 kỹ năng, có chấm điểm tự động, cộng đồng và trò chơi học từ vựng nhiều người."
+Nói: "IELTSPath là ứng dụng luyện IELTS đủ 4 kỹ năng, có chấm điểm tự động, giáo viên chấm bài và trò chơi học từ vựng nhiều người."
 
 Kiến trúc nói 20 giây: app Expo/React Native → API Gateway → các service Spring (auth, learning, community, game, notification) → Azure Speech + FCM.
 
@@ -61,13 +61,12 @@ Kiến trúc nói 20 giây: app Expo/React Native → API Gateway → các servi
 Nhấn: WebSocket với ticket, trạng thái người chơi (rớt mạng, hết giờ) được xử lý ở server.
 Mẹo: trả lời nhanh vài câu rồi để hết giờ cho rút ngắn thời gian, đừng chơi hết trận.
 
-## 5. Cộng đồng và Thông báo (1,5 phút)
+## 5. Thông báo (1 phút)
 
-1. Tab Cộng đồng: bảng tin, lọc chuyên mục, tìm kiếm.
-2. Tạo bài viết có ảnh (trình soạn có thanh công cụ), đăng, thấy bài hiện ngay.
-3. Thả cảm xúc, bình luận, lưu bài.
-4. Từ tài khoản B tương tác với bài của A → A nhận **push notification** (FCM) trên điện thoại.
-5. Mở Thông báo: nhóm Hôm nay/Trước đó; chỉnh Tuỳ chọn thông báo (lưu thật lên server).
+1. Giáo viên chấm xong bài Writing → học viên nhận **push notification** (FCM) trên điện thoại.
+2. Chạm thông báo: mở thẳng bài đã chấm.
+3. Mở tab Thông báo: nhóm Hôm nay/7 ngày qua/Trước đó, lọc Chưa đọc, đánh dấu đã đọc hết.
+4. Chỉnh Tuỳ chọn thông báo (lưu thật lên server).
 
 ## 6. Hồ sơ, Lịch sử, cài đặt (1 phút)
 

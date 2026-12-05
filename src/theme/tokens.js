@@ -23,14 +23,6 @@ const colors = {
   dangerSoft: '#ffe8e8',
   success: '#2fa84a',
   successSoft: '#e5f7e8',
-  community: {
-    general: { foreground: '#1741a6', background: '#e9efff', border: '#c9d6ff' },
-    question: { foreground: '#a92d49', background: '#fff0f2', border: '#ffd1d9' },
-    discussion: { foreground: '#087448', background: '#e6f5ee', border: '#bce8d2' },
-    writing: { foreground: '#6534a0', background: '#f3edff', border: '#ddccff' },
-    speaking: { foreground: '#075c86', background: '#e8f6fc', border: '#bde7f6' },
-    resources: { foreground: '#87540b', background: '#fff5df', border: '#f4dfaa' },
-  },
   heroStart: '#2169dc',
   heroEnd: '#4ea6ff',
   skill: {
