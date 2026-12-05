@@ -1,5 +1,6 @@
 import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
 
+import { textClassName } from '@/src/components/ui/text-class';
 import { fonts } from '@/src/theme';
 
 export type TextWeight = keyof typeof fonts;
@@ -13,7 +14,7 @@ export type TextProps = RNTextProps & {
 export function Text({ weight = 'regular', className, style, ...props }: TextProps) {
   return (
     <RNText
-      className={`text-ink ${className ?? ''}`}
+      className={textClassName(className)}
       style={[{ fontFamily: fonts[weight] }, style]}
       maxFontSizeMultiplier={1.6}
       {...props}

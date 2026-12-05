@@ -156,7 +156,7 @@ export default function WordlyMatchScreen() {
         {word.hint?.revealedCell ? (
           <Text className="mt-1 text-xs text-muted">
             Gợi ý: chữ thứ {word.hint.revealedCell.column + 1} là{' '}
-            <Text weight="black" className="text-xs text-accentDeep">{word.hint.revealedCell.letter.toUpperCase()}</Text>
+            <Text weight="black" className="text-xs text-accent-deep">{word.hint.revealedCell.letter.toUpperCase()}</Text>
           </Text>
         ) : !hinted && game.hintReason ? (
           <Text className="mt-1 text-xs text-muted">{game.hintReason}</Text>
@@ -197,7 +197,7 @@ export default function WordlyMatchScreen() {
       <View className="gap-2 px-4 pt-2" style={{ paddingBottom: keyboardUp ? 8 : Math.max(insets.bottom, 12) }}>
         <View className="min-h-5 items-center justify-center">
           {!game.myTurn ? (
-            <Text weight="bold" className="text-sm text-accentDeep">Đang chờ đến lượt của bạn…</Text>
+            <Text weight="bold" className="text-sm text-accent-deep">Đang chờ đến lượt của bạn…</Text>
           ) : message ? (
             <Text
               accessibilityRole={messageIsError ? 'alert' : undefined}
