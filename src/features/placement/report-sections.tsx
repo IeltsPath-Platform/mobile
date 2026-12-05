@@ -281,7 +281,7 @@ function QuestionsDetail({ sections }: { sections: PlacementReportSection[] }) {
           <View className="flex-1">
             <Text className="text-[15px] leading-6 text-ink"><Text weight="bold">{question.number}. </Text>{question.prompt}</Text>
             <Text className="mt-1 text-[13px] leading-5" style={{ color: question.correct ? colors.success : colors.danger }}>
-              {question.learnerAnswer ? `Bạn chọn: ${question.learnerAnswer}` : 'Bạn bỏ trống'}
+              {question.learnerAnswer ? `Bạn trả lời: ${question.learnerAnswer}` : 'Bạn bỏ trống'}
             </Text>
             {!question.correct ? <Text weight="bold" className="text-[13px] leading-5 text-ink">Đáp án: {question.correctAnswer ?? '–'}</Text> : null}
             {!question.correct && question.explanation ? <Text className="mt-1 text-[13px] leading-5 text-muted">{question.explanation}</Text> : null}

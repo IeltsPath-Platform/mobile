@@ -29,6 +29,8 @@ import { CriterionMeter, FixPair, Note, StepNumber, Summary } from '../../compon
 import { Card } from './writing-blocks';
 
 const POLL_MS = 60_000;
+// A teacher can take hours and a push notice announces the review, so an open screen stops asking after about an hour.
+const POLL_MAX_READS = 60;
 const CATALOG = '/practice/catalog/writing';
 const SHORT_NAME: Record<string, string> = { taskResponse: 'TR', coherence: 'CC', lexical: 'LR', grammar: 'GRA' };
 
@@ -38,14 +40,14 @@ export function ExaminerResultView({ submission, submissionId, title }: { submis
   const review = useQuery({
     queryKey: ['practice', 'human-review', submissionId],
     queryFn: ({ signal }) => getHumanReview(submissionId, signal),
-    refetchInterval: (query) => (query.state.data && query.state.data.status !== 'PENDING' ? false : POLL_MS),
+    refetchInterval: (query) => ((query.state.data && query.state.data.status !== 'PENDING') || query.state.dataUpdateCount >= POLL_MAX_READS ? false : POLL_MS),
   });
   const done = review.data?.status === 'DONE';
   const cancelled = review.data?.status === 'CANCELLED';
   const examinerId = review.data?.examinerId ?? null;
   const reviewId = review.data?.reviewSubmissionId ?? null;
   const profile = useQuery({ queryKey: ['practice', 'examiner', examinerId], queryFn: ({ signal }) => getExaminer(examinerId!, signal).catch(() => null), enabled: Boolean(examinerId) });
-  const job = useQuery({ queryKey: ['practice', 'job-of-review', reviewId], queryFn: ({ signal }) => findJobOfReview(reviewId!, signal).catch(() => null), enabled: Boolean(reviewId), refetchInterval: done || cancelled ? false : POLL_MS });
+  const job = useQuery({ queryKey: ['practice', 'job-of-review', reviewId], queryFn: ({ signal }) => findJobOfReview(reviewId!, signal).catch(() => null), enabled: Boolean(reviewId), refetchInterval: (query) => (done || cancelled || query.state.dataUpdateCount >= POLL_MAX_READS ? false : POLL_MS) });
   const catalogue = useQuery({ queryKey: ['practice', 'error-types'], queryFn: ({ signal }) => getApprovedErrorTypes(signal).catch(() => []), enabled: done, staleTime: 600_000 });
   const types = useMemo(() => errorTypesByCode(catalogue.data), [catalogue.data]);
   const essay = submission.essayText ?? '';

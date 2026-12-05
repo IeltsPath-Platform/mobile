@@ -283,7 +283,7 @@ function ReviewQuestion({ item, question, open, onToggle, activeSource, onEviden
       {parsed ? (
         <View className="mt-1 gap-3 rounded-xl p-3" style={{ backgroundColor: colors.canvas }}>
           <Text className="text-sm text-ink">
-            {verdict === 'blank' ? 'Bạn đã bỏ trống câu này.' : <>Bạn chọn: <Text weight="bold">{item.yourAnswer}</Text></>}
+            {verdict === 'blank' ? 'Bạn đã bỏ trống câu này.' : <>{question.options ? 'Bạn chọn' : 'Bạn điền'}: <Text weight="bold">{item.yourAnswer}</Text></>}
             {hasKey ? <> · Đáp án đúng: <Text weight="bold" style={{ color: colors.success }}>{item.correctAnswer}</Text></> : null}
           </Text>
           {parsed.steps.map((step) => (
