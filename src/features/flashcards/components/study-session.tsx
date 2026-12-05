@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { Button } from '@/src/components/ui/button';
+import { OwlMascot } from '@/src/components/ui/owl-mascot';
 import { Text } from '@/src/components/ui/text';
 import { createRequestId } from '@/src/lib/request-id';
 
@@ -92,13 +93,14 @@ export function StudySession({
   if (!current) {
     return (
       <View className="flex-1 justify-center px-5">
+        <View className="mb-4 items-center"><OwlMascot mood={cards.length === 0 ? 'wave' : 'cheer'} size={140} /></View>
         <Text weight="black" className="text-3xl">
           {cards.length === 0 ? 'Chưa có thẻ đến hạn' : 'Hoàn thành lượt ôn'}
         </Text>
         <Text className="mt-2 text-base leading-6 text-muted">
           {cards.length === 0
             ? 'Bạn đã ôn hết thẻ đến hạn trong bộ này.'
-            : `Bạn đã gửi ${reviewed} lượt ôn lên tài khoản.`}
+            : `Bạn đã ôn ${reviewed} thẻ. Mỗi thẻ sẽ quay lại khi đến hạn ôn tiếp.`}
         </Text>
         <View className="mt-6">
           {error ? (
