@@ -207,7 +207,7 @@ export function SkillBoard({ result, bands, targetBand, attemptId }: { result: P
       </CardBox>
 
       <Sheet visible={openSkill !== null} title={openSkill ? `${SKILL_LABEL[openSkill]}${bands.get(openSkill) != null ? ` · band ${bands.get(openSkill)!.toFixed(1)}` : ''}` : ''} subtitle={openSkill ? detail(openSkill) : undefined} onClose={() => setOpenSkill(null)}>
-        {openSkill === 'WRITING' ? <WritingDetail sections={sectionsOf('WRITING')} attemptId={attemptId} />
+        {openSkill === 'WRITING' ? <WritingDetail sections={sectionsOf('WRITING')} attemptId={attemptId} partial={result.partial} />
           : openSkill === 'SPEAKING' ? <SpeakingDetail feedback={result.speakingFeedback ?? null} attemptId={attemptId} />
             : openSkill ? <QuestionsDetail sections={sectionsOf(openSkill)} /> : null}
       </Sheet>
@@ -385,7 +385,8 @@ function CriterionCard({ criterion }: { criterion: Criterion }) {
   );
 }
 
-function WritingDetail({ sections, attemptId }: { sections: PlacementReportSection[]; attemptId: string }) {
+/** `partial` is the result's flag: a submitted essay without a band then could not be graded, it is not still being graded. */
+function WritingDetail({ sections, attemptId, partial }: { sections: PlacementReportSection[]; attemptId: string; partial: boolean }) {
   const essays = sections.flatMap((section) => section.essays);
   // Read only to let the learner report an AI-graded essay; a failed read just leaves the report button out.
   const grades = useQuery({
@@ -407,7 +408,7 @@ function WritingDetail({ sections, attemptId }: { sections: PlacementReportSecti
             {essay.band != null && essay.submitted ? <Text weight="black" className="text-xl text-ink">Band {essay.band.toFixed(1)}</Text> : null}
           </View>
           {!essay.submitted ? <EmptyNote text="Bạn nộp phần này mà chưa viết bài nên được tính 0 điểm. Lần sau hãy viết ít nhất vài đoạn để biết band Writing thật của mình." />
-            : essay.band === null ? <EmptyNote text="Đang chấm, nhận xét sẽ có sau ít phút." />
+            : essay.band === null ? <EmptyNote text={partial ? "Hệ thống chưa chấm được bài viết này nên bài không được tính vào band." : "Đang chấm, nhận xét sẽ có sau ít phút."} />
               : !essay.feedback ? <EmptyNote text="Bài đã có band nhưng chưa có nhận xét chi tiết." />
                 : (
                   <View className="mt-3">
