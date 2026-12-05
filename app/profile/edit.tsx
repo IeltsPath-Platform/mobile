@@ -295,7 +295,7 @@ export default function EditProfileScreen() {
               </View>
             </Card>
             <Text className="mt-2 px-1 text-[13px] leading-5 text-muted">
-              {visibility === 'PUBLIC' ? 'Người học khác xem được hồ sơ và bài viết của bạn.' : 'Chỉ bạn xem được hồ sơ của mình.'}
+              {visibility === 'PUBLIC' ? 'Học viên khác xem được tên, ảnh đại diện, giới thiệu và mục tiêu của bạn.' : 'Chỉ bạn xem được hồ sơ của mình.'}
             </Text>
 
             {formError ? <View className="mt-4"><FormAlert message={formError} /></View> : null}

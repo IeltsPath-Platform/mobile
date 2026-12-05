@@ -53,7 +53,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Cho phép IELTSPath truy cập ảnh để bạn chia sẻ trong cộng đồng.",
+          "photosPermission": "Cho phép IELTSPath truy cập ảnh để chọn ảnh đại diện và ảnh cho thẻ ghi nhớ.",
           "microphonePermission": false,
           "cameraPermission": false
         }
