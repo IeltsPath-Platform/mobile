@@ -1,8 +1,8 @@
-// Cloud builds receive google-services.json through an EAS file secret; local runs use the file in the project root.
+// google-services.json is kept out of git, so EAS builds receive it as a file environment variable instead.
 module.exports = ({ config }) => ({
   ...config,
   android: {
     ...config.android,
-    googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './google-services.json',
+    googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? config.android.googleServicesFile,
   },
 });
