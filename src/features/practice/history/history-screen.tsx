@@ -7,8 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/src/components/ui/button';
 import { EmptyState } from '@/src/components/ui/empty-state';
-import { Text } from '@/src/components/ui/text';
 import { Skeleton } from '@/src/components/ui/skeleton';
+import { StaleNotice } from '@/src/components/ui/stale-notice';
+import { Text } from '@/src/components/ui/text';
 import { colors } from '@/src/theme';
 import { safeErrorMessage } from '@/src/lib/error-message';
 
@@ -35,7 +36,8 @@ const TABS: { key: HistoryTab; label: string }[] = [
 const SKILLS: { key: Skill; label: string }[] = [
   { key: 'listening', label: 'Listening' }, { key: 'reading', label: 'Reading' }, { key: 'writing', label: 'Writing' }, { key: 'speaking', label: 'Speaking' },
 ];
-const TONE = { done: colors.success, wait: colors.accentWarm, late: colors.danger } as const;
+// A function, not a table: `colors` follows the theme and must be read at render.
+const toneColor = (tone: HistoryRow['tone']) => (tone === 'done' ? colors.success : tone === 'late' ? colors.danger : colors.accentWarm);
 
 /** Every submission in one place: the four skills of the practice bank, teacher reviews, course work and knowledge practice. */
 export function HistoryScreen({ initialTab = 'practice', initialSkill = 'listening' }: { initialTab?: HistoryTab; initialSkill?: Skill }) {
@@ -103,10 +105,11 @@ function RowList({ queryKey, load, empty, catalog }: { queryKey: unknown[]; load
       onEndReachedThreshold={0.4}
       onEndReached={() => { if (query.hasNextPage && !query.isFetching) void query.fetchNextPage(); }}
       refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isFetchingNextPage} onRefresh={() => void query.refetch()} tintColor={colors.accent} />}
+      ListHeaderComponent={rows.length && query.isRefetchError ? <StaleNotice retrying={query.isRefetching} onRetry={() => void query.refetch()} /> : undefined}
       ListEmptyComponent={query.isPending ? <RowSkeletons /> : query.isError ? (
         <EmptyState title="Chưa tải được lịch sử" message={safeErrorMessage(query.error, 'Chưa tải được lịch sử. Vui lòng thử lại.')} mood="oops" action={<Button label="Thử lại" variant="secondary" onPress={() => void query.refetch()} />} />
       ) : <EmptyState title={empty} message="Bài bạn nộp sẽ hiện ở đây." action={catalog ? <Button label="Chọn đề" onPress={() => router.push(catalog as never)} /> : undefined} />}
-      ListFooterComponent={query.isFetchingNextPage ? <ActivityIndicator className="py-4" color={colors.accent} /> : undefined}
+      ListFooterComponent={query.isFetchingNextPage ? <ActivityIndicator className="py-4" color={colors.accent} /> : query.isFetchNextPageError ? <RetryNextPage onPress={() => void query.fetchNextPage()} /> : undefined}
     />
   );
 }
@@ -114,21 +117,22 @@ function RowList({ queryKey, load, empty, catalog }: { queryKey: unknown[]; load
 function HistoryRowCard({ row }: { row: HistoryRow }) {
   const route = row.href ? routeOf(row.href) : null;
   const web = row.href && !route && WEB_APP_URL ? row.href : null;
+  const color = toneColor(row.tone);
   const open = () => {
     if (route) router.push(route as never);
     else if (web) void openOnWeb(web).catch(() => Alert.alert('Chưa mở được trang', 'Hãy thử lại sau.'));
   };
   return (
     <Pressable disabled={!route && !web} onPress={open} accessibilityRole="button" accessibilityLabel={`${row.meta}. ${row.title}. ${row.status}`} className="flex-row items-center gap-3 rounded-3xl bg-surface p-3" style={{ borderWidth: 1.5, borderBottomWidth: 3.5, borderColor: colors.line, borderBottomColor: colors.edge }}>
-      <View className="h-14 w-14 items-center justify-center rounded-2xl" style={{ backgroundColor: `${TONE[row.tone]}1f` }}>
-        {row.mark ? <><Text className="text-[10px] text-muted">{row.mark.label}</Text><Text weight="black" className="text-base" style={{ color: TONE[row.tone] }}>{row.mark.value}</Text></>
-          : row.tone === 'done' ? <CheckCircle2 size={22} color={TONE.done} /> : row.tone === 'late' ? <TriangleAlert size={22} color={TONE.late} /> : <Hourglass size={22} color={TONE.wait} />}
+      <View className="h-14 w-14 items-center justify-center rounded-2xl" style={{ backgroundColor: `${color}1f` }}>
+        {row.mark ? <><Text className="text-[10px] text-muted">{row.mark.label}</Text><Text weight="black" className="text-base" style={{ color: color }}>{row.mark.value}</Text></>
+          : row.tone === 'done' ? <CheckCircle2 size={22} color={color} /> : row.tone === 'late' ? <TriangleAlert size={22} color={color} /> : <Hourglass size={22} color={color} />}
       </View>
       <View className="flex-1">
         <Text numberOfLines={1} className="text-xs text-muted">{row.meta}</Text>
         <Text weight="bold" numberOfLines={2} className="text-sm text-ink">{row.title}</Text>
         <Text numberOfLines={1} className="text-xs text-muted">{row.facts.join(' · ')}</Text>
-        <Text weight="bold" className="mt-0.5 text-xs" style={{ color: TONE[row.tone] }}>{row.status}</Text>
+        <Text weight="bold" className="mt-0.5 text-xs" style={{ color: color }}>{row.status}</Text>
       </View>
       {route ? <ChevronRight size={18} color={colors.muted} /> : web ? <ExternalLink size={16} color={colors.muted} /> : null}
     </Pressable>
@@ -153,6 +157,8 @@ function TeacherReviews() {
   const rows = useMemo(() => joinReviews(reviews.data?.pages.flatMap((page) => page.items) ?? [], jobs.data ?? []), [reviews.data, jobs.data]);
   const counts = countReviews(rows);
   const shown = viewReviews(rows, filter);
+  const refresh = () => { void reviews.refetch(); void jobs.refetch(); };
+  const stale = reviews.isRefetchError || jobs.isRefetchError;
   return (
     <FlatList
       data={shown}
@@ -161,9 +167,10 @@ function TeacherReviews() {
       contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: insets.bottom + 32 }}
       onEndReachedThreshold={0.4}
       onEndReached={() => { if (reviews.hasNextPage && !reviews.isFetching) void reviews.fetchNextPage(); }}
-      refreshControl={<RefreshControl refreshing={reviews.isRefetching} onRefresh={() => { void reviews.refetch(); void jobs.refetch(); }} tintColor={colors.accent} />}
+      refreshControl={<RefreshControl refreshing={reviews.isRefetching} onRefresh={refresh} tintColor={colors.accent} />}
       ListHeaderComponent={rows.length ? (
         <View className="mb-1 gap-2">
+          {stale ? <StaleNotice retrying={reviews.isRefetching || jobs.isRefetching} onRetry={refresh} /> : null}
           <View className="flex-row gap-2">
             {FILTERS.map((item) => (
               <Pressable key={item.key} onPress={() => setFilter(item.key)} accessibilityRole="tab" accessibilityState={{ selected: filter === item.key }} className="min-h-11 flex-row items-center gap-1 rounded-full px-3" style={{ backgroundColor: filter === item.key ? colors.accentSoft : colors.surface, borderWidth: 2, borderColor: filter === item.key ? colors.accent : colors.line }}>
@@ -172,7 +179,7 @@ function TeacherReviews() {
               </Pressable>
             ))}
           </View>
-          {jobs.isError ? <Text className="text-xs text-muted">Chưa lấy được trạng thái chấm bài; các bài đang hiện là đang chờ.</Text> : null}
+          {jobs.isLoadingError ? <Text className="text-xs text-muted">Chưa lấy được trạng thái chấm bài; các bài đang hiện là đang chờ.</Text> : null}
         </View>
       ) : undefined}
       ListEmptyComponent={reviews.isPending ? <RowSkeletons /> : reviews.isError ? (
@@ -180,7 +187,7 @@ function TeacherReviews() {
       ) : rows.length ? <Text className="py-6 text-center text-sm text-muted">Không có bài nào ở mục này.</Text> : (
         <EmptyState title="Bạn chưa gửi bài nào cho giáo viên" message="Khi bạn chọn giáo viên chấm một bài Writing hoặc Speaking, bài đó sẽ hiện ở đây." action={<Button label="Đến danh mục Writing" onPress={() => router.push('/practice/catalog/writing' as never)} />} />
       )}
-      ListFooterComponent={reviews.isFetchingNextPage ? <ActivityIndicator className="py-4" color={colors.accent} /> : undefined}
+      ListFooterComponent={reviews.isFetchingNextPage ? <ActivityIndicator className="py-4" color={colors.accent} /> : reviews.isFetchNextPageError ? <RetryNextPage onPress={() => void reviews.fetchNextPage()} /> : undefined}
     />
   );
 }
@@ -204,6 +211,11 @@ function ReviewCard({ row }: { row: ReviewRow }) {
       <ChevronRight size={18} color={colors.muted} />
     </Pressable>
   );
+}
+
+/** Takes the place of the loading spinner when the next page failed. */
+function RetryNextPage({ onPress }: { onPress: () => void }) {
+  return <Pressable onPress={onPress} accessibilityRole="button" className="min-h-12 items-center justify-center"><Text weight="bold" className="text-sm text-accent-deep">Chưa tải thêm được. Thử lại</Text></Pressable>;
 }
 
 /** Placeholder rows shaped like the history cards while the first page loads. */
