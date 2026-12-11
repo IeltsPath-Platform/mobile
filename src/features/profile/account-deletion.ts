@@ -1,5 +1,5 @@
 export const DELETION_KEPT_NOTE =
-  'Bài viết và bình luận cộng đồng vẫn còn, tên tác giả đổi thành "Người dùng đã xóa". Lịch sử giao dịch được giữ ở dạng ẩn danh để đối soát.';
+  'Nếu bạn từng đăng bài hoặc bình luận trên web, nội dung đó vẫn còn, tên tác giả đổi thành "Người dùng đã xóa". Lịch sử giao dịch được giữ ở dạng ẩn danh để đối soát.';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

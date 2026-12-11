@@ -59,7 +59,7 @@ export default function ResetPasswordScreen() {
         render={({ field: { onChange, onBlur, value } }) => (
           <TextField
             label="Mã đặt lại"
-            placeholder="Dán mã token"
+            placeholder="Dán mã trong email"
             value={value}
             onChangeText={onChange}
             onBlur={onBlur}

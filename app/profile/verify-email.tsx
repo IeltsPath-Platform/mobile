@@ -78,7 +78,7 @@ export default function VerifyEmailScreen() {
               {info ? <FormAlert tone="success" message={info} /> : null}
               <TextField
                 label="Mã xác minh"
-                placeholder="Dán mã token"
+                placeholder="Dán mã trong email"
                 value={token}
                 onChangeText={setToken}
                 autoCapitalize="none"

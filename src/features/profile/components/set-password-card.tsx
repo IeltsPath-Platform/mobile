@@ -95,7 +95,7 @@ export function SetPasswordCard({ email }: { email: string }) {
           <Button variant={sent ? 'secondary' : 'primary'} label={sent ? 'Gửi lại email' : 'Gửi email tạo mật khẩu'} loading={busy === 'send'} disabled={busy !== null} onPress={() => void send()} />
           {sent ? (
             <>
-              <TextField label="Mã trong email" value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false} placeholder="Dán mã token" />
+              <TextField label="Mã trong email" value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false} placeholder="Dán mã trong email" />
               <TextField label="Mật khẩu mới" value={password} onChangeText={setPassword} secureToggle autoCapitalize="none" autoCorrect={false} textContentType="newPassword" placeholder={PASSWORD_HINT} />
               <Button label="Tạo mật khẩu" loadingLabel="Đang lưu…" loading={busy === 'save'} disabled={!token.trim() || !password || busy !== null} onPress={() => void saveWithCode()} />
               <Text className="text-xs text-muted">Sau khi tạo mật khẩu, bạn sẽ được đăng xuất để đăng nhập lại.</Text>
