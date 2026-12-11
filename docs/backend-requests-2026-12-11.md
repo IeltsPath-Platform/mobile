@@ -36,7 +36,7 @@ Chỉ ghi những việc BE thật sự phải làm. Mobile không sửa BE. BE 
 - Cần: quyết định sản phẩm (chỉ tính khi trả lời đúng, hoặc đổi nhãn). Mobile chỉ hiển thị số của server.
 
 ### 9. Lịch sử và phiên đăng nhập không phản ánh trạng thái mới
-- `GET /api/learning/submission-history?scope=FREE&skill=WRITING|SPEAKING`: bài đã được giáo viên chấm xong (`POST /api/assessments/grading-jobs/{id}/human-review` trả 204, màn kết quả hiện band giáo viên) vẫn trả `status: "AWAITING_EXAMINER"`, `band` null, `awaitingExaminer: false`. Hậu quả: Today/Lịch sử mobile (và web, dùng cùng trạng thái) vẫn ghi "Chờ giáo viên chấm" sau khi đã có điểm. Cần cập nhật bài nộp sang `GRADED` + band khi giáo viên chấm xong, hoặc cho lịch sử đọc kết quả giáo viên.
+- `GET /api/learning/submission-history?scope=FREE&skill=WRITING|SPEAKING`: bài đã được giáo viên chấm xong (`POST /api/assessments/grading-jobs/{id}/human-review` trả 204, màn kết quả hiện band giáo viên) vẫn trả `status: "AWAITING_EXAMINER"`, `band` null, `awaitingExaminer: false`. Ưu tiên thấp: web tự ghép kết quả giáo viên từ `grading-jobs/mine` và danh sách bài giáo viên chấm, mobile giờ cũng làm vậy, nên người học đã thấy đúng điểm. Nên cập nhật bài nộp sang `GRADED` + band khi giáo viên chấm xong, hoặc cho lịch sử đọc kết quả giáo viên, để client không phải gọi thêm API.
 - Danh sách phiên đăng nhập: dòng "thiết bị hiện tại" hiển thị thời điểm hoạt động cuối cũ dù vừa gọi API. Cần cập nhật `lastActiveAt` khi dùng access token (hoặc khi refresh).
 - Đăng nhập tài khoản chưa xác minh email vẫn thành công (`unverified@ielts.demo`); mobile chỉ chặn mua gói/đổi mật khẩu bằng banner. Nếu sản phẩm muốn bắt buộc xác minh trước khi dùng thì BE phải chặn.
 
