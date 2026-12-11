@@ -8,6 +8,7 @@ import {
   MailCheck,
   MonitorSmartphone,
   Settings2,
+  ShieldCheck,
   UserRound,
   UserX,
 } from 'lucide-react-native';
@@ -36,6 +37,7 @@ import { notificationKeys } from '@/src/features/notifications/api';
 import { useUnread } from '@/src/features/notifications/use-unread';
 import { profileApi, profileQueryKeys } from '@/src/features/profile/api';
 import { ProfileHero } from '@/src/features/profile/components/profile-hero';
+import { openOnWeb } from '@/src/features/practice/api/learning-links';
 import { ProfileWalletCard } from '@/src/features/profile/components/profile-wallet-card';
 import { THEME_LABEL, openThemeSheet } from '@/src/features/settings/components/theme-sheet';
 import { AppSettingsPanel } from '@/src/features/settings/components/app-settings-panel';
@@ -54,6 +56,16 @@ const APP_VERSION = Constants.expoConfig?.version ?? Constants.nativeAppVersion 
 const SUPPORT_EMAIL = 'theenglishspace01@gmail.com';
 
 type ExpandableSection = 'settings' | null;
+
+/** The policy lives on the website; without a configured website address the learner is told how to ask for it. */
+async function openPrivacyPolicy() {
+  try {
+    if (await openOnWeb('/privacy')) return;
+    Alert.alert('Chính sách bảo mật', `Trang này chưa mở được trong ứng dụng. Nếu cần xem, hãy gửi email tới ${SUPPORT_EMAIL}.`);
+  } catch {
+    Alert.alert('Chưa mở được trang', 'Hãy thử lại sau.');
+  }
+}
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Vui lòng thử lại.';
@@ -328,6 +340,7 @@ export default function AccountScreen() {
                 )
               }
             />
+            <SettingsLinkRow icon={ShieldCheck} title="Chính sách bảo mật" onPress={() => void openPrivacyPolicy()} />
             <SettingsLinkRow
               icon={UserX}
               title="Xóa tài khoản"
