@@ -12,7 +12,7 @@ Mức ưu tiên: **P1** = ảnh hưởng người dùng thật / chặn phát h�
 | A1 | P1 | `study-sessions` trả 500, nên thời gian học luôn bằng 0 | 11/11 lần mobile gọi đều 500; web của `free@` hiện "Tổng thời gian học 0m" | Đưa `timezones.zoneOf(user)` (`StartStudySessionUseCase.java:43`) ra ngoài transaction. `GET /api/learning/me/quests` 500 vì cùng lý do |
 | A2 | P3 (trước là P1) | API lịch sử không cập nhật sau khi giáo viên chấm | Bài đã được giáo viên chấm nhưng lịch sử vẫn trả `AWAITING_EXAMINER`, band `null`. Web đã tự ghép kết quả giáo viên, mobile giờ cũng vậy, nên người học không còn thấy sai | Nên cập nhật trạng thái + band của bài nộp khi chấm xong để client không phải ghép |
 | A3 | P1 | API chạy HTTP, không HTTPS | Dev dùng `http://localhost:8080` | Bản phát hành cần HTTPS (Android chặn cleartext) |
-| A4 | P1 | Chưa có `/privacy` và URL xóa tài khoản | Store yêu cầu chính sách riêng tư + đường dẫn xóa tài khoản | Cung cấp 2 URL công khai |
+| A4 | P1 | Chưa có URL công khai cho `/privacy` và `/account/delete` | Web nhánh `dev` đã có nội dung chính sách (PR #170), chưa vào `main`. Store yêu cầu cả hai đường dẫn | Đưa web lên địa chỉ HTTPS công khai và cho biết địa chỉ để điền `EXPO_PUBLIC_WEB_APP_URL` |
 | A5 | P2 | Thông báo `result-ready` thiếu `attemptId` | Bấm thông báo không mở thẳng được kết quả | Thêm `attemptId` vào payload |
 | A6 | P2 | Thông báo `grading-cancelled` không có tiêu đề/nội dung | Thông báo hiện trống | Trả `title` và `body` |
 | A7 | P2 | Tài khoản chưa xác thực email vẫn đăng nhập được | Đăng nhập tài khoản unverified thành công | Chặn hoặc trả mã lỗi rõ ràng |
@@ -40,6 +40,8 @@ Không mục nào phải đợi Backend. Đối chiếu lại với code BE thì
 | B5 | **Đã sửa** | Giải thích xóa tài khoản nhắc cộng đồng | Nội dung đăng trên web vẫn còn sau khi xóa, nên đổi câu chữ chứ không bỏ: "Nếu bạn từng đăng bài hoặc bình luận trên web, nội dung đó vẫn còn…" |
 | B6 | Bỏ, không phải lỗi | Ẩn "Tiếp tục chờ" khi BE thiếu endpoint | Nhánh `main` đã có `POST /grading-jobs/{id}/keep-waiting` |
 | B7 | **Đã sửa** (P1, chặn phát hành) | Bản build sạch không có quyền micro, nên không ghi âm Speaking được | `app.json` đặt `microphonePermission: false` cho expo-image-picker, việc này chặn `RECORD_AUDIO` của cả app. Đã đổi và kiểm tra trên bản build mới. **Mọi bản build từ sau 26/11 phải build lại** |
+| B8 | **Đã sửa** | App chưa có liên kết tới chính sách bảo mật | Hồ sơ > "Chính sách bảo mật". Khi chưa có `EXPO_PUBLIC_WEB_APP_URL`, bấm vào chỉ hiện thông báo kèm email hỗ trợ, nên **phải điền địa chỉ trước khi phát hành**. Màn xóa tài khoản ghi thêm thời hạn giữ nhật ký bảo mật |
+| B9 | **Đã sửa**, phát hành cùng BE | Lượt giáo viên chấm chuyển sang tính theo ngày (4/ngày cho gói 30 ngày, 8/ngày cho gói 90 ngày) | Sửa số lượt và câu chữ. Bỏ câu hứa "nhận lại lượt" khi hủy bài trễ 48 giờ, vì BE chỉ hoàn lượt dùng trong cùng ngày. BE mới có ở `dev` (PR #367); nếu phát hành trước khi BE lên `main` thì app ghi sai |
 
 **Đã chốt:** ô viết bài luận (Writing) giữ bàn phím thường. Telex có thể biến "the bus is" thành "the bú í", nhưng tắt Telex sẽ mất luôn gợi ý từ, gõ vuốt và nhập giọng nói.
 

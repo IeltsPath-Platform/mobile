@@ -46,12 +46,14 @@ Chỉ ghi những việc BE thật sự phải làm. Mobile không sửa BE. BE 
 - Bản release mobile chỉ nhận origin https (`src/lib/api-url.ts`); `eas.json` preview/production chưa có `EXPO_PUBLIC_API_BASE_URL`. Cần domain HTTPS thật.
 
 ### 7. Trang `/privacy` và URL xóa tài khoản công khai
-- Web `App.tsx` vẫn trả `RouteStatusPage` cho `/privacy`. Cần nội dung chính sách thật + URL công khai. `/account/delete` có route, cần kiểm sau khi deploy (Play yêu cầu URL xóa tài khoản trong Data safety).
+- Web nhánh `dev` đã có nội dung chính sách ở `/privacy` (PR #170), chưa vào `main`. Còn cần URL HTTPS công khai. `/account/delete` có route, cần kiểm sau khi deploy (Play yêu cầu URL xóa tài khoản trong Data safety).
 
 ### 8. FCM
 - Cần credential FCM server hợp lệ cho dự án Firebase của bản release (khác bản debug cục bộ). Chưa kiểm được vì chưa có build release; push chưa test trên máy.
 
 ## Ghi chú hợp đồng (không cần sửa ngay)
+
+- Web và BE (PR #367): lượt giáo viên chỉ được hoàn nếu dùng trong cùng ngày, mà người học chỉ hủy được khi bài đã trễ 48 giờ. Vì vậy hủy không bao giờ cộng lại lượt, nhưng web vẫn ghi "được hoàn lại ngay" (`CancelRequestDialog.tsx:20`, `ExaminerResult.tsx`, `SpeakingExaminerResult.tsx`). Cần sửa câu chữ hoặc chốt lại quy định hoàn lượt.
 
 - `GET /api/assessments/grading-jobs/mine`: nên ghi trong tài liệu danh sách `state` (IN_POOL, AWAITING_CHOICE, WAITING, OVERDUE, COMPLETED, CANCELLED, CLOSED). Mobile đã chịu được giá trị lạ (bỏ qua job đó, không vỡ danh sách) nhưng sẽ không hiển thị job đó.
 - 429: giữ ổn định body `{code:"RATE_LIMITED"}` và header `Retry-After` (mobile đã đọc).
