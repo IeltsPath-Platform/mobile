@@ -389,7 +389,7 @@ export function NotificationsScreen() {
             {list.isFetchNextPageError ? <Pressable onPress={() => void list.fetchNextPage()} className="min-h-12 items-center justify-center"><Text weight="bold" className="text-accent">Thử tải lại</Text></Pressable> : null}
           </>
         }
-        onEndReached={() => { if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage(); }}
+        onEndReached={() => { if (list.hasNextPage && !list.isFetchingNextPage && !list.isFetchNextPageError) void list.fetchNextPage(); }}
         onEndReachedThreshold={0.5}
         initialNumToRender={10}
         maxToRenderPerBatch={8}

@@ -2,11 +2,12 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Ban, CheckCircle2, ChevronRight, ExternalLink, History, Hourglass, TriangleAlert } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/src/components/ui/button';
 import { EmptyState } from '@/src/components/ui/empty-state';
+import { NextPageFooter } from '@/src/components/ui/next-page-footer';
 import { Skeleton } from '@/src/components/ui/skeleton';
 import { StaleNotice } from '@/src/components/ui/stale-notice';
 import { Text } from '@/src/components/ui/text';
@@ -103,13 +104,13 @@ function RowList({ queryKey, load, empty, catalog }: { queryKey: unknown[]; load
       renderItem={({ item }) => <HistoryRowCard row={item} />}
       contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: insets.bottom + 32 }}
       onEndReachedThreshold={0.4}
-      onEndReached={() => { if (query.hasNextPage && !query.isFetching) void query.fetchNextPage(); }}
+      onEndReached={() => { if (query.hasNextPage && !query.isFetching && !query.isFetchNextPageError) void query.fetchNextPage(); }}
       refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isFetchingNextPage} onRefresh={() => void query.refetch()} tintColor={colors.accent} />}
       ListHeaderComponent={rows.length && query.isRefetchError ? <StaleNotice retrying={query.isRefetching} onRetry={() => void query.refetch()} /> : undefined}
       ListEmptyComponent={query.isPending ? <RowSkeletons /> : query.isError ? (
         <EmptyState title="Chưa tải được lịch sử" message={safeErrorMessage(query.error, 'Chưa tải được lịch sử. Vui lòng thử lại.')} mood="oops" action={<Button label="Thử lại" variant="secondary" onPress={() => void query.refetch()} />} />
       ) : <EmptyState title={empty} message="Bài bạn nộp sẽ hiện ở đây." action={catalog ? <Button label="Chọn đề" onPress={() => router.push(catalog as never)} /> : undefined} />}
-      ListFooterComponent={query.isFetchingNextPage ? <ActivityIndicator className="py-4" color={colors.accent} /> : query.isFetchNextPageError ? <RetryNextPage onPress={() => void query.fetchNextPage()} /> : undefined}
+      ListFooterComponent={<NextPageFooter loading={query.isFetchingNextPage} failed={query.isFetchNextPageError} onRetry={() => void query.fetchNextPage()} />}
     />
   );
 }
@@ -166,7 +167,7 @@ function TeacherReviews() {
       renderItem={({ item }) => <ReviewCard row={item} />}
       contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: insets.bottom + 32 }}
       onEndReachedThreshold={0.4}
-      onEndReached={() => { if (reviews.hasNextPage && !reviews.isFetching) void reviews.fetchNextPage(); }}
+      onEndReached={() => { if (reviews.hasNextPage && !reviews.isFetching && !reviews.isFetchNextPageError) void reviews.fetchNextPage(); }}
       refreshControl={<RefreshControl refreshing={reviews.isRefetching} onRefresh={refresh} tintColor={colors.accent} />}
       ListHeaderComponent={rows.length ? (
         <View className="mb-1 gap-2">
@@ -187,7 +188,7 @@ function TeacherReviews() {
       ) : rows.length ? <Text className="py-6 text-center text-sm text-muted">Không có bài nào ở mục này.</Text> : (
         <EmptyState title="Bạn chưa gửi bài nào cho giáo viên" message="Khi bạn chọn giáo viên chấm một bài Writing hoặc Speaking, bài đó sẽ hiện ở đây." action={<Button label="Đến danh mục Writing" onPress={() => router.push('/practice/catalog/writing' as never)} />} />
       )}
-      ListFooterComponent={reviews.isFetchingNextPage ? <ActivityIndicator className="py-4" color={colors.accent} /> : reviews.isFetchNextPageError ? <RetryNextPage onPress={() => void reviews.fetchNextPage()} /> : undefined}
+      ListFooterComponent={<NextPageFooter loading={reviews.isFetchingNextPage} failed={reviews.isFetchNextPageError} onRetry={() => void reviews.fetchNextPage()} />}
     />
   );
 }
@@ -211,11 +212,6 @@ function ReviewCard({ row }: { row: ReviewRow }) {
       <ChevronRight size={18} color={colors.muted} />
     </Pressable>
   );
-}
-
-/** Takes the place of the loading spinner when the next page failed. */
-function RetryNextPage({ onPress }: { onPress: () => void }) {
-  return <Pressable onPress={onPress} accessibilityRole="button" className="min-h-12 items-center justify-center"><Text weight="bold" className="text-sm text-accent-deep">Chưa tải thêm được. Thử lại</Text></Pressable>;
 }
 
 /** Placeholder rows shaped like the history cards while the first page loads. */

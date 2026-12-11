@@ -2,11 +2,12 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
 import { Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/src/components/ui/button';
 import { EmptyState } from '@/src/components/ui/empty-state';
+import { NextPageFooter } from '@/src/components/ui/next-page-footer';
 import { Skeleton } from '@/src/components/ui/skeleton';
 import { Text } from '@/src/components/ui/text';
 import { useDebouncedSearch } from '@/src/features/flashcards/queries';
@@ -282,7 +283,7 @@ export function CatalogScreen({ skill, initialPart, initialFormat }: { skill: Sk
         keyboardShouldPersistTaps="handled"
         onEndReachedThreshold={0.4}
         // Not during a refresh: a page fetched then is overwritten when the refetch of the loaded pages lands.
-        onEndReached={() => { if (tests.hasNextPage && !tests.isFetching) void tests.fetchNextPage(); }}
+        onEndReached={() => { if (tests.hasNextPage && !tests.isFetching && !tests.isFetchNextPageError) void tests.fetchNextPage(); }}
         refreshControl={<RefreshControl refreshing={progress.isRefetching || (tests.isRefetching && !tests.isFetchingNextPage)} onRefresh={() => void refreshCatalog()} tintColor={colors.accent} />}
         ListEmptyComponent={loading ? (
           <View className="gap-3">{[0, 1, 2, 3].map((index) => <Skeleton key={index} height={112} radius={22} />)}</View>
@@ -294,7 +295,7 @@ export function CatalogScreen({ skill, initialPart, initialFormat }: { skill: Sk
             message={activeTab === 'completed' ? 'Làm một đề ở tab Chưa làm, bài đã nộp sẽ hiện ở đây.' : 'Thử bỏ bớt bộ lọc hoặc chọn phần khác.'}
           />
         )}
-        ListFooterComponent={tests.isFetchingNextPage ? <ActivityIndicator className="py-4" color={colors.accent} /> : undefined}
+        ListFooterComponent={<NextPageFooter loading={tests.isFetchingNextPage} failed={tests.isFetchNextPageError} onRetry={() => void tests.fetchNextPage()} />}
       />
 
       <FormatFilterSheet

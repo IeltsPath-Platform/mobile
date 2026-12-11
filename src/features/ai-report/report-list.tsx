@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/src/components/ui/button';
 import { EmptyState } from '@/src/components/ui/empty-state';
+import { NextPageFooter } from '@/src/components/ui/next-page-footer';
 import { StaleNotice } from '@/src/components/ui/stale-notice';
 import { Text } from '@/src/components/ui/text';
 import { safeErrorMessage } from '@/src/lib/error-message';
@@ -41,14 +42,14 @@ export function AiReportList() {
       renderItem={({ item }) => <ReportRow item={item} />}
       contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: insets.bottom + 24, flexGrow: 1 }}
       refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isFetchingNextPage} onRefresh={() => void query.refetch()} tintColor={colors.accent} />}
-      onEndReached={() => { if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage(); }}
+      onEndReached={() => { if (query.hasNextPage && !query.isFetchingNextPage && !query.isFetchNextPageError) void query.fetchNextPage(); }}
       ListHeaderComponent={
         <View className="gap-2.5">
           {rows.length && query.isRefetchError ? <StaleNotice retrying={query.isRefetching} onRetry={() => void query.refetch()} /> : null}
           <Text className="text-sm leading-5 text-muted">Báo cáo bạn gửi khi thấy kết quả AI chấm chưa đúng. Giáo viên trả lời trong khoảng 72 giờ.</Text>
         </View>
       }
-      ListFooterComponent={query.isFetchingNextPage ? <ActivityIndicator color={colors.accent} /> : undefined}
+      ListFooterComponent={<NextPageFooter loading={query.isFetchingNextPage} failed={query.isFetchNextPageError} onRetry={() => void query.fetchNextPage()} />}
       ListEmptyComponent={<EmptyState title="Bạn chưa gửi báo cáo nào" message="Mở một bài Writing hoặc Speaking đã chấm, kéo xuống cuối và chọn Báo cáo kết quả nếu thấy AI chấm chưa đúng." />}
     />
   );
