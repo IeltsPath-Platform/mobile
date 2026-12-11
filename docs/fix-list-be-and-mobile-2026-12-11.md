@@ -46,7 +46,7 @@ Không mục nào phải đợi Backend. Đối chiếu lại với code BE thì
 Đã sửa trong đợt này (tsc, eslint sạch; vitest 52 file / 381 test đạt). Trừ khi ghi khác, mỗi mục đã kiểm tra lại trên máy thật.
 
 Ảnh hưởng điểm hoặc làm kẹt người dùng:
-- **Email và mật khẩu bị Telex đổi chữ**: "examiner" thành "ẽaminer"; mật khẩu khi bấm hiện cũng bị đổi ("tax" thành "tã"). Đã sửa và kiểm tra ở màn đăng nhập; đăng ký và quên mật khẩu dùng chung cách sửa nhưng chưa thử riêng. Đổi lại, trên Android phím `@` nằm ở trang ký hiệu (?123).
+- **Email và mật khẩu bị Telex đổi chữ**: "examiner" thành "ẽaminer"; mật khẩu khi bấm hiện cũng bị đổi ("tax" thành "tã"). Đã sửa và thử ô email ở cả ba màn đăng nhập, đăng ký, quên mật khẩu. Đổi lại, trên Android phím `@` nằm ở trang ký hiệu (?123).
 - **Lịch sử và Hôm nay không hiện điểm giáo viên đã chấm**: giờ ghép kết quả giáo viên như web, bài bị hủy ghi "Đã hủy yêu cầu". Đã kiểm tra trên máy thật (Writing 6.5, Speaking 5.5) và có test; riêng bài bị hủy chỉ có test.
 - **Đáp án Listening/Reading bị bàn phím Telex đổi chữ**: gõ "bus six tax car" thành "bú sĩ tã cả" và bị chấm sai. Ô đáp án, ô mã kích hoạt và ô mã phòng giờ giữ nguyên chữ gõ vào (`src/lib/code-keyboard.ts`). Đã thử cả Listening và Reading.
 - **Listening "Thi thật" có lúc không tự phát audio** khi điện thoại để im lặng, trong khi đồng hồ vẫn chạy. App gọi phát trước khi bật xong chế độ phát khi im lặng; giờ chờ bật xong mới phát.
@@ -60,10 +60,12 @@ Wordly:
 - Bảng xếp hạng ghi "Đã rời ván" cho người bỏ ván; sảnh ghi "Mất kết nối" cho người rớt mạng, và tự mất khi kết nối lại.
 
 Khác:
-- Lịch sử: khi làm mới thất bại mà vẫn còn danh sách cũ, giờ hiện "Chưa cập nhật được. Bạn đang xem danh sách đã tải trước đó." kèm nút "Thử lại". Tải thêm trang thất bại cũng có nút thử lại ở tab 4 kỹ năng, khóa học, kiến thức và giáo viên chấm (chưa thử trên máy).
+- Lịch sử: khi làm mới thất bại mà vẫn còn danh sách cũ, giờ hiện "Chưa cập nhật được. Bạn đang xem danh sách đã tải trước đó." kèm nút "Thử lại". Tải thêm trang thất bại cũng có nút thử lại ở tab 4 kỹ năng, khóa học, kiến thức và giáo viên chấm.
+- Danh sách dài: khi tải trang sau thất bại, app từng tự gọi lại liên tục (28 lần trong vài giây). Giờ dừng và chờ bấm "Thử lại". Áp dụng cho Lịch sử, danh mục đề, báo cáo AI và Thông báo; đã thử trên máy ở Lịch sử.
+- Kết quả Speaking: AI có thể trả nhiều nhận xét cho cùng một Part, làm React báo trùng khóa. Đã sửa. Web có cùng lỗi ở `SpeakingSubmissionResultPage.tsx:281`.
 - Lịch sử: màu trạng thái ở giao diện Tối không còn dùng nhầm màu của giao diện Sáng.
 - Lịch sử Speaking hiện tên đề và Part như web, thay cho tên chung.
-- Ô tra từ điển và ô chọn từ khi tạo thẻ không còn bị Telex đổi chữ (ô chọn từ chưa thử trên máy).
+- Ô tra từ điển và ô chọn từ khi tạo thẻ không còn bị Telex đổi chữ.
 - Từ điển: kết quả vẫn liệt kê như cũ; nút "Lưu làm thẻ" chỉ hiện dưới từ được nhấn giữ.
 - Nút "Kích hoạt" ăn ngay lần bấm đầu khi bàn phím đang mở (Hồ sơ và màn kết quả Speaking).
 - Nút "Thêm N thẻ" không còn bị thanh điều hướng đè.
@@ -79,7 +81,12 @@ Trên bản build mới: Speaking (giọng giám khảo, ghi âm 4 câu, nghe l�
 
 So với web: Dashboard của `free@` (band và số thông báo khớp; thời gian học sai do A1); với `points@`, kết quả Speaking, sổ từ, số point và band đều khớp. Chưa so từng màn.
 
+Test bổ sung (22:30–23:05), đều đạt:
+- AI chấm bài Speaking ghi âm mới: 4 câu, khoảng 25 giây, band 6.5.
+- Hết phiên đăng nhập: token cũ được làm mới ngầm, 6 yêu cầu cùng lúc chỉ làm mới một lần; khi không làm mới được thì về màn chào kèm thông báo.
+- Gửi giáo viên khi AI chấm lỗi (giả lập phản hồi BE, bài Speaking): chưa đồng ý thì không gửi được; thiếu point, hết lượt trong ngày, lỗi thanh toán đều báo đúng; bấm hai lần chỉ gửi một lần; sau khi quá hạn và hoàn phí thì gửi lại được.
+
 Chưa test:
-- AI chấm một bài Speaking ghi âm mới trên bản build này: bản ghi có tiếng trong phòng và sẽ được gửi tới dịch vụ chấm bên ngoài, nên cần chủ máy đồng ý trước. Kết quả AI cũ hiển thị đúng.
+- BE trừ point, đếm lượt và hoàn phí thật khi gửi giáo viên: phía app đã thử với phản hồi giả lập, còn phần tính tiền chưa chạy thật.
 - Xác nhận "Xóa đã đọc" trong Thông báo: bỏ qua vì sẽ xóa dữ liệu demo.
 - iPhone; push thật (chờ A12); bản phát hành (chờ A3).
