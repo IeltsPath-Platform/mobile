@@ -29,6 +29,8 @@ export const submissionHistoryItemSchema = z.object({
   attemptId: z.guid().nullish(),
   packageVersionId: z.guid().nullish(),
   revisionNo: z.number().int().nullish(),
+  /** SPEAKING free practice only: the parts of the test that were recorded, ascending. */
+  partNos: z.array(z.number().int()).nullish(),
   /** KP_PRACTICE only: the point practised; its code and name are missing when the catalog did not answer. */
   knowledgePointId: z.guid().nullish(),
   knowledgePointCode: z.string().nullish(),

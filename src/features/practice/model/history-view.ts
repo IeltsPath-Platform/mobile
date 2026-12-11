@@ -38,11 +38,14 @@ const percentMark = (percent: number | null | undefined) => (percent == null ? n
 
 interface Status { text: string; tone: HistoryTone }
 
+const CANCELLED: Status = { text: 'Đã hủy yêu cầu', tone: 'late' }
+
 /** An essay: graded, or where it stands while it is not. */
 function essayStatus(status: string | null | undefined): Status {
   switch (status) {
     case 'GRADED': return { text: 'Đã chấm', tone: 'done' }
     case 'AWAITING_EXAMINER': return { text: 'Chờ giáo viên chấm', tone: 'wait' }
+    case 'CANCELLED': return CANCELLED
     case 'PAYMENT_PENDING': return { text: 'Đang hoàn tất', tone: 'wait' }
     default: return { text: 'Đang chấm', tone: 'wait' }
   }
@@ -52,6 +55,7 @@ function speakingStatus(status: string | null | undefined): Status {
   if (status === 'GRADED') return { text: 'Đã chấm', tone: 'done' }
   // NEEDS_EXAMINER: the AI could not grade it and the learner has not sent it to a teacher; AWAITING_EXAMINER: a teacher holds it.
   if (status === 'AWAITING_EXAMINER') return { text: 'Chờ giáo viên chấm', tone: 'wait' }
+  if (status === 'CANCELLED') return CANCELLED
   if (status === 'NEEDS_EXAMINER') return { text: 'AI chưa chấm được', tone: 'wait' }
   return { text: 'Đang chấm', tone: 'wait' }
 }
@@ -125,9 +129,27 @@ export function courseRow(item: SubmissionHistoryItem, names: HistoryNames = NO_
   }
 }
 
-/** A line of the free practice tab for Writing or Speaking. */
-export function freeRow(item: SubmissionHistoryItem): HistoryRow {
-  if (item.kind === 'SPEAKING') return speakingRow(item, 'Luyện tập tự do · Speaking', 'Bài Speaking')
+/**
+ * How the teacher's work on an answer stands, as Assessment knows it. Learning only keeps that the answer was sent (it stays
+ * "waiting for a teacher"), so the line is completed with this: a graded one shows its band, a cancelled request says so.
+ */
+export interface TeacherOutcome { state: 'DONE' | 'CANCELLED' | 'WAITING'; band: number | null }
+
+function afterTeacher(item: SubmissionHistoryItem, teacher: TeacherOutcome | undefined): SubmissionHistoryItem {
+  if (item.status !== 'AWAITING_EXAMINER' || !teacher) return item
+  if (teacher.state === 'DONE') return { ...item, status: 'GRADED', band: teacher.band }
+  if (teacher.state === 'CANCELLED') return { ...item, status: 'CANCELLED' }
+  return item
+}
+
+/** A line of the free practice tab for Writing or Speaking; `teacher` is what is known of an answer a teacher grades. */
+export function freeRow(source: SubmissionHistoryItem, teacher?: TeacherOutcome): HistoryRow {
+  const item = afterTeacher(source, teacher)
+  if (item.kind === 'SPEAKING') {
+    const parts = item.partNos?.length ? ` · Part ${item.partNos.join(', ')}` : ''
+    // Submissions made before Learning kept the test title have none.
+    return speakingRow(item, `Luyện tập tự do · Speaking${parts}`, item.promptPreview || 'Bài Speaking')
+  }
   return essayRow(item, 'Luyện tập tự do')
 }
 

@@ -40,4 +40,10 @@ describe('suggestQuick', () => {
     expect(list.find((item) => item.skill === 'writing')?.reason).toBe('Đang chờ chấm')
     expect(list).toHaveLength(6)
   })
+
+  it('does not call a cancelled teacher request still waiting', () => {
+    const cancelled = { ...row(null), tone: 'late' as const, status: 'Đã hủy yêu cầu' }
+    const list = suggestQuick({ listening: percent('88%'), reading: percent('70%'), writing: cancelled, speaking: band('6.0') })
+    expect(list.find((item) => item.skill === 'writing')?.reason).toBe('Gần nhất: Đã hủy yêu cầu')
+  })
 })

@@ -56,7 +56,8 @@ export function suggestQuick(latest: Record<SkillType, HistoryRow | null | undef
     const row = latest[skill];
     if (!known || row === undefined) return null;
     if (row === null) return 'Chưa thử';
-    return row.mark ? `Gần nhất: ${row.mark.label} ${row.mark.value}` : 'Đang chờ chấm';
+    if (row.mark) return `Gần nhất: ${row.mark.label} ${row.mark.value}`;
+    return row.tone === 'late' ? `Gần nhất: ${row.status}` : 'Đang chờ chấm';
   };
   const weakestSkill = known ? (rank(ordered[0]!) === -1 ? ordered[0] : firstScored) : undefined;
   const make = (session: QuickSession): QuickSuggestion => ({ ...session, reason: reasonOf(session.skill), weakest: session.skill === weakestSkill });

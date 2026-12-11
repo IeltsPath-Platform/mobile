@@ -137,6 +137,29 @@ describe('a line of the free practice history', () => {
     expect(speaking.href).toBe(`/practice/speaking/submissions/${id(1)}/result`)
   })
 
+  it('names a speaking practice by its test and the parts recorded, and keeps a plain label without them', () => {
+    const named = freeRow(item({ kind: 'SPEAKING', promptPreview: 'Speaking Practice Test 2', partNos: [1, 2], status: 'GRADED' }))
+
+    expect(named.title).toBe('Speaking Practice Test 2')
+    expect(named.meta).toBe('Luyện tập tự do · Speaking · Part 1, 2')
+    expect(freeRow(item({ kind: 'SPEAKING', status: 'GRADED' })).title).toBe('Bài Speaking')
+  })
+
+  it.each(['WRITING', 'SPEAKING'])('completes a %s answer sent to a teacher with how the teacher work stands', (kind) => {
+    const sent = item({ kind, status: 'AWAITING_EXAMINER' })
+    const done = freeRow(sent, { state: 'DONE', band: 5.5 })
+
+    expect(done.status).toBe('Đã chấm')
+    expect(done.mark).toEqual({ label: 'Band', value: '5.5' })
+    expect(freeRow(sent, { state: 'CANCELLED', band: null }).status).toBe('Đã hủy yêu cầu')
+    expect(freeRow(sent, { state: 'WAITING', band: null }).status).toBe('Chờ giáo viên chấm')
+    expect(freeRow(sent).status).toBe('Chờ giáo viên chấm')
+  })
+
+  it('keeps an AI grade even when the answer also has a teacher job', () => {
+    expect(freeRow(item({ kind: 'WRITING', status: 'GRADED', band: 6 }), { state: 'DONE', band: 7 }).mark).toEqual({ label: 'Band', value: '6.0' })
+  })
+
   it('shows a submitted Reading or Listening attempt with its test title and score, and opens its result', () => {
     const attempt: ReadingHistoryItem = {
       attemptId: id(8), packageId: id(40), packageVersionId: id(41), skill: 'READING', scope: 'PART', partNos: [2], status: 'SUBMITTED',

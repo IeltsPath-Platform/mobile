@@ -3,13 +3,18 @@ import { apiRequest } from '@/src/lib/api-client';
 import { queryClient } from '@/src/lib/query-client';
 
 import { getPracticeHistory, searchReadingTests } from '../api/attempts';
+import { listExaminerReviews, type ExaminerReviewItem } from '../api/examiner-reviews';
+import { getMyGradingJobs } from '../api/grading-jobs';
 import { HISTORY_PAGE_SIZE, listSubmissionHistory, type SubmissionHistoryItem } from '../api/history';
+import { joinReviews } from './examiner-reviews-view';
 import { historyTitleMap, historyTitleRequests } from './history-titles';
-import { courseRow, freeRow, knowledgeRow, practiceRow, type HistoryNames, type HistoryRow } from './history-view';
+import { courseRow, freeRow, knowledgeRow, practiceRow, type HistoryNames, type HistoryRow, type TeacherOutcome } from './history-view';
 
 export interface HistoryPage { rows: HistoryRow[]; hasNext: boolean }
 
 const NAMES_STALE_MS = 5 * 60_000;
+const REVIEW_PAGE_SIZE = 50;
+const MAX_REVIEW_PAGES = 6;
 
 function cachedList<T>(path: string) {
   return queryClient.fetchQuery({ queryKey: ['practice', 'history-names', path], queryFn: () => apiRequest<T[]>(path, { auth: true }), staleTime: NAMES_STALE_MS }).catch((): T[] => []);
@@ -33,9 +38,33 @@ export async function loadCourseHistory(page: number): Promise<HistoryPage> {
   return { rows: result.items.map((item) => courseRow(item, names)), hasNext: result.hasNext };
 }
 
+/**
+ * How each answer sent to a teacher stands, by the id of the answer. Learning lists what was sent and Assessment holds the
+ * jobs, so the two are joined here. When either cannot be read the answers simply count as waiting.
+ */
+async function loadTeacherOutcomes(): Promise<ReadonlyMap<string, TeacherOutcome>> {
+  const readReviews = async () => {
+    const items: ExaminerReviewItem[] = [];
+    for (let page = 0; page < MAX_REVIEW_PAGES; page++) {
+      const result = await listExaminerReviews(page, REVIEW_PAGE_SIZE);
+      items.push(...result.items);
+      if (!result.hasNext) break;
+    }
+    return items;
+  };
+  try {
+    const [items, jobs] = await Promise.all([readReviews(), getMyGradingJobs()]);
+    return new Map(joinReviews(items, jobs).map((row) => [row.submissionId, { state: row.done ? 'DONE' : row.cancelled ? 'CANCELLED' : 'WAITING', band: row.band }] as const));
+  } catch {
+    return new Map();
+  }
+}
+
 export async function loadFreeHistory(skill: 'WRITING' | 'SPEAKING', page: number): Promise<HistoryPage> {
   const result = await listSubmissionHistory('FREE', skill, page);
-  return { rows: result.items.map(freeRow), hasNext: result.hasNext };
+  const sentToTeacher = result.items.some((item) => item.status === 'AWAITING_EXAMINER');
+  const teacher = sentToTeacher ? await loadTeacherOutcomes() : undefined;
+  return { rows: result.items.map((item) => freeRow(item, teacher?.get(item.id))), hasNext: result.hasNext };
 }
 
 export async function loadKnowledgeHistory(page: number): Promise<HistoryPage> {
