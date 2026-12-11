@@ -225,8 +225,9 @@ function ResultDetail({ view }: { view: SpeakingResultView }) {
       {view.partNotes.length ? (
         <Card title="Nhận xét theo part" Icon={MessageSquareText}>
           <View className="gap-2.5">
-            {view.partNotes.map((entry) => (
-              <View key={entry.partNo} className="rounded-2xl p-3" style={{ backgroundColor: colors.canvas }}>
+            {/* The grader may write several notes on one part, so the part number is not a key. */}
+            {view.partNotes.map((entry, index) => (
+              <View key={index} className="rounded-2xl p-3" style={{ backgroundColor: colors.canvas }}>
                 <View className="self-start rounded-full px-2.5 py-0.5" style={{ backgroundColor: colors.accentSoft }}><Text weight="extrabold" className="text-xs" style={{ color: colors.accentDeep }}>Part {entry.partNo}</Text></View>
                 <Text className="mt-1.5 text-[15px] leading-6 text-ink">{entry.note}</Text>
               </View>
