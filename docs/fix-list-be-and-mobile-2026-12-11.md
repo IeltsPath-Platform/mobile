@@ -47,7 +47,7 @@ Không mục nào phải đợi Backend. Đối chiếu lại với code BE thì
 
 Ảnh hưởng điểm hoặc làm kẹt người dùng:
 - **Email và mật khẩu bị Telex đổi chữ**: "examiner" thành "ẽaminer"; mật khẩu khi bấm hiện cũng bị đổi ("tax" thành "tã"). Đã sửa và kiểm tra ở màn đăng nhập; đăng ký và quên mật khẩu dùng chung cách sửa nhưng chưa thử riêng. Đổi lại, trên Android phím `@` nằm ở trang ký hiệu (?123).
-- **Lịch sử và Hôm nay không hiện điểm giáo viên đã chấm**: giờ ghép kết quả giáo viên như web, bài bị hủy ghi "Đã hủy yêu cầu". Đã chạy mã này với API thật (Writing 6.5, Speaking 5.5) và có test; **chưa xem lại trên máy thật**.
+- **Lịch sử và Hôm nay không hiện điểm giáo viên đã chấm**: giờ ghép kết quả giáo viên như web, bài bị hủy ghi "Đã hủy yêu cầu". Đã kiểm tra trên máy thật (Writing 6.5, Speaking 5.5) và có test; riêng bài bị hủy chỉ có test.
 - **Đáp án Listening/Reading bị bàn phím Telex đổi chữ**: gõ "bus six tax car" thành "bú sĩ tã cả" và bị chấm sai. Ô đáp án, ô mã kích hoạt và ô mã phòng giờ giữ nguyên chữ gõ vào (`src/lib/code-keyboard.ts`). Đã thử cả Listening và Reading.
 - **Listening "Thi thật" có lúc không tự phát audio** khi điện thoại để im lặng, trong khi đồng hồ vẫn chạy. App gọi phát trước khi bật xong chế độ phát khi im lặng; giờ chờ bật xong mới phát.
 - **Kẹt ở sảnh game** khi phòng đã đóng, hết hạn hoặc bị mời ra: nút quay lại không thoát được. Giờ hiện lý do và nút "Về trò chơi".
@@ -60,7 +60,7 @@ Wordly:
 - Bảng xếp hạng ghi "Đã rời ván" cho người bỏ ván; sảnh ghi "Mất kết nối" cho người rớt mạng, và tự mất khi kết nối lại.
 
 Khác:
-- Lịch sử Speaking hiện tên đề và Part như web, thay cho tên chung (có test, chưa xem lại trên máy).
+- Lịch sử Speaking hiện tên đề và Part như web, thay cho tên chung.
 - Ô tra từ điển và ô chọn từ khi tạo thẻ không còn bị Telex đổi chữ (ô chọn từ chưa thử trên máy).
 - Từ điển: kết quả vẫn liệt kê như cũ; nút "Lưu làm thẻ" chỉ hiện dưới từ được nhấn giữ.
 - Nút "Kích hoạt" ăn ngay lần bấm đầu khi bàn phím đang mở (Hồ sơ và màn kết quả Speaking).
@@ -73,7 +73,7 @@ Khác:
 
 Đã test và đạt ở lượt cuối: Wordly một người (gợi ý, hết giờ) và nhiều người (tạo/vào phòng, đổi thiết lập, mời ra, sẵn sàng, điểm trực tiếp, đối thủ bỏ ván, xếp hạng), mã kích hoạt (hợp lệ, đã dùng, sai, vượt trần ví 1000 point), Listening "Thi thật", phiên bị thu hồi từ thiết bị khác, cỡ chữ Lớn ở Hôm nay/Writing/Speaking.
 
-Trên bản build mới: Speaking (giọng giám khảo, ghi âm 4 câu, nghe lại, gửi giáo viên, nghe lại bản đã tải lên), nộp bài Reading, rớt mạng rồi nối lại ở sảnh Wordly, xóa một thông báo, hộp thoại "Xóa đã đọc" (bấm Hủy), chặn tài khoản giáo viên.
+Trên bản build mới: Speaking (giọng giám khảo, ghi âm 4 câu, nghe lại, gửi giáo viên, nghe lại bản đã tải lên), nộp bài Reading, rớt mạng rồi nối lại ở sảnh Wordly, xóa một thông báo, hộp thoại "Xóa đã đọc" (bấm Hủy), chặn tài khoản giáo viên. Lịch sử: cả 5 tab, bộ lọc Đã chấm/Đang chờ, mở bài của cả 4 kỹ năng (điểm khớp danh sách), mất mạng vẫn giữ danh sách.
 
 So với web: Dashboard của `free@` (band và số thông báo khớp; thời gian học sai do A1); với `points@`, kết quả Speaking, sổ từ, số point và band đều khớp. Chưa so từng màn.
 
