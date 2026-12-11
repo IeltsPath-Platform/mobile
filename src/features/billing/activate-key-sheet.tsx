@@ -7,6 +7,7 @@ import { Button } from '@/src/components/ui/button';
 import { FormAlert } from '@/src/components/ui/form-alert';
 import { Sheet } from '@/src/components/ui/sheet';
 import { Text } from '@/src/components/ui/text';
+import { CODE_KEYBOARD } from '@/src/lib/code-keyboard';
 import { createRequestId } from '@/src/lib/request-id';
 import { colors } from '@/src/theme';
 
@@ -50,6 +51,7 @@ export function ActivateKeySheet({ visible, product, onActivated, onClose }: { v
             onChangeText={setKey}
             autoCapitalize="characters"
             autoCorrect={false}
+            keyboardType={CODE_KEYBOARD}
             placeholder="Nhập mã Activation Key"
             placeholderTextColor={colors.muted}
             accessibilityLabel="Mã Activation Key"

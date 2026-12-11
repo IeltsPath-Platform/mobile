@@ -3,6 +3,7 @@ import { memo, useMemo } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { Text } from '@/src/components/ui/text';
+import { CODE_KEYBOARD } from '@/src/lib/code-keyboard';
 import { colors } from '@/src/theme';
 
 import type { Question } from '../model/types';
@@ -116,6 +117,8 @@ export const QuestionField = memo(function QuestionField({ question, number, val
           autoCapitalize="none"
           autoCorrect={false}
           spellCheck={false}
+          // Answers are English: "bus" typed on a Telex keyboard would become "bú" and be marked wrong.
+          keyboardType={CODE_KEYBOARD}
           returnKeyType="done"
           accessibilityLabel={`Câu trả lời câu ${number}`}
           className="mt-3 min-h-12 rounded-xl px-3"

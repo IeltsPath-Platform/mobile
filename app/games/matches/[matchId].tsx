@@ -18,6 +18,7 @@ import { UsedLetters } from '@/src/features/games/wordly/used-letters';
 import { useWordlyMatch } from '@/src/features/games/wordly/use-wordly-match';
 import { WordlyBoard } from '@/src/features/games/wordly/wordly-board';
 import { WordlyTopBar } from '@/src/features/games/wordly/wordly-top-bar';
+import { CODE_KEYBOARD } from '@/src/lib/code-keyboard';
 import { colors } from '@/src/theme';
 import { useTheme } from '@/src/theme/app-theme';
 
@@ -183,7 +184,7 @@ export default function WordlyMatchScreen() {
         autoComplete="off"
         textContentType="none"
         caretHidden
-        keyboardType={Platform.OS === 'ios' ? 'ascii-capable' : 'visible-password'}
+        keyboardType={CODE_KEYBOARD}
         keyboardAppearance={isDark ? 'dark' : 'light'}
         returnKeyType="send"
         submitBehavior="submit"

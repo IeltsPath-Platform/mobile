@@ -201,6 +201,8 @@ export default function AccountScreen() {
   return (
     <ScrollView
       ref={scrollRef}
+      // The activation sheet sits in this tree: without this its button only closes the keyboard on the first tap.
+      keyboardShouldPersistTaps="handled"
       onScroll={handleTabBarScroll}
       scrollEventThrottle={16}
       className="flex-1 bg-canvas"

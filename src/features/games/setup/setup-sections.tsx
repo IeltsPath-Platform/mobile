@@ -3,6 +3,7 @@ import { Users } from 'lucide-react-native';
 
 import { Button } from '@/src/components/ui/button';
 import { Text } from '@/src/components/ui/text';
+import { CODE_KEYBOARD } from '@/src/lib/code-keyboard';
 import { colors } from '@/src/theme';
 
 import { GAME_META, gameTone, matchRoute, roomRoute, type GameKind } from '../game-meta';
@@ -109,6 +110,7 @@ export function JoinRoomCard({ setup }: { setup: GameSetup }) {
           onChangeText={setup.setCode}
           autoCapitalize="characters"
           autoCorrect={false}
+          keyboardType={CODE_KEYBOARD}
           maxLength={6}
           placeholder="AB7K2Q"
           placeholderTextColor={colors.muted}
