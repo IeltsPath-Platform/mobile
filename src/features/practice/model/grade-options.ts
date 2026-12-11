@@ -5,7 +5,7 @@ import { isActivePremium } from '@/src/features/billing/premium'
 /** Sending the essay to a teacher: allowed with Premium and a grading credit left. */
 export interface TeacherOption {
   enabled: boolean
-  /** Credits left; null when the subscription could not be read (the server then decides). */
+  /** Credits left today; null when the subscription could not be read (the server then decides). */
   credits: number | null
   /** Why it is not open; null when it is. */
   reason: string | null
@@ -24,7 +24,7 @@ export interface AiOption {
 export interface GradeOptions { teacher: TeacherOption; ai: AiOption }
 
 export const NO_PREMIUM = 'Cần gói Premium để gửi giáo viên chấm.'
-export const NO_CREDITS = 'Gói Premium của bạn đã hết lượt giáo viên chấm.'
+export const NO_CREDITS = 'Hôm nay bạn đã dùng hết lượt giáo viên chấm. Lượt mới có lại vào ngày mai.'
 export const TEACHER_PENDING = 'Bài này đã gửi giáo viên và đang chờ chấm. Bạn gửi lại được sau khi giáo viên chấm xong.'
 
 /**

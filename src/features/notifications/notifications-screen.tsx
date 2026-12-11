@@ -43,7 +43,7 @@ const systemTexts: Record<string, string> = {
   'assessment.grading-overdue.v1': 'Giáo viên chưa chấm bài của bạn sau 48 giờ. Chạm để chờ tiếp hoặc đổi giáo viên.',
   'assessment.grading-requested.v1': 'Có bài mới chờ bạn chấm (hạn 48 giờ).',
   'assessment.grading-due-soon.v1': 'Có bài sắp quá hạn chấm (còn khoảng 12 giờ). Hãy ưu tiên chấm.',
-  'assessment.grading-cancelled.v1': 'Chưa có giáo viên chấm xong bài của bạn. Phí chấm bài (điểm hoặc lượt chấm) đã được hoàn lại.',
+  'assessment.grading-cancelled.v1': 'Chưa có giáo viên chấm xong bài của bạn. Nếu bạn đã trả bằng point, số point đó được hoàn lại.',
   'assessment.result-ready.v1': 'Kết quả bài thi của bạn đã sẵn sàng.',
   'access.subscription-granted.v1': 'Bạn đã được nâng cấp Premium.',
   'access.subscription-expiry-notice.v1': 'Gói Premium của bạn sắp hết hạn hoặc đã hết hạn.',

@@ -49,7 +49,7 @@ export function GradeMethodSheet({ visible, options, context, copy, onTeacher, o
             icon={<UserCheck size={22} color={colors.accentDeep} />}
             title="Giáo viên chấm"
             text={copy?.teacher ?? 'Giáo viên IELTS chấm 4 tiêu chí, ghi lỗi ngay trên bài và nhận xét chi tiết. Giáo viên có tối đa 48 giờ để chấm.'}
-            status={teacher.enabled ? (teacher.credits === null ? 'Dùng 1 lượt giáo viên chấm của gói Premium.' : `Còn ${teacher.credits} lượt giáo viên chấm (gói Premium).`) : teacher.reason ?? ''}
+            status={teacher.enabled ? (teacher.credits === null ? 'Dùng 1 lượt giáo viên chấm của gói Premium.' : `Hôm nay còn ${teacher.credits} lượt giáo viên chấm (gói Premium).`) : teacher.reason ?? ''}
             ok={teacher.enabled}
             statusIcon={teacher.enabled ? <TicketCheck size={15} color={colors.success} /> : <CircleAlert size={15} color={colors.accentWarm} />}
             action={<>
@@ -256,7 +256,7 @@ export function ExaminerPickSheet({ visible, words, minWords, busyLabel, note, b
       footer={<>
         <Button label={busy ? busyLabel ?? 'Đang gửi…' : picked ? `Gửi cho ${picked.displayName} · 1 lượt` : 'Chọn một giáo viên'} loading={busy} disabled={!picked || !longEnough} onPress={() => picked && onSend(picked.id)} />
         <Button label="Quay lại" variant="secondary" disabled={busy} onPress={onBack} />
-        <Text className="text-center text-xs text-muted">{note ?? 'Gửi giáo viên chấm dùng 1 lượt của gói Premium, không trừ point. Bài sẽ được khóa sau khi gửi.'}</Text>
+        <Text className="text-center text-xs text-muted">{note ?? 'Gửi giáo viên chấm dùng 1 lượt chấm trong ngày của gói Premium, không trừ point. Bài sẽ được khóa sau khi gửi.'}</Text>
       </>}>
       {examiners.isPending ? <ActivityIndicator className="py-4" color={colors.accent} /> : null}
       {examiners.isError ? <FormAlert message="Chưa tải được danh sách giáo viên. Hãy quay lại và thử lại." /> : null}
@@ -331,12 +331,12 @@ export function PremiumPlansSheet({ visible, onChoose, onClose }: { visible: boo
               {product.featured ? <Text weight="black" className="text-[10px] uppercase" style={{ color: colors.accentWarm }}>Phổ biến nhất</Text> : <View style={{ height: 14 }} />}
               <Text weight="extrabold" className="text-sm text-ink">{product.name}</Text>
               <Text className="text-xs text-muted">{product.premiumDays} ngày Premium</Text>
-              <Text className="text-xs text-ink"><Text weight="extrabold">{product.humanGradingCredits}</Text> lượt giáo viên chấm</Text>
+              <Text className="text-xs text-ink"><Text weight="extrabold">{product.humanGradingCredits}</Text> lượt giáo viên chấm mỗi ngày</Text>
             </Pressable>
           );
         })}
       </View>
-      <Text className="mt-3 text-xs leading-4 text-muted">Lượt chấm giáo viên thuộc chu kỳ Premium đang hoạt động; khi gói hết hạn, lượt chưa dùng sẽ bị hủy.</Text>
+      <Text className="mt-3 text-xs leading-4 text-muted">Lượt giáo viên chấm được cấp mới mỗi ngày khi gói còn hạn; lượt chưa dùng của ngày trước không cộng dồn.</Text>
     </Sheet>
   );
 }

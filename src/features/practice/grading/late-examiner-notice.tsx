@@ -20,7 +20,7 @@ const keptKey = (job: Pick<MyGradingJob, 'id' | 'requestedAt'>) => `${USER_DATA_
 
 /**
  * Once the chosen examiner is 48 hours late: keep waiting, or ask for another examiner (at most twice, no extra credit).
- * When no change is left the learner may cancel and take the credit back. Nothing shows while the examiner still has time.
+ * When no change is left the learner may cancel; the credit of an earlier day does not come back. Nothing shows while the examiner still has time.
  */
 export function LateExaminerNotice(props: { job: MyGradingJob; examinerName?: string | null; onChanged: () => void }) {
   return props.job.state === 'OVERDUE' ? <LateNotice key={keptKey(props.job)} {...props} /> : null;
@@ -78,8 +78,8 @@ function LateNotice({ job, examinerName, onChanged }: { job: MyGradingJob; exami
       {!kept ? <Button label={`Tiếp tục chờ ${who}`} variant="secondary" loading={busy} onPress={() => void keepWaiting()} /> : null}
       {job.canChoose
         ? (!kept ? <><Button label="Yêu cầu đổi giáo viên" onPress={() => { setError(''); setChoosing(true); }} /><Text className="text-xs text-muted">Còn {job.changesLeft} lần đổi cho bài này.</Text></> : null)
-        : <Text className="text-sm text-muted">Bạn đã dùng hết {2 - job.changesLeft} lần đổi giáo viên cho bài này.{job.canCancel && reviewId ? ' Nếu không muốn chờ nữa, bạn có thể hủy yêu cầu và nhận lại lượt chấm.' : ' Hãy tiếp tục chờ.'}</Text>}
-      {job.canCancel && reviewId ? <Button label="Hủy yêu cầu và nhận lại lượt" variant="danger" onPress={() => { setError(''); setCancelling(true); }} /> : null}
+        : <Text className="text-sm text-muted">Bạn đã dùng hết {2 - job.changesLeft} lần đổi giáo viên cho bài này.{job.canCancel && reviewId ? ' Nếu không muốn chờ nữa, bạn có thể hủy yêu cầu rồi gửi lại bằng lượt chấm trong ngày.' : ' Hãy tiếp tục chờ.'}</Text>}
+      {job.canCancel && reviewId ? <Button label="Hủy yêu cầu" variant="danger" onPress={() => { setError(''); setCancelling(true); }} /> : null}
 
       <ChangeExaminerSheet visible={choosing} currentExaminerId={job.examinerId ?? null} changesLeft={job.changesLeft} busy={busy} error={error} onChange={(id) => void change(id)} onClose={() => { setChoosing(false); setError(''); }} />
       <Sheet
@@ -87,9 +87,9 @@ function LateNotice({ job, examinerName, onChanged }: { job: MyGradingJob; exami
         onClose={() => { setCancelling(false); setError(''); }}
         dismissable={!busy}
         title="Hủy yêu cầu chấm bài?"
-        subtitle="Giáo viên sẽ không chấm bài này nữa và lượt giáo viên chấm được hoàn lại cho bạn."
+        subtitle="Giáo viên sẽ không chấm bài này nữa. Lượt của ngày đã gửi không được cộng lại; nếu muốn gửi lại, bạn dùng lượt chấm trong ngày."
         footer={<>
-          <Button label={busy ? 'Đang hủy…' : 'Hủy và nhận lại lượt'} variant="danger" loading={busy} onPress={() => void cancel()} />
+          <Button label={busy ? 'Đang hủy…' : 'Hủy yêu cầu'} variant="danger" loading={busy} onPress={() => void cancel()} />
           <Button label="Giữ yêu cầu" variant="secondary" disabled={busy} onPress={() => setCancelling(false)} />
         </>}>
         {error ? <FormAlert message={error} /> : null}

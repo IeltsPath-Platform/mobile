@@ -41,7 +41,7 @@ export function ActivateKeySheet({ visible, product, onActivated, onClose }: { v
           <Check size={36} color={colors.success} />
           <Text weight="extrabold" className="text-center text-base text-ink">Kích hoạt thành công</Text>
           <Text className="text-center text-sm text-muted">
-            {result.productType === 'POINTS' ? `Đã cộng ${result.pointsGranted} point${result.newBalance !== null ? ` · số dư ${result.newBalance} point` : ''}.` : `Đã thêm ${result.premiumDaysGranted} ngày Premium và ${result.humanGradingCreditsGranted} lượt giáo viên chấm.`}
+            {result.productType === 'POINTS' ? `Đã cộng ${result.pointsGranted} point${result.newBalance !== null ? ` · số dư ${result.newBalance} point` : ''}.` : `Đã thêm ${result.premiumDaysGranted} ngày Premium và ${result.humanGradingCreditsGranted} lượt giáo viên chấm mỗi ngày.`}
           </Text>
         </View>
       ) : (

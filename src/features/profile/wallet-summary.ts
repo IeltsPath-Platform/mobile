@@ -26,7 +26,7 @@ export function premiumLine(subscription: Subscription | null | undefined, now =
   const status = premiumStatus(subscription, now);
   if (status.kind === 'unknown') return 'Chưa tải được';
   if (status.kind === 'none') return 'Chưa có Premium';
-  const credits = `${status.credits} lượt giáo viên chấm`;
+  const credits = `hôm nay còn ${status.credits} lượt giáo viên chấm`;
   return status.days === null ? `Đang dùng · ${credits}` : `Còn ${status.days} ngày · ${credits}`;
 }
 

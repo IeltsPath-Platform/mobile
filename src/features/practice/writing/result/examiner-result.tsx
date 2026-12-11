@@ -163,7 +163,7 @@ function Cancelled() {
   return (
     <Card>
       <View className="flex-row items-center gap-2"><Ban size={18} color={colors.danger} /><Text weight="extrabold" className="text-base text-ink">Đã hủy yêu cầu chấm bài</Text></View>
-      <Text className="mt-2 text-sm leading-5 text-ink">Giáo viên sẽ không chấm bài này nữa. Lượt giáo viên chấm của bạn đã được hoàn lại, bạn có thể viết lại hoặc gửi bài này cho một giáo viên khác.</Text>
+      <Text className="mt-2 text-sm leading-5 text-ink">Giáo viên sẽ không chấm bài này nữa. Bạn có thể viết lại, hoặc dùng lượt chấm trong ngày để gửi bài cho một giáo viên khác.</Text>
     </Card>
   );
 }

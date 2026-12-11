@@ -58,10 +58,10 @@ export function ProfileWalletCard() {
             />
           </View>
           {premium.kind === 'active' ? (
-            <View className="flex-row items-center gap-2 rounded-2xl px-3 py-2.5" style={{ backgroundColor: colors.successSoft }} accessible accessibilityLabel={`Còn ${premium.credits} lượt giáo viên chấm`}>
+            <View className="flex-row items-center gap-2 rounded-2xl px-3 py-2.5" style={{ backgroundColor: colors.successSoft }} accessible accessibilityLabel={`Hôm nay còn ${premium.credits} lượt giáo viên chấm`}>
               <UserCheck size={18} color={colors.success} />
               <Text className="flex-1 text-sm text-ink">
-                <Text weight="black" style={{ fontVariant: ['tabular-nums'] }}>{premium.credits}</Text> lượt giáo viên chấm
+                <Text weight="black" style={{ fontVariant: ['tabular-nums'] }}>{premium.credits}</Text> lượt giáo viên chấm còn lại hôm nay
               </Text>
             </View>
           ) : null}

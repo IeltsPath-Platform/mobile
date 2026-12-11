@@ -22,7 +22,7 @@ describe('profile wallet', () => {
     expect(premiumStatus(plan(), NOW)).toEqual({ kind: 'active', days: 10, credits: 3 });
     expect(premiumStatus(plan({ endsAt: '2026-12-02T13:00:00Z' }), NOW)).toEqual({ kind: 'active', days: 1, credits: 3 });
     expect(premiumStatus(plan({ endsAt: null }), NOW)).toEqual({ kind: 'active', days: null, credits: 3 });
-    expect(premiumLine(plan(), NOW)).toBe('Còn 10 ngày · 3 lượt giáo viên chấm');
+    expect(premiumLine(plan(), NOW)).toBe('Còn 10 ngày · hôm nay còn 3 lượt giáo viên chấm');
   });
 
   it('tells no Premium from an expired or cancelled one and from one that could not be read', () => {

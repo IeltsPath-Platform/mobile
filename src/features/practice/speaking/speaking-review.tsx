@@ -64,7 +64,7 @@ const SEND_ERRORS: Record<string, string> = {
 
 /** Refusals when handing the answer to a teacher; anything else falls back to the Speaking messages. */
 const EXAMINER_ERRORS: Record<string, string> = {
-  HUMAN_GRADING_CREDIT_REQUIRED: 'Gói Premium của bạn đã hết lượt giáo viên chấm, hoặc đã hết hạn.',
+  HUMAN_GRADING_CREDIT_REQUIRED: 'Hôm nay bạn đã dùng hết lượt giáo viên chấm, hoặc gói Premium đã hết hạn. Lượt mới có lại vào ngày mai.',
   EXAMINER_UNAVAILABLE: 'Giáo viên này vừa đủ bài hôm nay, đang tắt nhận bài hoặc tạm chưa nhận bài mới. Hãy chọn giáo viên khác.',
   EXAMINER_REVIEW_PENDING: 'Bài Speaking này đã gửi giáo viên và đang chờ chấm. Bạn gửi lại được sau khi giáo viên chấm xong; lượt chấm của bạn không bị trừ thêm.',
   HUMAN_REVIEW_UNAVAILABLE: 'Chưa gửi được cho giáo viên, lượt chấm của bạn chưa bị trừ. Hãy thử lại sau.',
@@ -286,7 +286,7 @@ export function SpeakingReview({ packageVersionId, parts }: { packageVersionId: 
         visible={popup === 'examiner' && Boolean(terms)}
         busy={sending}
         busyLabel={progress ? `Đang gửi bản ghi ${Math.min(progress.done + 1, progress.total)}/${progress.total}…` : 'Đang gửi bài…'}
-        note="Giáo viên bạn chọn sẽ nghe các bản ghi giọng nói của bạn. Gửi giáo viên chấm dùng 1 lượt của gói Premium, không trừ point."
+        note="Giáo viên bạn chọn sẽ nghe các bản ghi giọng nói của bạn. Gửi giáo viên chấm dùng 1 lượt chấm trong ngày của gói Premium, không trừ point."
         error={examinerError}
         onSend={(examinerId) => void send(examinerId)}
         onBack={() => { setExaminerError(''); setPopup('method'); }}
