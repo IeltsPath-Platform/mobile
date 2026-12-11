@@ -9,7 +9,9 @@ import { Text } from '@/src/components/ui/text';
 import { USER_DATA_KEYS } from '@/src/lib/user-data-keys';
 import { colors } from '@/src/theme';
 
-import { cancelRequest, cancelRequestMessage, changeExaminer, changeExaminerMessage, type MyGradingJob } from '../api/grading-jobs';
+import { ApiError } from '@/src/lib/api-client';
+
+import { cancelRequest, cancelRequestMessage, changeExaminer, changeExaminerMessage, keepWaiting as keepWaitingRequest, type MyGradingJob } from '../api/grading-jobs';
 import { Sheet } from '@/src/components/ui/sheet';
 import { ChangeExaminerSheet } from './grading-sheets';
 
@@ -25,7 +27,8 @@ export function LateExaminerNotice(props: { job: MyGradingJob; examinerName?: st
 }
 
 function LateNotice({ job, examinerName, onChanged }: { job: MyGradingJob; examinerName?: string | null; onChanged: () => void }) {
-  const [kept, setKept] = useState(false);
+  const [keptHere, setKept] = useState(false);
+  const kept = keptHere || job.keptWaiting === true;
   const [choosing, setChoosing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -33,9 +36,21 @@ function LateNotice({ job, examinerName, onChanged }: { job: MyGradingJob; exami
   const who = examinerName ?? 'giáo viên hiện tại';
   const reviewId = job.reviewSubmissionId ?? null;
 
-  useEffect(() => { void AsyncStorage.getItem(keptKey(job)).then((value) => setKept(value === '1')).catch(() => undefined); }, [job]);
+  useEffect(() => {
+    void AsyncStorage.getItem(keptKey(job)).then((value) => setKept(value === '1')).catch(() => undefined);
+  }, [job]);
 
-  const keepWaiting = () => { setKept(true); void AsyncStorage.setItem(keptKey(job), '1').catch(() => undefined); };
+  async function keepWaiting() {
+    setBusy(true);
+    setError('');
+    try {
+      await keepWaitingRequest(job.id);
+      setKept(true);
+      void AsyncStorage.setItem(keptKey(job), '1').catch(() => undefined);
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.message : 'Chưa ghi nhận được lựa chọn. Hãy thử lại.');
+    } finally { setBusy(false); }
+  }
 
   async function cancel() {
     if (!reviewId) return;
@@ -59,7 +74,8 @@ function LateNotice({ job, examinerName, onChanged }: { job: MyGradingJob; exami
       <Text className="text-sm leading-5 text-ink">
         {kept ? `Bạn đang tiếp tục chờ ${who}. Kết quả sẽ hiện ở đây khi giáo viên chấm xong.` : `Bạn có thể tiếp tục chờ ${who}, hoặc đổi sang một giáo viên khác. Đổi giáo viên không mất thêm lượt chấm.`}
       </Text>
-      {!kept ? <Button label={`Tiếp tục chờ ${who}`} variant="secondary" onPress={keepWaiting} /> : null}
+      {error && !choosing && !cancelling ? <FormAlert message={error} /> : null}
+      {!kept ? <Button label={`Tiếp tục chờ ${who}`} variant="secondary" loading={busy} onPress={() => void keepWaiting()} /> : null}
       {job.canChoose
         ? (!kept ? <><Button label="Yêu cầu đổi giáo viên" onPress={() => { setError(''); setChoosing(true); }} /><Text className="text-xs text-muted">Còn {job.changesLeft} lần đổi cho bài này.</Text></> : null)
         : <Text className="text-sm text-muted">Bạn đã dùng hết {2 - job.changesLeft} lần đổi giáo viên cho bài này.{job.canCancel && reviewId ? ' Nếu không muốn chờ nữa, bạn có thể hủy yêu cầu và nhận lại lượt chấm.' : ' Hãy tiếp tục chờ.'}</Text>}

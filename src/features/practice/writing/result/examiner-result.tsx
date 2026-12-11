@@ -130,10 +130,13 @@ function TeacherBand({ review }: { review: HumanReview }) {
 
 function Waiting({ job }: { job: MyGradingJob | null }) {
   const overdue = job?.state === 'OVERDUE';
+  const queued = job?.state === 'IN_POOL';
   const deadline = dateTimeText(job?.deadline);
   const steps = [
     { state: 'done', title: 'Đã gửi bài', note: dateTimeText(job?.requestedAt) },
-    { state: 'current', title: 'Giáo viên đang chấm', note: overdue ? 'Đã quá hạn 48 giờ' : deadline ? `Hạn chấm: ${deadline}` : 'Tối đa 48 giờ' },
+    queued
+      ? { state: 'current', title: 'Đang chờ giáo viên nhận chấm', note: 'Bạn không cần làm gì thêm. Nếu quá 4 ngày chưa có giáo viên chấm, phí chấm sẽ được hoàn lại.' }
+      : { state: 'current', title: 'Giáo viên đang chấm', note: overdue ? 'Đã quá hạn 48 giờ' : deadline ? `Hạn chấm: ${deadline}` : 'Tối đa 48 giờ' },
     { state: 'next', title: 'Có kết quả', note: 'Hiện ngay tại màn hình này' },
   ] as const;
   return (

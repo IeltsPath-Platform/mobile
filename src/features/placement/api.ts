@@ -35,6 +35,8 @@ export interface PlacementResult {
   ceiling: number | null;
   reachedCeiling: boolean;
   partial: boolean;
+  /** Skills whose essays or recordings the AI could not grade and a teacher will: the band of each arrives in a later version of this result. */
+  pendingExaminerSkills?: PlacementSkill[];
   /** In test order; empty from a backend that predates the report. */
   sections: PlacementReportSection[];
   /** Comments from the Speaking grader; absent when the recordings were not graded. */

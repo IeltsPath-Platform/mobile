@@ -207,8 +207,8 @@ export function SkillBoard({ result, bands, targetBand, attemptId }: { result: P
       </CardBox>
 
       <Sheet visible={openSkill !== null} title={openSkill ? `${SKILL_LABEL[openSkill]}${bands.get(openSkill) != null ? ` · band ${bands.get(openSkill)!.toFixed(1)}` : ''}` : ''} subtitle={openSkill ? detail(openSkill) : undefined} onClose={() => setOpenSkill(null)}>
-        {openSkill === 'WRITING' ? <WritingDetail sections={sectionsOf('WRITING')} attemptId={attemptId} partial={result.partial} />
-          : openSkill === 'SPEAKING' ? <SpeakingDetail feedback={result.speakingFeedback ?? null} attemptId={attemptId} />
+        {openSkill === 'WRITING' ? <WritingDetail sections={sectionsOf('WRITING')} attemptId={attemptId} partial={result.partial} waitingTeacher={result.pendingExaminerSkills?.includes('WRITING') ?? false} />
+          : openSkill === 'SPEAKING' ? <SpeakingDetail feedback={result.speakingFeedback ?? null} attemptId={attemptId} waitingTeacher={result.pendingExaminerSkills?.includes('SPEAKING') ?? false} />
             : openSkill ? <QuestionsDetail sections={sectionsOf(openSkill)} /> : null}
       </Sheet>
     </Section>
@@ -386,7 +386,7 @@ function CriterionCard({ criterion }: { criterion: Criterion }) {
 }
 
 /** `partial` is the result's flag: a submitted essay without a band then could not be graded, it is not still being graded. */
-function WritingDetail({ sections, attemptId, partial }: { sections: PlacementReportSection[]; attemptId: string; partial: boolean }) {
+function WritingDetail({ sections, attemptId, partial, waitingTeacher }: { sections: PlacementReportSection[]; attemptId: string; partial: boolean; waitingTeacher: boolean }) {
   const essays = sections.flatMap((section) => section.essays);
   // Read only to let the learner report an AI-graded essay; a failed read just leaves the report button out.
   const grades = useQuery({
@@ -408,7 +408,7 @@ function WritingDetail({ sections, attemptId, partial }: { sections: PlacementRe
             {essay.band != null && essay.submitted ? <Text weight="black" className="text-xl text-ink">Band {essay.band.toFixed(1)}</Text> : null}
           </View>
           {!essay.submitted ? <EmptyNote text="Bạn nộp phần này mà chưa viết bài nên được tính 0 điểm. Lần sau hãy viết ít nhất vài đoạn để biết band Writing thật của mình." />
-            : essay.band === null ? <EmptyNote text={partial ? "Hệ thống chưa chấm được bài viết này nên bài không được tính vào band." : "Đang chấm, nhận xét sẽ có sau ít phút."} />
+            : essay.band === null ? <EmptyNote text={waitingTeacher ? "Bài viết này đang chờ giáo viên chấm. Band sẽ được cập nhật khi giáo viên chấm xong." : partial ? "Hệ thống chưa chấm được bài viết này nên bài không được tính vào band." : "Đang chấm, nhận xét sẽ có sau ít phút."} />
               : !essay.feedback ? <EmptyNote text="Bài đã có band nhưng chưa có nhận xét chi tiết." />
                 : (
                   <View className="mt-3">
@@ -438,7 +438,7 @@ function EmptyNote({ text }: { text: string }) {
   return <View className="mt-3 rounded-2xl p-3.5" style={{ backgroundColor: colors.surfaceTint }}><Text className="text-sm leading-5 text-ink">{text}</Text></View>;
 }
 
-function SpeakingDetail({ feedback, attemptId }: { feedback: PlacementResult['speakingFeedback'] | null; attemptId: string }) {
+function SpeakingDetail({ feedback, attemptId, waitingTeacher }: { feedback: PlacementResult['speakingFeedback'] | null; attemptId: string; waitingTeacher: boolean }) {
   if (feedback) {
     return (
       <View className="pb-2">
@@ -451,7 +451,7 @@ function SpeakingDetail({ feedback, attemptId }: { feedback: PlacementResult['sp
   }
   return (
     <View className="pb-2">
-      <EmptyNote text="Bài nói chưa có nhận xét riêng. Đây là những điểm người học ở trình độ này thường cần luyện:" />
+      <EmptyNote text={waitingTeacher ? 'Bài nói đang chờ giáo viên chấm. Nhận xét và band sẽ được cập nhật khi giáo viên chấm xong. Trong lúc chờ, đây là những điểm người học ở trình độ này thường cần luyện:' : 'Bài nói chưa có nhận xét riêng. Đây là những điểm người học ở trình độ này thường cần luyện:'} />
       <CriteriaCards title="Gợi ý theo tiêu chí" criteria={SPEAKING_REVIEW.map((row) => ({ code: row.criterion, name: row.criterion, band: null, comment: row.comment }))} />
     </View>
   );

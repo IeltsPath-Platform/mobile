@@ -14,13 +14,14 @@ import { QuestionGroups } from '../components/question-groups';
 import { ReaderSettingsSheet, useReaderPrefs } from '../components/reader-prefs';
 import { SubmitSheet } from '../components/submit-sheet';
 import type { PlacementRun } from '../components/placement-run';
-import { KeyboardShell, SectionTabs, TestFooter, closeTest, leaveToCatalog, unsavedAnswersMessage, useLeaveTestGuard } from '../components/test-shell';
+import { KeyboardShell, SectionTabs, TestFooter, closeTest, leaveToCatalog, useLeaveTestGuard } from '../components/test-shell';
 import { useAnnotations } from '../hooks/use-annotations';
 import { useScrollToItem } from '../hooks/use-scroll-to-item';
 import { useStudySession } from '../hooks/use-study-session';
 import { useTestRunner } from '../hooks/use-test-runner';
 import { useTextMarking } from '../hooks/use-text-marking';
 import { readPlayedSections, writePlayedSections } from '../model/exam-playback';
+import { leaveTestMessage } from '../model/leave-message';
 import { blockOrderOf } from '../model/mark-blocks';
 import { groupItems, type SavedResponse, type TestSection } from '../model/sections';
 import { ExamPlayer, PracticePlayer } from './audio-players';
@@ -53,9 +54,12 @@ export function ListeningScreen({ attemptId, attempt, sections, saved, placement
   const [gridOpen, setGridOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
   const [played, setPlayed] = useState<ReadonlySet<string> | null>(runner.timed ? null : new Set());
+  const [examPlaying, setExamPlaying] = useState(false);
+  const { setMediaActive } = study;
+  const onExamPlaying = useCallback((playing: boolean) => { setExamPlaying(playing); setMediaActive(playing); }, [setMediaActive]);
   const { scrollRef: scroll, onItemLayout, scrollToItem } = useScrollToItem(12);
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const guardOff = useLeaveTestGuard(!runner.submitting && !runner.closed, unsavedAnswersMessage(runner.answers.failed));
+  const guardOff = useLeaveTestGuard(!runner.submitting && !runner.closed, leaveTestMessage({ failed: runner.answers.failed, placement: Boolean(placement), timed: runner.timed, audioPlaying: examPlaying }));
 
   useEffect(() => { if (runner.timed) void readPlayedSections(attemptId).then(setPlayed); }, [attemptId, runner.timed]);
   useEffect(() => () => {
@@ -124,7 +128,7 @@ export function ListeningScreen({ attemptId, attempt, sections, saved, placement
       <View>
         {!audio ? <Text className="px-4 py-3 text-sm text-danger">Phần này chưa có bài nghe.</Text>
           : runner.timed ? (played ? (
-            <ExamPlayer key={section.id} label={`Bài nghe ${label(runner.activeIndex)}`} src={audio.mediaUrl} alreadyPlayed={played.has(section.id)} onStarted={() => markPlayed(section.id)} onEnded={() => audioEnded(runner.activeIndex)} onPlayingChange={study.setMediaActive} />
+            <ExamPlayer key={section.id} label={`Bài nghe ${label(runner.activeIndex)}`} src={audio.mediaUrl} alreadyPlayed={played.has(section.id)} onStarted={() => markPlayed(section.id)} onEnded={() => audioEnded(runner.activeIndex)} onPlayingChange={onExamPlaying} />
           ) : null)
           : <PracticePlayer key={section.id} label={`Bài nghe ${label(runner.activeIndex)}`} src={audio.mediaUrl} durationHint={audio.durationSeconds} onPlayingChange={study.setMediaActive} />}
       </View>

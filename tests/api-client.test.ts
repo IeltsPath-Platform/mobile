@@ -84,6 +84,11 @@ describe('error messages', () => {
     await expect(apiRequest('/reports')).rejects.toMatchObject({ status: 429, code: 'AI_RESULT_REPORT_LIMIT', message: 'Bạn đã gửi 5 báo cáo trong 24 giờ qua. Hãy thử lại sau.' });
   });
 
+  it('names the wait of the gateway limit, whose body now carries the code RATE_LIMITED', async () => {
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ status: 429, code: 'RATE_LIMITED', message: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít giây.' }), { status: 429, headers: { 'Retry-After': '7' } }));
+    await expect(apiRequest('/feed')).rejects.toMatchObject({ status: 429, retryAfterSeconds: 7, message: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau 7 giây.' });
+  });
+
   it('replaces the English gateway 429 body with a Vietnamese message and keeps Retry-After', async () => {
     vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ status: 429, message: 'Request rate limit exceeded' }), { status: 429, headers: { 'Retry-After': '3' } }));
     await expect(apiRequest('/feed')).rejects.toMatchObject({ status: 429, retryAfterSeconds: 3, message: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau 3 giây.' });

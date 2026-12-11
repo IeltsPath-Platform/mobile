@@ -10,7 +10,7 @@ import { createRequestId } from '@/src/lib/request-id';
 import { colors } from '@/src/theme';
 
 import { getPendingExaminerSubmission, submitToExaminer } from '../api/examiners';
-import { getGradingTerms, submitFreeWriting, type WritingMode, type WritingTask } from '../api/writing';
+import { getGradingTerms, getWritingSubmission, submitFreeWriting, type WritingMode, type WritingTask } from '../api/writing';
 import { ExaminerPickSheet, GradeConfirmSheet, GradeMethodSheet, NotEnoughPointsSheet, PremiumPlansSheet, TermsSheet } from '../grading/grading-sheets';
 import { ActivateKeySheet } from '@/src/features/billing/activate-key-sheet';
 import { POINT_PRODUCTS, type ActivationProduct } from '@/src/features/billing/products';
@@ -108,6 +108,27 @@ export function useWritingGrade({ task, mode, draftKey, essay, seconds, label, b
     router.replace(`/practice/writing-result/${submissionId}` as never);
   };
 
+  /**
+   * The AI failed on an essay the server stored: when the server lets the learner send it to a teacher, the result screen
+   * offers that. The draft stays, so choosing to grade again with the AI still has the essay.
+   */
+  async function openFailedEssay(cause: unknown): Promise<boolean> {
+    const failedId = cause instanceof ApiError ? cause.details.submissionId : undefined;
+    if (!failedId) return false;
+    try {
+      const stored = await getWritingSubmission(failedId);
+      if (!stored.examinerFallbackAvailable) return false;
+      beforeLeave();
+      await storeResultContext(failedId, { seconds: seconds(), timeLimitSeconds: task.timeLimitSeconds, title: task.title, mode, retryPath: `/practice/writing/${task.packageVersionId}/${task.sectionId}?mode=${mode}` });
+      void client.invalidateQueries({ queryKey: ['practice'] });
+      setPopup(null);
+      router.replace(`/practice/writing-result/${failedId}` as never);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function gradeWithAi() {
     if (inFlight.current || !terms.data) return;
     if (aiRequest.current?.essay !== essay) aiRequest.current = { essay, id: createRequestId() };
@@ -118,6 +139,7 @@ export function useWritingGrade({ task, mode, draftKey, essay, seconds, label, b
       const result = await submitFreeWriting({ requestId: aiRequest.current.id, packageVersionId: task.packageVersionId, questionVersionId: task.questionVersionId, essayText: essay });
       await finish(result.submissionId);
     } catch (cause) {
+      if (await openFailedEssay(cause)) return;
       if (isPremiumRequired(cause)) { setPopup(null); setPremiumOpen(true); }
       else if (cause instanceof ApiError && (cause.status === 402 || cause.code === 'INSUFFICIENT_POINTS')) setPopup('short');
       else setAiError(cause instanceof ApiError ? AI_ERRORS[cause.code ?? ''] ?? cause.message : 'Chưa chấm được bài. Hãy thử lại.');

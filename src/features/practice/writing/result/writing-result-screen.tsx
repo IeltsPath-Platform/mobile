@@ -22,6 +22,7 @@ import { GRADING_POLL_MAX_READS, GRADING_POLL_MS, writingNotice } from '../../mo
 import { loadResultContext, lowestIndex, measureEssay, roundBand } from '../../model/writing-text';
 import { BandScore, SkillBand } from '../../components/skill-band';
 import { leaveToCatalog } from '../../components/test-shell';
+import { ExaminerFallbackActions } from '../../grading/examiner-fallback-actions';
 import { ExaminerResultView } from './examiner-result';
 import { CriterionMeter, Note, Summary, StatTile } from '../../components/result-blocks';
 import { Card, Collapsible, CorrectionCard, Quote, DataChecksView, NextSteps, Priorities, RevisionSummary, TaskChecksView, categoryOf } from './writing-blocks';
@@ -66,7 +67,7 @@ export function WritingResultScreen({ submissionId }: { submissionId: string }) 
   }
   const data = submission.data;
   const title = context.data?.title ?? 'Bài Writing';
-  if (data.status === 'AWAITING_EXAMINER') return <ExaminerResultView submission={data} submissionId={submissionId} title={title} />;
+  if (data.status === 'AWAITING_EXAMINER' && !data.examinerFallbackAvailable) return <ExaminerResultView submission={data} submissionId={submissionId} title={title} />;
   if (data.status === 'GRADING') {
     return (
       <View className="flex-1 bg-canvas">
@@ -89,7 +90,17 @@ export function WritingResultScreen({ submissionId }: { submissionId: string }) 
           title={notice?.title ?? 'Bài viết chưa có điểm'}
           message={notice?.message ?? 'Bài này chưa được chấm xong. Point chỉ bị trừ khi chấm thành công.'}
           mood="oops"
-          action={notice?.canRetry
+          action={data.examinerFallbackAvailable ? (
+            <View className="w-full gap-2">
+              <ExaminerFallbackActions
+                submissionId={submissionId}
+                skill="WRITING"
+                onRetry={data.status === 'FAILED' && context.data?.retryPath ? () => router.replace(context.data!.retryPath as never) : undefined}
+                onSent={() => { void client.invalidateQueries({ queryKey: ['practice'] }); void client.invalidateQueries({ queryKey: ['access'] }); }}
+              />
+              <Button label="Về danh mục Writing" variant="ghost" onPress={() => leaveToCatalog(CATALOG)} />
+            </View>
+          ) : notice?.canRetry
             ? <Button label="Thử lại" loading={submission.isRefetching} onPress={() => void submission.refetch()} />
             : <Button label="Về danh mục Writing" variant="secondary" onPress={() => leaveToCatalog(CATALOG)} />}
         />

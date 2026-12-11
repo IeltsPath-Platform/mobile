@@ -16,12 +16,13 @@ import { ReaderSettingsSheet, useReaderPrefs } from '../components/reader-prefs'
 import { SnapPanel, type SnapPanelHandle } from '../components/snap-panel';
 import { SubmitSheet } from '../components/submit-sheet';
 import type { PlacementRun } from '../components/placement-run';
-import { KeyboardShell, SectionTabs, TestFooter, closeTest, leaveToCatalog, unsavedAnswersMessage, useLeaveTestGuard } from '../components/test-shell';
+import { KeyboardShell, SectionTabs, TestFooter, closeTest, leaveToCatalog, useLeaveTestGuard } from '../components/test-shell';
 import { useAnnotations } from '../hooks/use-annotations';
 import { useScrollToItem } from '../hooks/use-scroll-to-item';
 import { useStudySession } from '../hooks/use-study-session';
 import { useTestRunner } from '../hooks/use-test-runner';
 import { useTextMarking } from '../hooks/use-text-marking';
+import { leaveTestMessage } from '../model/leave-message';
 import { blockOrderOf } from '../model/mark-blocks';
 import { groupItems, type SavedResponse, type TestSection } from '../model/sections';
 import { PassageView } from './passage-view';
@@ -64,7 +65,7 @@ export function ReadingScreen({ attemptId, attempt, sections, saved, placement }
   const panel = useRef<SnapPanelHandle>(null);
   const passageScroll = useRef<ScrollViewInstance>(null);
   const { scrollRef: questionsScrollRef, onItemLayout, scrollToItem } = useScrollToItem(8);
-  const guardOff = useLeaveTestGuard(!runner.submitting && !runner.closed, unsavedAnswersMessage(runner.answers.failed));
+  const guardOff = useLeaveTestGuard(!runner.submitting && !runner.closed, leaveTestMessage({ failed: runner.answers.failed, placement: Boolean(placement), timed: runner.timed }));
 
   const label = (index: number) => `Passage ${sections[index]?.partNo ?? index + 1}`;
   const sectionLabels = sections.map((_, index) => label(index));

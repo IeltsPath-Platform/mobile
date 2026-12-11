@@ -38,6 +38,8 @@ export interface SpeakingSubmission {
   createdAt: string
   recordings: SpeakingSubmissionRecording[]
   result?: Record<string, unknown> | null
+  /** The AI could not grade the answer and the server lets the learner send it to a teacher instead. */
+  examinerFallbackAvailable?: boolean
 }
 
 const BASE = '/api/learning/speaking-practice'

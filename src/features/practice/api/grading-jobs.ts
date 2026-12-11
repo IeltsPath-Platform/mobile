@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { ApiError, apiRequest } from '@/src/lib/api-client'
 
 /** Where a learner's job stands: waiting for the chosen examiner, late (48 hours), finished or closed (human-review-v1). */
-export const jobStateSchema = z.enum(['AWAITING_CHOICE', 'WAITING', 'OVERDUE', 'COMPLETED', 'CANCELLED', 'CLOSED'])
+export const jobStateSchema = z.enum(['AWAITING_CHOICE', 'IN_POOL', 'WAITING', 'OVERDUE', 'COMPLETED', 'CANCELLED', 'CLOSED'])
 
 export const myGradingJobSchema = z.object({
   id: z.guid(),
@@ -24,11 +24,25 @@ export const myGradingJobSchema = z.object({
   /** The examiner's band and when they finished; only there once the job is COMPLETED. */
   band: z.number().nullish(),
   completedAt: z.string().nullish(),
+  /** True when the system sent the essay to the examiner pool after an AI failure (state IN_POOL), so no examiner was chosen. */
+  systemSent: z.boolean().optional(),
+  /** When a pool request closes by itself and the fee goes back (four days after it was sent). */
+  cancelAt: z.string().nullish(),
+  autoCancelled: z.boolean().optional(),
+  keptWaiting: z.boolean().optional(),
 })
 export type MyGradingJob = z.infer<typeof myGradingJobSchema>
 
+/** A job this app cannot read (for example a state added by a newer server) is left out instead of failing the whole list. */
+export function parseGradingJobs(data: unknown): MyGradingJob[] {
+  return z.array(z.unknown()).parse(data).flatMap((item) => {
+    const job = myGradingJobSchema.safeParse(item)
+    return job.success ? [job.data] : []
+  })
+}
+
 export async function getMyGradingJobs(signal?: AbortSignal) {
-  return z.array(myGradingJobSchema).parse(await apiRequest<unknown>('/api/assessments/grading-jobs/mine', { auth: true, signal }))
+  return parseGradingJobs(await apiRequest<unknown>('/api/assessments/grading-jobs/mine', { auth: true, signal }))
 }
 
 /** The learner's job for a Practice or Lesson essay, found by the review id; null when there is none. */
@@ -41,6 +55,11 @@ export async function changeExaminer(jobId: string, examinerId: string) {
   return myGradingJobSchema.parse(await apiRequest<unknown>(`/api/assessments/grading-jobs/${z.guid().parse(jobId)}/examiner`, {
     auth: true, method: 'POST', body: { examinerId },
   }))
+}
+
+/** Tells the server the learner keeps waiting for a late examiner, so it does not close the request by itself. */
+export async function keepWaiting(jobId: string) {
+  return myGradingJobSchema.parse(await apiRequest<unknown>(`/api/assessments/grading-jobs/${z.guid().parse(jobId)}/keep-waiting`, { auth: true, method: 'POST' }))
 }
 
 /**

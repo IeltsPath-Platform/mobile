@@ -12,6 +12,23 @@ const names: HistoryNames = {
   courses: new Map([[id(30), 'Khóa 5.0']]),
 }
 
+describe('a line of a test that waits for a teacher', () => {
+  it('shows the wait instead of a score', () => {
+    const row = courseRow(item({ kind: 'PRACTICE_TEST', courseId: id(30), attemptId: id(7), percent: null, awaitingExaminer: true }), names)
+
+    expect(row.status).toBe('Đang chờ giáo viên chấm')
+    expect(row.tone).toBe('wait')
+    expect(row.mark).toBeNull()
+  })
+
+  it('shows the score once the teacher has graded it', () => {
+    const row = courseRow(item({ kind: 'PRACTICE_TEST', courseId: id(30), attemptId: id(7), percent: 80, awaitingExaminer: false }), names)
+
+    expect(row.status).toBe('Đã nộp')
+    expect(row.mark).toEqual({ label: 'Điểm', value: '80%' })
+  })
+})
+
 describe('a line of the knowledge point practice', () => {
   it('names the point, scores the set and opens it with the way back to this tab', () => {
     const row = knowledgeRow(item({ kind: 'KP_PRACTICE', skill: 'WRITING', correctCount: 3, totalCount: 4, passed: true, attemptId: id(5),
@@ -68,6 +85,11 @@ describe('a line of the course history', () => {
     expect(waiting.status).toBe('Chờ giáo viên chấm')
     expect(waiting.tone).toBe('wait')
     expect(waiting.title).toBe('Bài viết của bạn')
+  })
+
+  it('tells a speaking submission the AI could not grade from one a teacher holds', () => {
+    expect(courseRow(item({ kind: 'SPEAKING', status: 'NEEDS_EXAMINER' })).status).toBe('AI chưa chấm được')
+    expect(courseRow(item({ kind: 'SPEAKING', status: 'AWAITING_EXAMINER' })).status).toBe('Chờ giáo viên chấm')
   })
 
   it('opens a speaking submission at its result and calls an unfinished one grading', () => {

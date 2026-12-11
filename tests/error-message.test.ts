@@ -40,3 +40,25 @@ describe('acronyms the app writes itself', () => {
     expect(userFacingMessage(500, 'Lỗi IELTS: PREMIUM_REQUIRED')).toBe('Máy chủ đang gặp sự cố. Vui lòng thử lại sau.');
   });
 });
+
+describe('backend codes without a Vietnamese message', () => {
+  it('maps POINT_BALANCE_LIMIT and AUTH_UNAVAILABLE', () => {
+    expect(userFacingMessage(409, 'Point balance limit reached', 'POINT_BALANCE_LIMIT')).toContain('point');
+    expect(userFacingMessage(503, 'Auth unavailable', 'AUTH_UNAVAILABLE')).toContain('đăng nhập');
+  });
+
+  it('keeps a Vietnamese server message over the code text', () => {
+    expect(userFacingMessage(409, 'Ví đã đầy.', 'POINT_BALANCE_LIMIT')).toBe('Ví đã đầy.');
+  });
+});
+
+describe("field names in server messages", () => {
+  it("hides a camelCase parameter name and keeps the status sentence", () => {
+    expect(userFacingMessage(400, "Giá trị của tham số packageVersionId không hợp lệ")).toBe("Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra và thử lại.");
+  });
+
+  it("keeps ordinary Vietnamese text and product names", () => {
+    expect(userFacingMessage(400, "Bài viết cần ít nhất 150 từ.")).toBe("Bài viết cần ít nhất 150 từ.");
+    expect(userFacingMessage(400, "Cần cập nhật iOS để dùng tính năng này.")).toBe("Cần cập nhật iOS để dùng tính năng này.");
+  });
+});

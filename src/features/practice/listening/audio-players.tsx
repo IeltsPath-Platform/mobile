@@ -12,10 +12,12 @@ import { skillInk } from '../model/skill-meta';
 const RATES = [0.75, 1, 1.25, 1.5] as const;
 const VOLUMES = [1, 0.75, 0.5, 0.25] as const;
 
+const enterPlaybackMode = () => setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix', allowsRecording: false }).catch(() => undefined);
+
 /** Plays through the silent switch and keeps playing with the screen locked, like a media app. */
 export function usePlaybackAudioMode() {
   useEffect(() => {
-    void setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix', allowsRecording: false }).catch(() => undefined);
+    void enterPlaybackMode();
     // Leaving Listening gives game and study sounds back the quiet mode of the rest of the app.
     return () => { void setAudioModeAsync({ playsInSilentMode: false, shouldPlayInBackground: false, interruptionMode: 'mixWithOthers' }).catch(() => undefined); };
   }, []);
@@ -219,9 +221,12 @@ export function ExamPlayer({ src, alreadyPlayed, onStarted, onEnded, onPlayingCh
 
   useEffect(() => {
     if (wasPlayed) return;
-    player.play();
+    let left = false;
+    // On a silenced phone Android drops a play() that comes before this mode is in force, without any error: the clock
+    // would run while the recording stays silent.
+    void enterPlaybackMode().then(() => { if (!left) player.play(); }).catch(() => undefined);
     const timer = setTimeout(() => { if (!started.current) setPhase('blocked'); }, 4000);
-    return () => { clearTimeout(timer); try { player.pause(); } catch { /* released */ } };
+    return () => { left = true; clearTimeout(timer); try { player.pause(); } catch { /* released */ } };
   }, [player, wasPlayed]);
 
   useEffect(() => {
@@ -264,7 +269,7 @@ export function ExamPlayer({ src, alreadyPlayed, onStarted, onEnded, onPlayingCh
           {live ? <View className="h-3 w-3 rounded-full" style={{ backgroundColor: colors.danger }} /> : <Headphones size={20} color={skillInk('listening')} />}
         </View>
         <View className="min-w-0 flex-1">
-          <Text weight="black" className="text-sm text-ink" numberOfLines={1}>{PHASE_LABEL[phase]}</Text>
+          <Text weight="black" className="text-sm text-ink" numberOfLines={1}>{wasPlayed ? 'Bài nghe này đã phát một lần' : PHASE_LABEL[phase]}</Text>
           <Text className="text-xs text-muted" numberOfLines={1}>{phase === 'interrupted' ? `Dừng ở ${formatClock(status.currentTime)} · nghe tiếp từ chỗ này` : phase === 'failed' ? 'Kiểm tra mạng rồi thử lại · bài nghe tiếp tục từ chỗ đã dừng' : live ? `${formatClock(status.currentTime)} / ${formatClock(status.duration)} · không tua, không dừng` : label ?? 'Bài nghe thi thật'}</Text>
         </View>
         {phase === 'interrupted' ? (

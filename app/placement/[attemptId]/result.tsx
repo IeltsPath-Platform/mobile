@@ -38,6 +38,8 @@ export default function PlacementResultScreen() {
     // 404 means "still grading": keep asking; any other error, or an attempt that is not this learner's, stops.
     retry: (count, error) => stillGrading(error) && count < MAX_POLLS,
     retryDelay: POLL_MS,
+    // A result that still waits for a teacher is replaced by a new version when the teacher finishes: look again every minute.
+    refetchInterval: (query) => (query.state.data?.pendingExaminerSkills?.length && query.state.dataUpdateCount < 60 ? 60_000 : false),
   });
   const graded = Boolean(result.data);
   const goal = useQuery({ queryKey: ['placement', 'goal'], queryFn: ({ signal }) => placementApi.goal(signal), enabled: graded, staleTime: 60_000 });
@@ -112,7 +114,8 @@ function Report({ result, goal, courses, topInset, onClose }: { result: Placemen
   const overall = result.overallBand;
   const note = result.reachedCeiling && result.ceiling != null
     ? `Bạn chạm mức cao nhất đề này đo được (${result.ceiling.toFixed(1)}). Làm đề mức cao hơn để biết chính xác hơn.`
-    : result.partial ? 'Kỹ năng chưa chấm xong không bị tính là 0.' : null;
+    : result.pendingExaminerSkills?.length ? 'Một phần bài đang chờ giáo viên chấm. Band sẽ được cập nhật khi giáo viên chấm xong, bạn có thể quay lại xem sau.'
+      : result.partial ? 'Kỹ năng chưa chấm xong không bị tính là 0.' : null;
   const pool = poolLabel(result.pool);
   const takenAt = result.completedAt ? formatTakenAt(result.completedAt) : '';
 

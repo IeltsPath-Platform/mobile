@@ -157,6 +157,8 @@ export interface WritingSubmission {
   dataChecks?: WritingDataChecks
   taskChecks?: WritingTaskChecks
   revision?: WritingRevision
+  /** The AI could not grade the essay and the server lets the learner send it to a teacher instead. */
+  examinerFallbackAvailable?: boolean
 }
 
 export function getWritingTask(packageVersionId: string, sectionId: string, signal?: AbortSignal) {
