@@ -54,7 +54,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Cho phép IELTSPath truy cập ảnh để chọn ảnh đại diện và ảnh cho thẻ ghi nhớ.",
-          "microphonePermission": false,
+          "microphonePermission": "Cho phép IELTSPath dùng micro để ghi âm câu trả lời Speaking.",
           "cameraPermission": false
         }
       ],
