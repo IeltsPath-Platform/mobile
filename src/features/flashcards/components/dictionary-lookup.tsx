@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Search, Sparkles, X } from 'lucide-react-native';
+import { Check, ChevronRight, Search, Sparkles, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
@@ -23,6 +23,8 @@ export function DictionaryLookup({
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const term = useDebouncedSearch(input);
+  // Saving stays out of the way until the learner long-presses a result.
+  const [revealedId, setRevealedId] = useState<string | null>(null);
 
   const dictionary = useQuery({
     queryKey: ['vocabulary', 'search', term],
@@ -107,15 +109,30 @@ export function DictionaryLookup({
           {senses.length > 0 && (saved.isPending || saved.isError) ? (
             <QueryState pending={saved.isPending} error={saved.error} retry={() => void saved.refetch()} />
           ) : null}
+          {senses.length > 0 ? (
+            <Text className="text-xs text-muted">Nhấn giữ vào một từ để lưu làm thẻ.</Text>
+          ) : null}
           {senses.map((sense) => {
             const isSaved = saved.data?.includes(sense.id) ?? false;
+            const revealed = revealedId === sense.id;
+            const toggleSave = () => setRevealedId(revealed ? null : sense.id);
             return (
-              <View key={sense.id} className="gap-2 rounded-xl bg-canvas p-3">
+              <Pressable
+                key={sense.id}
+                // Keeps the revealed save button reachable on its own by screen readers.
+                accessible={!revealed}
+                accessibilityHint="Nhấn giữ để lưu làm thẻ"
+                accessibilityActions={[{ name: 'longpress', label: 'Lưu làm thẻ' }]}
+                onAccessibilityAction={toggleSave}
+                onLongPress={toggleSave}
+                className="gap-2 rounded-xl bg-canvas p-3"
+              >
                 <View className="flex-row items-center justify-between gap-2">
                   <Text weight="black" className="flex-1 text-base text-accent-deep">
                     {sense.lemma}
                   </Text>
                   {sense.ipa ? <Text className="text-xs text-muted">{sense.ipa}</Text> : null}
+                  {isSaved ? <Check size={16} color={colors.accentDeep} accessibilityLabel="Đã lưu" /> : null}
                 </View>
                 {sense.vietnameseMeaning ? (
                   <Text weight="semibold" className="text-sm">
@@ -128,14 +145,16 @@ export function DictionaryLookup({
                 {sense.exampleSentence ? (
                   <Text className="text-xs italic leading-5 text-muted">{sense.exampleSentence}</Text>
                 ) : null}
-                <Button
-                  variant={isSaved ? 'secondary' : 'primary'}
-                  label={isSaved ? 'Đã lưu vào sổ từ' : 'Lưu nghĩa này vào sổ từ'}
-                  disabled={isSaved || !saved.isSuccess || add.isPending}
-                  loading={add.isPending && add.variables === sense.id}
-                  onPress={() => add.mutate(sense.id)}
-                />
-              </View>
+                {revealed ? (
+                  <Button
+                    variant={isSaved ? 'secondary' : 'primary'}
+                    label={isSaved ? 'Đã lưu làm thẻ' : 'Lưu làm thẻ'}
+                    disabled={isSaved || !saved.isSuccess || add.isPending}
+                    loading={add.isPending && add.variables === sense.id}
+                    onPress={() => add.mutate(sense.id)}
+                  />
+                ) : null}
+              </Pressable>
             );
           })}
           {add.error ? (

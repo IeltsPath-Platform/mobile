@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackHeader } from '@/src/components/navigation/back-header';
 import { Button } from '@/src/components/ui/button';
 import { Text } from '@/src/components/ui/text';
@@ -17,6 +18,7 @@ export default function AddCardsScreen() {
   const { deckId } = useLocalSearchParams<{ deckId: string }>();
   const enabled = useFlashcardAccess();
   const client = useQueryClient();
+  const insets = useSafeAreaInsets();
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState('');
   const cards = useInfiniteQuery({
@@ -129,7 +131,7 @@ export default function AddCardsScreen() {
               ) : undefined
             }
           />
-          <View className="border-t border-line bg-canvas p-5">
+          <View className="border-t border-line bg-canvas px-5 pt-4" style={{ paddingBottom: insets.bottom + 16 }}>
             <Button
               label={`Thêm ${selected.length} thẻ`}
               loading={add.isPending}
