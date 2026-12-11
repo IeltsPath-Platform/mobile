@@ -8,6 +8,7 @@ import { Text } from '@/src/components/ui/text';
 import { notebookApi } from '@/src/features/flashcards/notebook-api';
 import { useDebouncedSearch } from '@/src/features/flashcards/queries';
 import { vocabApi } from '@/src/features/vocab/api';
+import { CODE_KEYBOARD } from '@/src/lib/code-keyboard';
 import { colors } from '@/src/theme';
 import { QueryState } from './query-state';
 
@@ -88,6 +89,7 @@ export function DictionaryLookup({
             autoFocus
             autoCapitalize="none"
             autoCorrect={false}
+            keyboardType={CODE_KEYBOARD}
             maxLength={100}
             returnKeyType="search"
             placeholder="Nhập từ tiếng Anh, ví dụ: achieve"

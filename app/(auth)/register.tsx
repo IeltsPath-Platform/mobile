@@ -12,6 +12,7 @@ import { AuthScreen } from '@/src/features/auth/components/auth-screen';
 import { GoogleSignInButton } from '@/src/features/auth/components/google-sign-in-button';
 import { applyApiError } from '@/src/features/auth/form-errors';
 import { registerSchema, type RegisterInput } from '@/src/features/auth/schemas';
+import { EMAIL_KEYBOARD } from '@/src/lib/code-keyboard';
 
 export default function RegisterScreen() {
   const { signUp } = useAuth();
@@ -79,7 +80,7 @@ export default function RegisterScreen() {
             onChangeText={onChange}
             onBlur={onBlur}
             error={errors.email?.message}
-            keyboardType="email-address"
+            keyboardType={EMAIL_KEYBOARD}
             autoCapitalize="none"
             autoComplete="email"
             textContentType="emailAddress"

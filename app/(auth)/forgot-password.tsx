@@ -12,6 +12,7 @@ import { AuthScreen } from '@/src/features/auth/components/auth-screen';
 import { applyApiError } from '@/src/features/auth/form-errors';
 import { forgotPasswordSchema, type ForgotPasswordInput } from '@/src/features/auth/schemas';
 import { ApiError } from '@/src/lib/api-client';
+import { EMAIL_KEYBOARD } from '@/src/lib/code-keyboard';
 
 // Same text whether or not the email is registered, so the screen never confirms which accounts exist.
 const RESET_SENT_MESSAGE = 'Nếu email này đã đăng ký, mã đặt lại mật khẩu sẽ được gửi tới hộp thư của bạn trong vài phút.';
@@ -62,7 +63,7 @@ export default function ForgotPasswordScreen() {
             onChangeText={onChange}
             onBlur={onBlur}
             error={errors.email?.message}
-            keyboardType="email-address"
+            keyboardType={EMAIL_KEYBOARD}
             autoCapitalize="none"
             autoComplete="email"
             textContentType="emailAddress"

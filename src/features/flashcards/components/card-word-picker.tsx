@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { Text } from '@/src/components/ui/text';
 import { useDebouncedSearch } from '@/src/features/flashcards/queries';
 import { vocabApi } from '@/src/features/vocab/api';
+import { CODE_KEYBOARD } from '@/src/lib/code-keyboard';
 import { colors } from '@/src/theme';
 
 export type PickedSense = {
@@ -51,6 +52,7 @@ export function CardWordPicker({
           accessibilityLabel="Tìm từ vựng tiếng Anh"
           autoCapitalize="none"
           autoCorrect={false}
+          keyboardType={CODE_KEYBOARD}
           returnKeyType="search"
           className="min-h-12 flex-1 px-2 text-base text-ink"
         />

@@ -1,7 +1,8 @@
 import { forwardRef, useState } from 'react';
-import { Pressable, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
+import { Platform, Pressable, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 import { Eye, EyeOff } from 'lucide-react-native';
 
+import { CODE_KEYBOARD } from '@/src/lib/code-keyboard';
 import { useTheme } from '@/src/theme/app-theme';
 import { colors, fonts } from '@/src/theme';
 
@@ -23,6 +24,8 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
   const isSecure = secureToggle ? hidden : secureTextEntry;
+  // A password being shown is plain text to the keyboard, which would apply Telex to it and suggest words from it.
+  const revealed = secureToggle && !hidden;
   const frame = error ? colors.danger : focused ? colors.accent : colors.line;
 
   return (
@@ -38,12 +41,16 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
           backgroundColor: focused ? colors.surface : colors.surfaceTint,
         }}>
         <TextInput
+          // Android mixes up the flags when secureTextEntry and keyboardType change together and the keyboard no longer
+          // opens, so showing or hiding the password mounts a new input, focused if the old one was.
+          key={Platform.OS === 'android' && revealed ? 'revealed' : 'input'}
+          autoFocus={secureToggle && focused}
           ref={ref}
           className="flex-1 py-3 text-base text-ink"
           style={{ fontFamily: fonts.medium ?? fonts.regular, fontSize: Math.round(17 * fontScale) }}
           placeholderTextColor={colors.muted}
           selectionColor={colors.accentDeep}
-          secureTextEntry={isSecure}
+          {...(revealed ? { keyboardType: CODE_KEYBOARD } : { secureTextEntry: isSecure })}
           accessibilityLabel={label}
           accessibilityHint={error ?? hint}
           onFocus={(event) => {

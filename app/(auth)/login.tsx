@@ -4,6 +4,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { View, type TextInputInstance } from 'react-native';
 
 import { ApiError } from '@/src/lib/api-client';
+import { EMAIL_KEYBOARD } from '@/src/lib/code-keyboard';
 import { haptics } from '@/src/lib/haptics';
 import { Button } from '@/src/components/ui/button';
 import { FormAlert } from '@/src/components/ui/form-alert';
@@ -71,7 +72,7 @@ export default function LoginScreen() {
             onChangeText={onChange}
             onBlur={onBlur}
             error={errors.email?.message}
-            keyboardType="email-address"
+            keyboardType={EMAIL_KEYBOARD}
             autoCapitalize="none"
             autoComplete="email"
             textContentType="emailAddress"
