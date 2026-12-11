@@ -51,6 +51,7 @@ export function MemberRow({
 }) {
   const isHost = member.userId === hostUserId;
   const ready = member.status === 'READY';
+  const state = member.status === 'DISCONNECTED' ? 'Mất kết nối' : ready ? (isHost ? 'Sẵn sàng' : 'Đã sẵn sàng') : isHost ? '' : 'Đang chờ';
   return (
     <View className="min-h-[64px] flex-row items-center rounded-2xl border border-line bg-surface px-4">
       <View className="h-11 w-11 items-center justify-center rounded-full" style={{ backgroundColor: isHost ? colors.warmSoft : colors.accentSoft }}>
@@ -66,7 +67,7 @@ export function MemberRow({
           {isMe ? ' (Bạn)' : ''}
         </Text>
         <Text className="text-xs" style={{ color: ready ? colors.success : colors.muted }}>
-          {isHost ? (ready ? 'Chủ phòng · Sẵn sàng' : 'Chủ phòng') : ready ? 'Đã sẵn sàng' : 'Đang chờ'}
+          {[isHost ? 'Chủ phòng' : '', state].filter(Boolean).join(' · ')}
         </Text>
       </View>
       {ready ? <Check size={20} color={colors.success} strokeWidth={3} /> : null}

@@ -17,7 +17,11 @@ const MIN_TILE = 20;
 function ShakeRow({ shakeKey, gap, children }: { shakeKey: number; gap: number; children: React.ReactNode }) {
   const reduceMotion = useReducedMotion();
   const x = useSharedValue(0);
+  // A row that mounts after an earlier rejection must not replay that shake.
+  const handledKey = useRef(shakeKey);
   useEffect(() => {
+    if (shakeKey === handledKey.current) return;
+    handledKey.current = shakeKey;
     if (!shakeKey || reduceMotion) return;
     x.value = withSequence(
       withTiming(-9, { duration: 50 }),
@@ -71,7 +75,8 @@ export const WordlyBoard = memo(function WordlyBoard({
         showsVerticalScrollIndicator={false}
         bounces={false}
       >
-        <View style={{ gap: 10 }} accessibilityLabel={`Bảng đoán, đã dùng ${word.attemptsUsed} trên ${word.maxAttempts} lượt`}>
+        {/* Keyed by word: tiles keep their graded colour, which must not leak into the next word. */}
+        <View key={word.playerWordId} style={{ gap: 10 }} accessibilityLabel={`Bảng đoán, đã dùng ${word.attemptsUsed} trên ${word.maxAttempts} lượt`}>
           {Array.from({ length: rows }, (_, row) => {
             const past = word.guesses[row];
             const isActive = row === activeRow;

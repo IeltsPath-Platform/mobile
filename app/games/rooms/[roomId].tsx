@@ -15,6 +15,8 @@ import { GAME_META, GAMES_HOME, gameTone, matchRoute, resultRoute, toGameKind } 
 import { MemberRow, RoomCodeCard, RoomSettingsCard } from '@/src/features/games/room/room-parts';
 import type { GameEvent, GameRoom } from '@/src/features/games/types';
 import { useGameSocket } from '@/src/features/games/use-game-socket';
+import { useHardwareBack } from '@/src/features/games/use-hardware-back';
+import { safeErrorMessage } from '@/src/lib/error-message';
 import { haptics } from '@/src/lib/haptics';
 import { colors } from '@/src/theme';
 
@@ -161,13 +163,19 @@ export default function GameRoomScreen() {
       ],
     );
 
+  // A closed or unreachable room has nothing to leave: asking the server to leave it fails and would trap the player here.
+  const gone = isGone(query.error) || room?.status === 'CLOSED' || room?.status === 'EXPIRED';
+  const canLeave = !gone && (waiting || room?.status === 'IN_MATCH');
+  const exit = () => router.replace(GAMES_HOME);
+  useHardwareBack(askLeave, canLeave);
+
   const tone = gameTone(kind);
   const inMatch = room?.status === 'IN_MATCH' && room.activeMatchId;
 
   return (
     <View className="flex-1 bg-canvas">
       <View className="flex-row items-center justify-between px-4 pb-2 pt-1">
-        <BackButton onBack={askLeave} label="Rời phòng" />
+        <BackButton onBack={canLeave ? askLeave : exit} label={canLeave ? 'Rời phòng' : 'Về trò chơi'} />
         <Text weight="black" className="text-base">Sảnh {GAME_META[kind].name}</Text>
         <View className="h-11 w-11 items-center justify-center" accessibilityLabel={connected ? 'Đã kết nối' : 'Đang kết nối'}>
           {connected ? <Wifi size={18} color={colors.success} /> : <WifiOff size={18} color={colors.muted} />}
@@ -179,11 +187,19 @@ export default function GameRoomScreen() {
           <ActivityIndicator color={colors.accent} />
           <Text className="mt-3 text-sm text-muted">Đang tải phòng…</Text>
         </View>
-      ) : !room || isGone(query.error) ? (
+      ) : !room || gone ? (
         <View className="m-4 rounded-3xl border border-line bg-surface p-5">
-          <Text weight="bold">Không tải được phòng chơi.</Text>
-          <Text className="mt-2 text-sm text-muted">{query.error?.message ?? 'Có thể phòng đã đóng hoặc mã không hợp lệ.'}</Text>
-          <Button className="mt-4" label="Thử lại" onPress={() => void query.refetch()} />
+          <Text weight="bold">{gone ? 'Phòng này không còn nữa' : 'Không tải được phòng chơi.'}</Text>
+          <Text className="mt-2 text-sm text-muted">
+            {gone
+              ? error || 'Phòng đã đóng hoặc bạn không còn ở trong phòng.'
+              : safeErrorMessage(query.error, 'Kiểm tra mạng rồi thử lại nhé.')}
+          </Text>
+          {gone ? (
+            <Button className="mt-4" label="Về trò chơi" onPress={exit} />
+          ) : (
+            <Button className="mt-4" label="Thử lại" onPress={() => void query.refetch()} />
+          )}
         </View>
       ) : (
         <>

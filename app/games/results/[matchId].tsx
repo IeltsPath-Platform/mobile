@@ -151,7 +151,7 @@ export default function GameResultScreen() {
                         {mine ? 'Bạn' : (player.displayName ?? 'Người chơi')}
                       </Text>
                       <Text className="text-xs text-muted">
-                        {player.wordsSolved} {rocket ? 'câu đúng' : 'từ'} · {player.livesRemaining} mạng
+                        {player.wordsSolved} {rocket ? 'câu đúng' : 'từ'} · {player.status === 'FORFEITED' ? 'Đã rời ván' : `${player.livesRemaining} mạng`}
                       </Text>
                     </View>
                     <Text weight="black" className="text-base" style={{ color: tone.solid }}>

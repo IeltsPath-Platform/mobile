@@ -20,6 +20,7 @@ import { mergeRanking } from '../types';
 import { recordReview } from '../review-log';
 import { applyWordHint, hintUnavailableReason } from '../wordly-hint';
 import { normalizeWordlyGuess } from '../wordly-input';
+import { timedOutReview } from '../wordly-timeout';
 
 type PendingGuess = { wordId: string; guess: string; requestId: string; attemptsUsed: number };
 
@@ -69,14 +70,26 @@ export function useWordlyMatch(matchId: string) {
   const hintRequest = useRef<{ wordId: string; requestId: string } | null>(null);
   const hintInFlight = useRef(false);
 
+  // What is needed to notice a word the clock closed: the last word seen, the ones a guess settled, the server's clock.
+  const lastWord = useRef<CurrentWord | null>(null);
+  const settledWords = useRef(new Set<string>());
+  const serverOffsetRef = useRef(0);
+  const recordTimeout = useCallback(() => {
+    const previous = lastWord.current;
+    const review = timedOutReview(previous, settledWords.current.has(previous?.playerWordId ?? ''), Date.now() + serverOffsetRef.current);
+    if (review) recordReview(matchId, review);
+    return review !== null;
+  }, [matchId]);
+
   // The result can be signalled by the guess response, the socket and polling; navigate once.
   const finished = useRef(false);
   const showResult = useCallback(() => {
     if (finished.current) return;
     finished.current = true;
+    recordTimeout();
     void qc.invalidateQueries({ queryKey: ['games', 'active'] });
     router.replace(resultRoute(matchId, 'WORDLY'));
-  }, [matchId, qc, router]);
+  }, [matchId, qc, recordTimeout, router]);
 
   const match = useQuery({
     queryKey: ['games', 'match', matchId],
@@ -107,6 +120,8 @@ export function useWordlyMatch(matchId: string) {
 
   // Server time minus device time, taken when the answer arrived (`dataUpdatedAt` is the phone's clock at that moment).
   const serverOffset = ranking.data ? Date.parse(ranking.data.serverTime) - ranking.dataUpdatedAt : 0;
+
+  useLayoutEffect(() => { serverOffsetRef.current = serverOffset; });
 
   const onEvent = useCallback(
     (event: GameEvent) => {
@@ -157,6 +172,21 @@ export function useWordlyMatch(matchId: string) {
   useEffect(() => {
     pendingGuess.current = null;
   }, [wordId]);
+
+  // The clock closed the previous word: say so, because the lost life and streak would otherwise change silently.
+  useEffect(() => {
+    if (!word) return;
+    const previous = lastWord.current;
+    if (previous && previous.playerWordId !== word.playerWordId && recordTimeout()) {
+      const lives = word.player.livesRemaining;
+      const lost = lives < previous.player.livesRemaining;
+      setReward((current) => ({ id: (current?.id ?? 0) + 1, kind: 'life', title: 'Hết giờ!', subtitle: lost ? `Mất 1 mạng, còn ${lives} mạng` : undefined }));
+      if (lost) setDamage((current) => current + 1);
+      haptics.error();
+      void sound.play('wrong');
+    }
+    lastWord.current = word;
+  }, [word, recordTimeout]);
 
   // A pending guess resolves once the server counts the attempt.
   useEffect(() => {
@@ -283,6 +313,7 @@ export function useWordlyMatch(matchId: string) {
         setGuessPending(false);
         celebrate(word, accepted, solved);
         if (accepted.wordStatus !== 'ACTIVE') {
+          settledWords.current.add(word.playerWordId);
           // The word is over: keep it for the result screen. The server only reveals the answer when it was solved.
           const tries = [...word.guesses.map((item) => item.guess), accepted.guess];
           recordReview(matchId, {
