@@ -60,6 +60,8 @@ Wordly:
 - Bảng xếp hạng ghi "Đã rời ván" cho người bỏ ván; sảnh ghi "Mất kết nối" cho người rớt mạng, và tự mất khi kết nối lại.
 
 Khác:
+- Lịch sử: khi làm mới thất bại mà vẫn còn danh sách cũ, giờ hiện "Chưa cập nhật được. Bạn đang xem danh sách đã tải trước đó." kèm nút "Thử lại". Tải thêm trang thất bại cũng có nút thử lại ở tab 4 kỹ năng, khóa học, kiến thức và giáo viên chấm (chưa thử trên máy).
+- Lịch sử: màu trạng thái ở giao diện Tối không còn dùng nhầm màu của giao diện Sáng.
 - Lịch sử Speaking hiện tên đề và Part như web, thay cho tên chung.
 - Ô tra từ điển và ô chọn từ khi tạo thẻ không còn bị Telex đổi chữ (ô chọn từ chưa thử trên máy).
 - Từ điển: kết quả vẫn liệt kê như cũ; nút "Lưu làm thẻ" chỉ hiện dưới từ được nhấn giữ.
@@ -73,7 +75,7 @@ Khác:
 
 Đã test và đạt ở lượt cuối: Wordly một người (gợi ý, hết giờ) và nhiều người (tạo/vào phòng, đổi thiết lập, mời ra, sẵn sàng, điểm trực tiếp, đối thủ bỏ ván, xếp hạng), mã kích hoạt (hợp lệ, đã dùng, sai, vượt trần ví 1000 point), Listening "Thi thật", phiên bị thu hồi từ thiết bị khác, cỡ chữ Lớn ở Hôm nay/Writing/Speaking.
 
-Trên bản build mới: Speaking (giọng giám khảo, ghi âm 4 câu, nghe lại, gửi giáo viên, nghe lại bản đã tải lên), nộp bài Reading, rớt mạng rồi nối lại ở sảnh Wordly, xóa một thông báo, hộp thoại "Xóa đã đọc" (bấm Hủy), chặn tài khoản giáo viên. Lịch sử: cả 5 tab, bộ lọc Đã chấm/Đang chờ, mở bài của cả 4 kỹ năng (điểm khớp danh sách), mất mạng vẫn giữ danh sách.
+Trên bản build mới: Speaking (giọng giám khảo, ghi âm 4 câu, nghe lại, gửi giáo viên, nghe lại bản đã tải lên), nộp bài Reading, rớt mạng rồi nối lại ở sảnh Wordly, xóa một thông báo, hộp thoại "Xóa đã đọc" (bấm Hủy), chặn tài khoản giáo viên. Lịch sử: cả 5 tab, bộ lọc Đã chấm/Đang chờ, mở bài của cả 4 kỹ năng (điểm khớp danh sách), mất mạng thật (có và chưa có dữ liệu đã tải), có mạng lại rồi bấm "Thử lại".
 
 So với web: Dashboard của `free@` (band và số thông báo khớp; thời gian học sai do A1); với `points@`, kết quả Speaking, sổ từ, số point và band đều khớp. Chưa so từng màn.
 
