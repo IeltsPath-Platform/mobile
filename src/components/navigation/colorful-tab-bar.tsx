@@ -26,9 +26,11 @@ export function ColorfulTabBar({ state, emitter, navigateToTab }: BottomTabBarPr
   const activeRouteKey = state.routes[state.index]?.key;
   const [visibility] = useState(() => new Animated.Value(0));
 
+  // A theme change remounts the screens, which lands them at the top: a bar hidden by scrolling would then have no
+  // scroll event left to bring it back.
   useEffect(() => {
     resetTabBar();
-  }, [activeRouteKey, resetTabBar]);
+  }, [activeRouteKey, isDark, resetTabBar]);
 
   useEffect(() => {
     const animation = Animated.timing(visibility, {
