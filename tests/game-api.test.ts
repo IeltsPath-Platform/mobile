@@ -66,7 +66,7 @@ describe('game API requests', () => {
 
   it('signs every game request in', async () => {
     await gameApi.catalog();
-    await gameApi.wordFilters();
+    await gameApi.wordFilters('WORDLY');
     await gameApi.activeGame();
     for (const [, options] of apiRequestMock.mock.calls) expect(options).toMatchObject({ auth: true });
   });

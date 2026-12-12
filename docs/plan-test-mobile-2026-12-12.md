@@ -61,5 +61,4 @@ Những phần sau không kiểm được bằng unit test. Test tay rồi ghi v
 
 ## 7. Điểm lệch phát hiện khi viết test
 
-- `gameApi.wordFilters()` chưa gửi `gameType=WORDLY`, nên Wordly trên mobile vẫn hiện số từ của mọi độ dài. Backend PR #368 đã nhận tham số này.
 - `normalizeWordlyGuess` bỏ hẳn chữ `đ` thay vì đổi thành `D` (web đổi `đ` thành `D`). Ví dụ gõ "đi" ra "I".
