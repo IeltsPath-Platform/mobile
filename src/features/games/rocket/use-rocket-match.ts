@@ -17,6 +17,7 @@ import { useHardwareBack } from '../use-hardware-back';
 import type { GameEvent, GameRanking, RocketCurrent, RocketRound, RocketRoundResult } from '../types';
 import { mergeRanking } from '../types';
 import { recordReview } from '../review-log';
+import { cutShort } from './cut-short';
 
 type PendingAnswer = { roundId: string; optionId: string; requestId: string };
 
@@ -86,6 +87,28 @@ export function useRocketMatch(matchId: string) {
     refetchInterval: () => (connectedRef.current ? false : 10_000),
   });
 
+  const round = current.data?.round;
+  const { refetch: refetchCurrent } = current;
+  const roundsSeen = useRef(new Map<string, RocketRound>());
+  useEffect(() => {
+    if (round) roundsSeen.current.set(round.roundId, round);
+  }, [round]);
+  // Keep a display-only record of every resolved question for the result screen.
+  const logRound = useCallback(
+    (resolved: RocketRoundResult, read?: Pick<RocketCurrent, 'matchFinished' | 'serverTime'>) => {
+      const seen = roundsSeen.current.get(resolved.roundId);
+      if (!seen || (read && cutShort(seen, resolved, read))) return;
+      const wordOf = (optionId: string | null) => seen.options.find((option) => option.optionId === optionId)?.word ?? null;
+      recordReview(matchId, {
+        id: resolved.roundId,
+        meaning: seen.meaning,
+        correct: resolved.correct,
+        answer: wordOf(resolved.correctOptionId),
+        yours: resolved.correct ? null : (wordOf(resolved.chosenOptionId) ?? 'Hết giờ, chưa chọn'),
+      });
+    },
+    [matchId],
+  );
   const onEvent = useCallback(
     (event: GameEvent) => {
       if (event.match) qc.setQueryData(['games', 'match', matchId], event.match);
@@ -94,7 +117,10 @@ export function useRocketMatch(matchId: string) {
         qc.setQueryData<GameRanking>(['games', 'ranking', matchId], (existing) => mergeRanking(existing ?? null, incoming));
       }
       if (event.type === 'MATCH_FINISHED') {
-        showResult();
+        // The last question's outcome comes only with a round read: take it before leaving, or the review misses it.
+        // A stalled read must not hold the player on a finished match.
+        const lastRead = refetchCurrent().then(({ data }) => { if (data?.lastRoundResult) logRound(data.lastRoundResult, data); });
+        void Promise.race([lastRead, new Promise((resolve) => setTimeout(resolve, 2_000))]).finally(showResult);
         return;
       }
       if (event.type === 'ROOM_CLOSED' || event.type === 'PLAYER_KICKED') setError(event.message ?? 'Phòng chơi đã kết thúc.');
@@ -110,12 +136,11 @@ export function useRocketMatch(matchId: string) {
         void qc.invalidateQueries({ queryKey: ['games', 'ranking', matchId] });
       }
     },
-    [matchId, qc, showResult],
+    [logRound, matchId, qc, refetchCurrent, showResult],
   );
   const connected = useGameSocket(match.data?.roomId ?? null, matchId, onEvent);
   useLayoutEffect(() => { connectedRef.current = connected; });
 
-  const round = current.data?.round;
   // Server time minus device time, taken when the answer arrived (`dataUpdatedAt` is the phone's clock at that moment).
   const offset = current.data?.serverTime ? Date.parse(current.data.serverTime) - current.dataUpdatedAt : 0;
 
@@ -136,7 +161,6 @@ export function useRocketMatch(matchId: string) {
     if (current.data?.matchFinished) showResult();
   }, [current.data?.matchFinished, showResult]);
 
-  const { refetch: refetchCurrent } = current;
   const { refetch: refetchMatch } = match;
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -149,26 +173,6 @@ export function useRocketMatch(matchId: string) {
 
   // Feedback fires once per resolved round.
   const reportedRounds = useRef(new Set<string>());
-  const roundsSeen = useRef(new Map<string, RocketRound>());
-  useEffect(() => {
-    if (round) roundsSeen.current.set(round.roundId, round);
-  }, [round]);
-  // Keep a display-only record of every resolved question for the result screen.
-  const logRound = useCallback(
-    (resolved: RocketRoundResult) => {
-      const seen = roundsSeen.current.get(resolved.roundId);
-      if (!seen) return;
-      const wordOf = (optionId: string | null) => seen.options.find((option) => option.optionId === optionId)?.word ?? null;
-      recordReview(matchId, {
-        id: resolved.roundId,
-        meaning: seen.meaning,
-        correct: resolved.correct,
-        answer: wordOf(resolved.correctOptionId),
-        yours: resolved.correct ? null : (wordOf(resolved.chosenOptionId) ?? 'Hết giờ, chưa chọn'),
-      });
-    },
-    [matchId],
-  );
   const result = current.data?.lastRoundResult;
   const seeded = useRef(false);
   const lastRoundNumber = useRef(0);
@@ -184,7 +188,7 @@ export function useRocketMatch(matchId: string) {
     seeded.current = true;
     if (!result || reportedRounds.current.has(result.roundId)) return;
     reportedRounds.current.add(result.roundId);
-    logRound(result);
+    logRound(result, current.data);
     if (firstLoad) return;
     const next = (kind: Reward['kind'], title: string, subtitle?: string) =>
       setReward((previous) => ({ id: (previous?.id ?? 0) + 1, kind, title, subtitle }));
