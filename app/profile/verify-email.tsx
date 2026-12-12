@@ -14,6 +14,7 @@ import { TextField } from '@/src/components/ui/text-field';
 import { authApi } from '@/src/features/auth/api';
 import { useCurrentUser } from '@/src/features/auth/auth-provider';
 import { ApiError } from '@/src/lib/api-client';
+import { CODE_KEYBOARD } from '@/src/lib/code-keyboard';
 import { colors } from '@/src/theme';
 
 const message = (error: unknown) => (error instanceof ApiError ? error.message : 'Có lỗi xảy ra, vui lòng thử lại.');
@@ -78,6 +79,7 @@ export default function VerifyEmailScreen() {
               {info ? <FormAlert tone="success" message={info} /> : null}
               <TextField
                 label="Mã xác minh"
+                keyboardType={CODE_KEYBOARD}
                 placeholder="Dán mã trong email"
                 value={token}
                 onChangeText={setToken}

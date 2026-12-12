@@ -12,6 +12,7 @@ import { AuthLink } from '@/src/features/auth/components/auth-link';
 import { AuthScreen } from '@/src/features/auth/components/auth-screen';
 import { applyApiError } from '@/src/features/auth/form-errors';
 import { ApiError } from '@/src/lib/api-client';
+import { CODE_KEYBOARD } from '@/src/lib/code-keyboard';
 import { resetPasswordSchema, type ResetPasswordInput } from '@/src/features/auth/schemas';
 
 export default function ResetPasswordScreen() {
@@ -59,6 +60,7 @@ export default function ResetPasswordScreen() {
         render={({ field: { onChange, onBlur, value } }) => (
           <TextField
             label="Mã đặt lại"
+            keyboardType={CODE_KEYBOARD}
             placeholder="Dán mã trong email"
             value={value}
             onChangeText={onChange}
