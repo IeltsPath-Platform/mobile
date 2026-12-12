@@ -28,3 +28,11 @@ export function formatSessionTime(value: string | null | undefined): string {
   const two = (part: number) => String(part).padStart(2, '0');
   return `${two(date.getHours())}:${two(date.getMinutes())} ${two(date.getDate())}/${two(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
+
+/**
+ * When a session was last used. The server only records it when the app renews its sign-in (about once an hour), so for the
+ * device in hand it would look stale: that one is simply in use.
+ */
+export function sessionActivityText(session: { current: boolean; startedAt: string; lastUsedAt: string | null }): string {
+  return session.current ? 'Đang hoạt động' : `Hoạt động gần nhất ${formatSessionTime(session.lastUsedAt ?? session.startedAt)}`;
+}
