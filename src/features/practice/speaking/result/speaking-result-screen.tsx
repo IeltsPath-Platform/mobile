@@ -15,6 +15,7 @@ import { PremiumPlansSheet } from '../../grading/grading-sheets';
 import { ActivateKeySheet } from '@/src/features/billing/activate-key-sheet';
 import type { ActivationProduct } from '@/src/features/billing/products';
 import { useWallet } from '../../grading/use-wallet';
+import { usePremiumStatus } from '../../grading/use-premium-upgrade';
 import { averageBand, splitWeakness, errorLabel, groupErrors, parseSpeakingResult, summaryLine, toneOf, weakestCriteria, weakestWord, type ResultCriterion, type ResultWord, type SpeakingResultView } from '../../model/speaking-result-view';
 import { AiResultReportPanel } from '@/src/features/ai-report/report-panel';
 import { BandIcon, BandScore, SkillBand } from '../../components/skill-band';
@@ -157,6 +158,7 @@ function Notice({ tone, title, text, action }: { tone: 'warn' | 'stop'; title: s
 
 function ResultDetail({ view }: { view: SpeakingResultView }) {
   const wallet = useWallet();
+  const premium = usePremiumStatus();
   const [plansOpen, setPlansOpen] = useState(false);
   const [product, setProduct] = useState<ActivationProduct | null>(null);
   const shown = view.overallBand ?? averageBand(view.criteria);
@@ -166,8 +168,8 @@ function ResultDetail({ view }: { view: SpeakingResultView }) {
       <View className="flex-row gap-2.5 rounded-2xl px-3.5 py-3" style={{ backgroundColor: colors.accentSoft }}>
         <Info size={18} color={colors.accentDeep} />
         <View className="flex-1">
-          <Text className="text-sm leading-5 text-ink"><Text weight="bold">Điểm do AI chấm chỉ mang tính tham khảo.</Text>{view.transcriptWarning ? ' Lần ghi âm này khó nhận dạng nên độ chính xác có thể thấp hơn.' : ''} Muốn nhận xét chính xác hơn, hãy dùng gói Premium để được giáo viên chấm.</Text>
-          <Pressable onPress={() => setPlansOpen(true)} accessibilityRole="button" className="mt-1 self-start py-1"><Text weight="bold" className="text-sm" style={{ color: colors.accentDeep }}>Xem gói Premium ›</Text></Pressable>
+          <Text className="text-sm leading-5 text-ink"><Text weight="bold">Điểm do AI chấm chỉ mang tính tham khảo.</Text>{view.transcriptWarning ? ' Lần ghi âm này khó nhận dạng nên độ chính xác có thể thấp hơn.' : ''}{premium === false ? ' Muốn nhận xét chính xác hơn, hãy dùng gói Premium để được giáo viên chấm.' : ''}</Text>
+          {premium === false ? <Pressable onPress={() => setPlansOpen(true)} accessibilityRole="button" className="mt-1 self-start py-1"><Text weight="bold" className="text-sm" style={{ color: colors.accentDeep }}>Xem gói Premium ›</Text></Pressable> : null}
         </View>
       </View>
       {view.bandLimits.length ? <Note kind="improve" label="Giới hạn band" items={view.bandLimits} /> : null}

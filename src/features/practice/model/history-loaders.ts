@@ -1,42 +1,16 @@
 // Ported from frontend/src/features/practice/history/historyLoaders.ts.
-import { apiRequest } from '@/src/lib/api-client';
-import { queryClient } from '@/src/lib/query-client';
-
 import { getPracticeHistory, searchReadingTests } from '../api/attempts';
 import { listExaminerReviews, type ExaminerReviewItem } from '../api/examiner-reviews';
 import { getMyGradingJobs } from '../api/grading-jobs';
-import { HISTORY_PAGE_SIZE, listSubmissionHistory, type SubmissionHistoryItem } from '../api/history';
+import { HISTORY_PAGE_SIZE, listSubmissionHistory } from '../api/history';
 import { joinReviews } from './examiner-reviews-view';
 import { historyTitleMap, historyTitleRequests } from './history-titles';
-import { courseRow, freeRow, knowledgeRow, practiceRow, type HistoryNames, type HistoryRow, type TeacherOutcome } from './history-view';
+import { freeRow, knowledgeRow, practiceRow, type HistoryRow, type TeacherOutcome } from './history-view';
 
 export interface HistoryPage { rows: HistoryRow[]; hasNext: boolean }
 
-const NAMES_STALE_MS = 5 * 60_000;
 const REVIEW_PAGE_SIZE = 50;
 const MAX_REVIEW_PAGES = 6;
-
-function cachedList<T>(path: string) {
-  return queryClient.fetchQuery({ queryKey: ['practice', 'history-names', path], queryFn: () => apiRequest<T[]>(path, { auth: true }), staleTime: NAMES_STALE_MS }).catch((): T[] => []);
-}
-
-/** The names of the topics and courses a page mentions; a name that cannot be read is left out. */
-async function resolveNames(items: readonly SubmissionHistoryItem[]): Promise<HistoryNames> {
-  const [topics, courses] = await Promise.all([
-    items.some((item) => item.topicId) ? cachedList<{ topicId: string; name: string }>('/api/learning/topics') : Promise.resolve([]),
-    items.some((item) => item.courseId) ? cachedList<{ courseId: string; name: string }>('/api/learning/courses') : Promise.resolve([]),
-  ]);
-  return {
-    topics: new Map(topics.map((topic) => [topic.topicId, topic.name] as const)),
-    courses: new Map(courses.map((course) => [course.courseId, course.name] as const)),
-  };
-}
-
-export async function loadCourseHistory(page: number): Promise<HistoryPage> {
-  const result = await listSubmissionHistory('COURSE', null, page);
-  const names = await resolveNames(result.items);
-  return { rows: result.items.map((item) => courseRow(item, names)), hasNext: result.hasNext };
-}
 
 /**
  * How each answer sent to a teacher stands, by the id of the answer. Learning lists what was sent and Assessment holds the

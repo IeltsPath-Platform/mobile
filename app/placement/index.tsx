@@ -105,7 +105,7 @@ export default function PlacementStartScreen() {
           <ScrollView contentContainerClassName="px-5 pb-6" showsVerticalScrollIndicator={false}>
             <View className="items-center">
               <OwlMascot mood="wave" size={112} />
-              <Text accessibilityRole="header" weight="black" className="mt-4 text-center text-[26px] leading-8">Kiểm tra trình độ</Text>
+              <Text accessibilityRole="header" weight="black" className="mt-4 text-center text-[26px]">Kiểm tra trình độ</Text>
               <Text className="mt-2 text-center text-[15px] leading-6 text-muted">
                 Làm một bài ngắn đủ 4 kỹ năng để biết band hiện tại và nhận gợi ý khóa học phù hợp.
               </Text>

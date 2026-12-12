@@ -9,6 +9,8 @@ import { createRequestId } from '@/src/lib/request-id';
 import { notificationDeviceApi } from './api';
 
 /** Premium was granted, or is ending or has ended. */
+/** The server names no attempt in this notice, so it can only open the list of placement results. */
+export const RESULT_READY = 'assessment.result-ready.v1';
 export const PREMIUM_NOTICE_EVENTS = new Set(['access.subscription-granted.v1', 'access.subscription-expiry-notice.v1']);
 
 const INSTALLATION_ID_KEY = 'ieltspath.notificationInstallationId';
@@ -85,6 +87,8 @@ export function getNotificationRoute(data: Record<string, unknown> | undefined) 
   if (data?.eventType === 'assessment.grading-completed.v1' || data?.eventType === 'assessment.grading-overdue.v1') {
     return { pathname: '/practice/history' as const, params: { tab: 'teacher' } };
   }
+  // A placement test (or a mock exam on the web) has its result: the placement screen lists the learner's results.
+  if (data?.eventType === RESULT_READY) return '/placement' as const;
   // Everything else, community notices sent from the web app included, opens the inbox.
   return '/(tabs)/notifications' as const;
 }

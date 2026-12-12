@@ -151,7 +151,7 @@ export default function WordlyMatchScreen() {
             {hinted ? <Check size={18} color={hintTint} strokeWidth={3} /> : <Lightbulb size={19} color={hintTint} />}
           </Pressable>
         </View>
-        <Text weight="black" className="mt-1 text-3xl leading-9">
+        <Text weight="black" className="mt-1 text-3xl">
           {word.meaning}
         </Text>
         {word.hint?.revealedCell ? (

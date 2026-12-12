@@ -45,8 +45,8 @@ module.exports = {
         lg: ['calc(var(--font-scale, 1) * 1.125rem)', { lineHeight: 'calc(var(--font-scale, 1) * 1.75rem)' }],
         xl: ['calc(var(--font-scale, 1) * 1.25rem)', { lineHeight: 'calc(var(--font-scale, 1) * 1.75rem)' }],
         '2xl': ['calc(var(--font-scale, 1) * 1.5rem)', { lineHeight: 'calc(var(--font-scale, 1) * 2rem)' }],
-        '3xl': ['calc(var(--font-scale, 1) * 1.875rem)', { lineHeight: 'calc(var(--font-scale, 1) * 2.25rem)' }],
-        '4xl': ['calc(var(--font-scale, 1) * 2.25rem)', { lineHeight: 'calc(var(--font-scale, 1) * 2.5rem)' }],
+        '3xl': ['calc(var(--font-scale, 1) * 1.875rem)', { lineHeight: 'calc(var(--font-scale, 1) * 2.5rem)' }],
+        '4xl': ['calc(var(--font-scale, 1) * 2.25rem)', { lineHeight: 'calc(var(--font-scale, 1) * 2.75rem)' }],
       },
       fontFamily: {
         body: [fonts.regular],

@@ -11,6 +11,7 @@ import { useAuth } from '@/src/features/auth/auth-provider';
 import { googleAvailable, requestFreshGoogleIdToken } from '@/src/features/auth/google';
 import { profileApi } from '@/src/features/profile/api';
 import { ApiError } from '@/src/lib/api-client';
+import { CODE_KEYBOARD } from '@/src/lib/code-keyboard';
 import { PASSWORD_HINT, newPasswordError } from '@/src/lib/password-rules';
 
 const describe = (cause: unknown) => (cause instanceof ApiError || cause instanceof Error ? cause.message : 'Có lỗi xảy ra, vui lòng thử lại.');
@@ -95,7 +96,7 @@ export function SetPasswordCard({ email }: { email: string }) {
           <Button variant={sent ? 'secondary' : 'primary'} label={sent ? 'Gửi lại email' : 'Gửi email tạo mật khẩu'} loading={busy === 'send'} disabled={busy !== null} onPress={() => void send()} />
           {sent ? (
             <>
-              <TextField label="Mã trong email" value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false} placeholder="Dán mã trong email" />
+              <TextField label="Mã trong email" keyboardType={CODE_KEYBOARD} value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false} placeholder="Dán mã trong email" />
               <TextField label="Mật khẩu mới" value={password} onChangeText={setPassword} secureToggle autoCapitalize="none" autoCorrect={false} textContentType="newPassword" placeholder={PASSWORD_HINT} />
               <Button label="Tạo mật khẩu" loadingLabel="Đang lưu…" loading={busy === 'save'} disabled={!token.trim() || !password || busy !== null} onPress={() => void saveWithCode()} />
               <Text className="text-xs text-muted">Sau khi tạo mật khẩu, bạn sẽ được đăng xuất để đăng nhập lại.</Text>

@@ -18,19 +18,18 @@ import { listExaminerReviews } from '../api/examiner-reviews';
 import { getMyGradingJobs } from '../api/grading-jobs';
 import { WEB_APP_URL, openOnWeb } from '../api/learning-links';
 import { countReviews, dateText, joinReviews, reviewKindText, reviewRoute, reviewSizeText, viewReviews, type ReviewFilter, type ReviewRow } from '../model/examiner-reviews-view';
-import { loadBankHistory, loadCourseHistory, loadFreeHistory, loadKnowledgeHistory, type HistoryPage } from '../model/history-loaders';
+import { loadBankHistory, loadFreeHistory, loadKnowledgeHistory, type HistoryPage } from '../model/history-loaders';
 import { routeOf, type HistoryRow } from '../model/history-view';
 import { SKILL_META, skillInk } from '../model/skill-meta';
 import { BandIcon, SkillBand } from '../components/skill-band';
 import { AiReportList } from '@/src/features/ai-report/report-list';
 
-export type HistoryTab = 'practice' | 'course' | 'knowledge' | 'teacher' | 'reports';
+export type HistoryTab = 'practice' | 'knowledge' | 'teacher' | 'reports';
 type Skill = 'listening' | 'reading' | 'writing' | 'speaking';
 
 const TABS: { key: HistoryTab; label: string }[] = [
   { key: 'practice', label: 'Luyện 4 kỹ năng' },
   { key: 'teacher', label: 'Giáo viên chấm' },
-  { key: 'course', label: 'Trong khóa học' },
   { key: 'knowledge', label: 'Theo kiến thức' },
   { key: 'reports', label: 'Báo cáo AI' },
 ];
@@ -40,7 +39,7 @@ const SKILLS: { key: Skill; label: string }[] = [
 // A function, not a table: `colors` follows the theme and must be read at render.
 const toneColor = (tone: HistoryRow['tone']) => (tone === 'done' ? colors.success : tone === 'late' ? colors.danger : colors.accentWarm);
 
-/** Every submission in one place: the four skills of the practice bank, teacher reviews, course work and knowledge practice. */
+/** Every submission in one place: the four skills of the practice bank, teacher reviews and knowledge practice. */
 export function HistoryScreen({ initialTab = 'practice', initialSkill = 'listening' }: { initialTab?: HistoryTab; initialSkill?: Skill }) {
   const [tab, setTab] = useState<HistoryTab>(initialTab);
   const [skill, setSkill] = useState<Skill>(initialSkill);
@@ -79,8 +78,6 @@ export function HistoryScreen({ initialTab = 'practice', initialSkill = 'listeni
           </View>
           <RowList key={skill} queryKey={['practice', 'history', skill]} load={(page) => (skill === 'writing' || skill === 'speaking' ? loadFreeHistory(skill === 'writing' ? 'WRITING' : 'SPEAKING', page) : loadBankHistory(skill === 'reading' ? 'READING' : 'LISTENING', page))} empty={`Bạn chưa nộp bài ${SKILLS.find((item) => item.key === skill)?.label} nào`} catalog={`/practice/catalog/${skill}`} />
         </View>
-      ) : tab === 'course' ? (
-        <RowList queryKey={['practice', 'history', 'course']} load={loadCourseHistory} empty="Chưa có bài nộp nào trong khóa học" />
       ) : tab === 'knowledge' ? (
         <RowList queryKey={['practice', 'history', 'knowledge']} load={loadKnowledgeHistory} empty="Chưa có lần luyện theo kiến thức nào" />
       ) : tab === 'reports' ? <AiReportList /> : <TeacherReviews />}

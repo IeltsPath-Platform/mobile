@@ -92,7 +92,7 @@ export function FlipCard({
           >
             <Text
               weight="black"
-              className="mt-3 text-center text-3xl leading-9"
+              className="mt-3 text-center text-3xl"
             >
               {front}
             </Text>
@@ -133,7 +133,7 @@ export function FlipCard({
             ) : null}
             <Text
               weight="extrabold"
-              className="mt-3 text-center text-2xl leading-8 text-accent-deep"
+              className="mt-3 text-center text-2xl text-accent-deep"
             >
               {back}
             </Text>

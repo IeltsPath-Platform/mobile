@@ -10,7 +10,7 @@ import { EmptyState } from '@/src/components/ui/empty-state';
 import { FormAlert } from '@/src/components/ui/form-alert';
 import { Text } from '@/src/components/ui/text';
 import { profileApi, profileQueryKeys, type DeviceSession } from '@/src/features/profile/api';
-import { describeDevice, formatSessionTime } from '@/src/features/profile/session-view';
+import { describeDevice, formatSessionTime, sessionActivityText } from '@/src/features/profile/session-view';
 import { ApiError } from '@/src/lib/api-client';
 import { colors } from '@/src/theme';
 
@@ -74,7 +74,7 @@ export default function SessionsScreen() {
                 </View>
               </View>
               <Text className="text-xs leading-5 text-muted">
-                Đăng nhập lúc {formatSessionTime(session.startedAt)}{'\n'}Hoạt động gần nhất {formatSessionTime(session.lastUsedAt ?? session.startedAt)}{session.ipAddress ? `\nĐịa chỉ IP ${session.ipAddress}` : ''}
+                Đăng nhập lúc {formatSessionTime(session.startedAt)}{'\n'}{sessionActivityText(session)}{session.ipAddress ? `\nĐịa chỉ IP ${session.ipAddress}` : ''}
               </Text>
               {session.current ? null : (
                 <Button variant="secondary" label="Đăng xuất thiết bị này" loading={revokeOne.isPending && revokeOne.variables === session.sessionId} disabled={busy} onPress={() => confirmOne(session)} />

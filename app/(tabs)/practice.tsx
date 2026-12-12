@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
 import { ChevronRight, CircleHelp, Flame, Gamepad2, Rocket, Users } from 'lucide-react-native';
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { Button } from '@/src/components/ui/button';
 import { Card } from '@/src/components/ui/card';
 import { Text } from '@/src/components/ui/text';
 import { useAuth } from '@/src/features/auth/auth-provider';
-import { gameApi } from '@/src/features/games/api';
+import { activeGameRefetch, gameApi } from '@/src/features/games/api';
 import type { GameCatalog } from '@/src/features/games/types';
 import { haptics } from '@/src/lib/haptics';
 import { sound } from '@/src/lib/sound';
@@ -43,12 +43,14 @@ export default function PracticeScreen() {
   const { authEnabled, status } = useAuth();
   const canFetch = authEnabled && status === 'authenticated';
   const catalog = useQuery({ queryKey: ['games', 'catalog'], queryFn: gameApi.catalog, enabled: canFetch, staleTime: 60_000, retry: 1 });
-  const active = useQuery({ queryKey: ['games', 'active'], queryFn: gameApi.activeGame, enabled: canFetch, staleTime: 10_000, retry: 1 });
+  const active = useQuery({ queryKey: ['games', 'active'], queryFn: gameApi.activeGame, enabled: canFetch, staleTime: 10_000, retry: 1, refetchInterval: activeGameRefetch });
   const games = useMemo<GameEntry[]>(
     () => catalog.data?.games.filter((item) => item.gameType === 'WORDLY' || item.gameType === 'ROCKET') ?? [],
     [catalog.data],
   );
   const activeGame = active.data;
+  // Only a pull shows the spinner: the running-game check refetches on a timer.
+  const [pulling, setPulling] = useState(false);
   const activeRoute = activeGame
     ? activeGame.matchId
       ? matchRoute(activeGame.gameType, activeGame.matchId)
@@ -73,10 +75,10 @@ export default function PracticeScreen() {
       refreshControl={
         canFetch ? (
           <RefreshControl
-            refreshing={(catalog.isRefetching || active.isRefetching) && !catalog.isPending}
+            refreshing={pulling}
             onRefresh={() => {
-              void catalog.refetch();
-              void active.refetch();
+              setPulling(true);
+              void Promise.all([catalog.refetch(), active.refetch()]).finally(() => setPulling(false));
             }}
             tintColor={colors.accent}
           />

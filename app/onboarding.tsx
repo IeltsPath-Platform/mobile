@@ -71,7 +71,7 @@ export default function OnboardingScreen() {
       </View>
 
       <ScrollView contentContainerClassName="grow px-5 pb-6 pt-8" showsVerticalScrollIndicator={false}>
-        <Text weight="black" className="text-3xl leading-10" style={{ letterSpacing: -0.6 }}>
+        <Text weight="black" className="text-3xl" style={{ letterSpacing: -0.6 }}>
           {current.prompt}
         </Text>
         <View className="mt-6 gap-3">

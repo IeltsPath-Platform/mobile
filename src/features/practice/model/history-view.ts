@@ -2,7 +2,6 @@
 import { dateText, taskText } from './examiner-reviews-view'
 import type { ReadingHistoryItem } from '../api/attempts'
 import type { SubmissionHistoryItem } from '../api/history'
-const lessonPracticePath = (lessonId: string) => `/learn/lessons/${lessonId}?view=practice`
 const freePracticePath = (attemptId: string) => `/learn/practice/${attemptId}`
 
 /** How a line of the history looks: `done` is a result, `wait` something still being graded, `late` a result that did not pass. */
@@ -21,14 +20,6 @@ export interface HistoryRow {
   href: string | null
   openLabel: string
 }
-
-/** Names the client looked up for the ids of a page; a name that could not be found is simply missing. */
-export interface HistoryNames {
-  topics: ReadonlyMap<string, string>
-  courses: ReadonlyMap<string, string>
-}
-
-export const NO_NAMES: HistoryNames = { topics: new Map(), courses: new Map() }
 
 const SKILL_TEXT: Record<string, string> = { READING: 'Reading', LISTENING: 'Listening', WRITING: 'Writing', SPEAKING: 'Speaking' }
 export const skillText = (skill: string | null | undefined) => SKILL_TEXT[skill ?? ''] ?? 'Bài làm'
@@ -81,51 +72,6 @@ function speakingRow(item: SubmissionHistoryItem, where: string, title: string):
     key: `${item.kind}:${item.id}`, tone: status.tone, mark: status.tone === 'done' ? bandMark(item.band) : null,
     meta: where, title, facts: [`Nộp ${dateText(item.submittedAt)}`], status: status.text, href: speakingPath(item.id),
     openLabel: status.tone === 'done' ? 'Xem nhận xét' : 'Xem bài',
-  }
-}
-
-/** A test taken inside a course: topic test, course test or a practice test milestone. */
-function testRow(item: SubmissionHistoryItem, meta: string, title: string, query: string): HistoryRow {
-  const waiting = item.awaitingExaminer === true
-  return {
-    key: `${item.kind}:${item.id}`, tone: waiting ? 'wait' : 'done', mark: waiting ? null : percentMark(item.percent), meta, title,
-    facts: [`Nộp ${dateText(item.submittedAt)}`], status: waiting ? 'Đang chờ giáo viên chấm' : 'Đã nộp',
-    href: item.attemptId ? `/learn/tests/${item.attemptId}/result${query}` : null, openLabel: 'Xem kết quả',
-  }
-}
-
-/** A lesson's line has no title of its own, so it is named by the topic of its lesson when that is known. */
-function inTopic(item: SubmissionHistoryItem, names: HistoryNames, what: string, fallback: string): string {
-  const topic = item.topicId ? names.topics.get(item.topicId) : undefined
-  return topic ? `${what} trong chủ đề “${topic}”` : fallback
-}
-
-/** A line of the "Trong khóa học" tab. */
-export function courseRow(item: SubmissionHistoryItem, names: HistoryNames = NO_NAMES): HistoryRow {
-  switch (item.kind) {
-    case 'PRACTICE': {
-      const total = item.totalCount ?? 0
-      const correct = item.correctCount ?? 0
-      const passed = item.passed === true
-      return {
-        key: `${item.kind}:${item.id}`, tone: passed ? 'done' : 'late', mark: total > 0 ? percentMark((correct / total) * 100) : null,
-        meta: `Practice · ${skillText(item.skill)}`, title: inTopic(item, names, 'Practice', 'Practice của bài học'),
-        facts: [`Nộp ${dateText(item.submittedAt)}`, ...(total > 0 ? [`Đúng ${correct}/${total} câu`] : [])],
-        status: passed ? 'Đạt' : 'Chưa đạt', href: item.lessonId ? lessonPracticePath(item.lessonId) : null, openLabel: 'Xem bài học',
-      }
-    }
-    case 'WRITING': return essayRow(item, 'Writing trong bài học')
-    case 'SPEAKING': return speakingRow(item, 'Speaking trong bài học', inTopic(item, names, 'Speaking', 'Bài Speaking trong bài học'))
-    case 'TOPIC_TEST':
-      return testRow(item, 'Thi topic', (item.topicId && names.topics.get(item.topicId)) || 'Bài thi topic', item.topicId ? `?topic=${item.topicId}` : '')
-    case 'COURSE_TEST':
-      return testRow(item, 'Thi cuối khóa', (item.courseId && names.courses.get(item.courseId)) || 'Bài thi cuối khóa', item.courseId ? `?course=${item.courseId}` : '')
-    case 'PRACTICE_TEST':
-      return testRow(item, 'Practice test của khóa', (item.courseId && names.courses.get(item.courseId)) || 'Practice test của khóa',
-        item.courseId ? `?course=${item.courseId}&practice=1` : '')
-    default:
-      return { key: `${item.kind}:${item.id}`, tone: 'done', mark: null, meta: 'Bài nộp', title: 'Bài nộp trong khóa học', facts: [`Nộp ${dateText(item.submittedAt)}`],
-        status: 'Đã nộp', href: null, openLabel: 'Xem' }
   }
 }
 

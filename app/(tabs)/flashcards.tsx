@@ -222,11 +222,14 @@ export default function FlashcardsScreen() {
                       onPress={() => router.push('/flashcards/study')}
                     />
                   ) : null}
-                  <QueryState
-                    pending={due.isPending}
-                    error={due.error}
-                    retry={() => void due.refetch()}
-                  />
+                  {/* The error text is red: it needs a neutral backdrop on the coloured banner. */}
+                  <View className={due.error ? 'mt-3 rounded-2xl bg-surface px-3' : undefined}>
+                    <QueryState
+                      pending={due.isPending}
+                      error={due.error}
+                      retry={() => void due.refetch()}
+                    />
+                  </View>
                 </View>
               </View>
             ) : (

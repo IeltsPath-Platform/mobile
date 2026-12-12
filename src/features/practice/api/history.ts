@@ -35,8 +35,6 @@ export const submissionHistoryItemSchema = z.object({
   knowledgePointId: z.guid().nullish(),
   knowledgePointCode: z.string().nullish(),
   knowledgePointName: z.string().nullish(),
-  /** TOPIC_TEST and PRACTICE_TEST only: part of the test still waits for a teacher, so there is no score (percent is null) yet. */
-  awaitingExaminer: z.boolean().nullish(),
 })
 export type SubmissionHistoryItem = z.infer<typeof submissionHistoryItemSchema>
 

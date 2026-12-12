@@ -115,7 +115,7 @@ export default function RocketMatchScreen() {
               <Text weight="bold" className="text-center text-[11px] uppercase tracking-widest text-muted">
                 Chọn từ đúng nghĩa
               </Text>
-              <Text weight="black" className="mt-2 text-center text-2xl leading-8">
+              <Text weight="black" className="mt-2 text-center text-2xl">
                 {round.meaning}
               </Text>
             </View>
