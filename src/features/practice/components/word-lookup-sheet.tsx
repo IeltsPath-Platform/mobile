@@ -11,6 +11,7 @@ import { notebookApi } from '@/src/features/flashcards/notebook-api';
 import { colors } from '@/src/theme';
 
 import { lookupWord, type WordEntry } from '../api/word-lookup';
+import { notebookSaveError } from '../model/notebook-save-error';
 import { bareWord, lookupWords } from '../model/tokens';
 import { Sheet } from '@/src/components/ui/sheet';
 
@@ -139,6 +140,7 @@ function SaveButton({ notebook, senseId }: { notebook: Notebook; senseId: string
   // A meaning the library cannot name by id cannot be saved: show nothing rather than a button that fails.
   if (!senseId) return null;
   const isSaved = saved.data?.includes(senseId) ?? false;
+  const failure = add.isError && add.variables === senseId ? notebookSaveError(add.error) : null;
   const saving = add.isPending && add.variables === senseId;
   return (
     <View className="mt-3 gap-1.5">
@@ -146,12 +148,12 @@ function SaveButton({ notebook, senseId }: { notebook: Notebook; senseId: string
         variant={isSaved ? 'secondary' : 'primary'}
         label={isSaved ? 'Đã lưu vào sổ từ' : 'Lưu vào sổ từ'}
         icon={isSaved ? <Check size={17} color={colors.success} strokeWidth={3} /> : <BookmarkPlus size={17} color={colors.onAccent} />}
-        disabled={isSaved || saved.isPending || saved.isError}
+        disabled={isSaved || failure?.retryable === false || saved.isPending || saved.isError}
         loading={saving}
         onPress={() => add.mutate(senseId)}
         accessibilityLabel={isSaved ? 'Đã lưu nghĩa này vào sổ từ' : 'Lưu nghĩa này vào sổ từ'}
       />
-      {add.isError && add.variables === senseId ? <Text className="text-xs text-danger">Chưa lưu được. Hãy thử lại.</Text> : null}
+      {failure ? <Text className="text-xs text-danger">{failure.message}</Text> : null}
       {saved.isError ? <Text className="text-xs text-muted">Chưa kiểm tra được sổ từ lúc này.</Text> : null}
     </View>
   );
