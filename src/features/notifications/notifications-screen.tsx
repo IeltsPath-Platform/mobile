@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Bell, CheckCheck, Settings, Trash2 } from 'lucide-react-native';
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, RefreshControl, SectionList, View } from 'react-native';
 
 import { useTabBarScrollHandler } from '@/src/components/navigation/tab-reselect-context';
@@ -160,6 +160,14 @@ export function NotificationsScreen() {
     void queryClient.invalidateQueries({ queryKey: notificationsKey }, { cancelRefetch: false });
     void queryClient.invalidateQueries({ queryKey: unreadKey }, { cancelRefetch: false });
   }, [queryClient]));
+
+  // A notification that arrives while the tab is open raises the badge: bring it into the list without a pull.
+  const seenUnread = useRef(unread.data?.count);
+  useEffect(() => {
+    const before = seenUnread.current;
+    seenUnread.current = unread.data?.count;
+    if (before !== undefined && unreadCount > before) void queryClient.invalidateQueries({ queryKey: notificationsKey }, { cancelRefetch: false });
+  }, [queryClient, unread.data?.count, unreadCount]);
 
   const sections = useMemo(() => {
     const all = list.data?.pages.flat() ?? [];
