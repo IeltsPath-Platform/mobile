@@ -4,7 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { useAuth } from '@/src/features/auth/auth-provider';
 
-import { gameApi } from '../api';
+import { activeGameRefetch, gameApi } from '../api';
 import { gameErrorMessage } from '../errors';
 import { matchRoute, roomRoute, toGameKind, type GameKind } from '../game-meta';
 import { isGameAvailable, type PlayerMode, type PlayMode } from '../types';
@@ -21,7 +21,7 @@ export function useGameSetup() {
   const enabled = auth.authEnabled && auth.status === 'authenticated';
 
   const catalog = useQuery({ queryKey: ['games', 'catalog'], queryFn: gameApi.catalog, enabled, staleTime: 30_000, retry: 1 });
-  const active = useQuery({ queryKey: ['games', 'active'], queryFn: gameApi.activeGame, enabled, staleTime: 10_000, retry: 1 });
+  const active = useQuery({ queryKey: ['games', 'active'], queryFn: gameApi.activeGame, enabled, staleTime: 10_000, retry: 1, refetchInterval: activeGameRefetch });
 
   const requestedKind = parseKind(params.gameType);
   const [kind, setKind] = useState<GameKind | null>(requestedKind);

@@ -27,6 +27,12 @@ import type { GameKind } from './game-meta';
 const room = (id: string) => `/api/games/rooms/${encodeURIComponent(id)}`;
 const match = (id: string) => `/api/games/matches/${encodeURIComponent(id)}`;
 
+/**
+ * Keeps asking while a game is reported: the server closes an unattended room on its own, and a banner
+ * left behind would block starting a new game.
+ */
+export const activeGameRefetch = (query: { state: { data?: unknown } }) => (query.state.data ? 10_000 : false);
+
 export const gameApi = {
   catalog: () => apiRequest<GameCatalog>('/api/games/catalog', { auth: true }),
   /** Counts only the words the game can use (Wordly answers are 3 to 7 letters); servers without the parameter ignore it. */
