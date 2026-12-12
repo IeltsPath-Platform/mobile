@@ -14,10 +14,13 @@ describe('getNotificationRoute', () => {
     expect(getNotificationRoute({ eventType: 'access.subscription-expiry-notice.v1' })).toBe('/(tabs)/account');
   });
 
+  it('opens the placement results for a result that is ready', () => {
+    expect(getNotificationRoute({ eventType: 'assessment.result-ready.v1' })).toBe('/placement');
+  });
+
   it('keeps the other notices where they were', () => {
     expect(getNotificationRoute({ eventType: 'library.vocabulary-review-due.v1' })).toBe('/(tabs)/flashcards');
     expect(getNotificationRoute({ eventType: 'assessment.grading-completed.v1' })).toEqual({ pathname: '/practice/history', params: { tab: 'teacher' } });
-    expect(getNotificationRoute({ eventType: 'assessment.result-ready.v1' })).toBe('/(tabs)/notifications');
     expect(getNotificationRoute(undefined)).toBe('/(tabs)/notifications');
   });
 });
