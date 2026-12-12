@@ -30,7 +30,7 @@ export function AuthScreen({ title, description, children, actions, footer }: Au
           <View className="w-full max-w-[27rem] self-center">
             <View className="flex-row items-center gap-3">
               <View className="flex-1">
-                <Text accessibilityRole="header" weight="black" className="text-[28px] leading-9">
+                <Text accessibilityRole="header" weight="black" className="text-[28px]">
                   {title}
                 </Text>
                 {description ? <Text className="mt-1 text-base leading-6 text-muted">{description}</Text> : null}

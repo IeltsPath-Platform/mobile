@@ -95,11 +95,11 @@ export default function DeleteAccountScreen() {
         </View>
 
         {days != null ? (
-          <Text weight="black" className="mt-6 text-center text-[28px] leading-9">
+          <Text weight="black" className="mt-6 text-center text-[28px]">
             {days === 1 ? 'Mình mới quen nhau hôm nay mà…' : `Mình đã học cùng nhau ${days} ngày rồi…`}
           </Text>
         ) : (
-          <Text weight="black" className="mt-6 text-center text-[28px] leading-9">Bạn muốn xóa tài khoản?</Text>
+          <Text weight="black" className="mt-6 text-center text-[28px]">Bạn muốn xóa tài khoản?</Text>
         )}
         <Text className="mt-3 text-center text-base leading-6 text-muted">{summary}</Text>
         <Text className="mt-6 text-center text-xs leading-5 text-muted" style={{ opacity: 0.8 }}>{DELETION_KEPT_NOTE}</Text>

@@ -147,7 +147,7 @@ export function SpeakingRoom({ task, parts, initialIndex, timed }: Props) {
               </View>
             ) : null}
             {textVisible ? (
-              <Text weight="black" className="mt-4 text-center text-2xl leading-8 text-ink" accessibilityRole="header">{cue.topic}</Text>
+              <Text weight="black" className="mt-4 text-center text-2xl text-ink" accessibilityRole="header">{cue.topic}</Text>
             ) : (
               <View className="mt-4 items-center gap-2 rounded-2xl px-4 py-5" style={{ backgroundColor: colors.canvas }}>
                 <Ear size={28} color={colors.skill.speaking} />
