@@ -22,13 +22,16 @@ import type {
   WordFilterSelection,
   WordlyResult,
 } from './types';
+import type { GameKind } from './game-meta';
 
 const room = (id: string) => `/api/games/rooms/${encodeURIComponent(id)}`;
 const match = (id: string) => `/api/games/matches/${encodeURIComponent(id)}`;
 
 export const gameApi = {
   catalog: () => apiRequest<GameCatalog>('/api/games/catalog', { auth: true }),
-  wordFilters: () => apiRequest<WordFilters>('/api/games/word-filters', { auth: true }),
+  /** Counts only the words the game can use (Wordly answers are 3 to 7 letters); servers without the parameter ignore it. */
+  wordFilters: (gameType: GameKind) =>
+    apiRequest<WordFilters>(`/api/games/word-filters?gameType=${gameType}`, { auth: true }),
   activeGame: () => apiRequest<ActiveGame | null>('/api/games/me/active-game', { auth: true }),
   leaveActiveGame: () =>
     apiRequest<void>('/api/games/me/active-game/leave', { method: 'POST', auth: true }),

@@ -21,11 +21,17 @@ export function useGameSetup() {
   const enabled = auth.authEnabled && auth.status === 'authenticated';
 
   const catalog = useQuery({ queryKey: ['games', 'catalog'], queryFn: gameApi.catalog, enabled, staleTime: 30_000, retry: 1 });
-  const filters = useQuery({ queryKey: ['games', 'word-filters'], queryFn: gameApi.wordFilters, enabled, staleTime: 60_000, retry: 1 });
   const active = useQuery({ queryKey: ['games', 'active'], queryFn: gameApi.activeGame, enabled, staleTime: 10_000, retry: 1 });
 
   const requestedKind = parseKind(params.gameType);
   const [kind, setKind] = useState<GameKind | null>(requestedKind);
+  const filters = useQuery({
+    queryKey: ['games', 'word-filters', kind],
+    queryFn: () => gameApi.wordFilters(kind!),
+    enabled: enabled && kind !== null,
+    staleTime: 60_000,
+    retry: 1,
+  });
   const [mode, setMode] = useState<PlayerMode>(params.playerMode === 'MULTIPLAYER' ? 'MULTIPLAYER' : 'SOLO');
   const [playMode, setPlayMode] = useState<PlayMode>('FINITE');
   const [lives, setLives] = useState(5);
