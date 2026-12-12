@@ -1,4 +1,4 @@
-# Danh sách cần sửa: Backend và Mobile (11/12/2026)
+# Danh sách cần sửa: Backend và Mobile (11/12/2026, cập nhật 12/12)
 
 Nguồn: kết quả test trên điện thoại thật (xem `qa-report-2026-12-11.md`) và chi tiết yêu cầu BE (`backend-requests-2026-12-11.md`).
 Mức ưu tiên: **P1** = ảnh hưởng người dùng thật / chặn phát hành, **P2** = nên sửa sớm, **P3** = cải thiện.
@@ -9,7 +9,7 @@ Mức ưu tiên: **P1** = ảnh hưởng người dùng thật / chặn phát h�
 
 | # | Ưu tiên | Vấn đề | Bằng chứng | Đề xuất |
 |---|---|---|---|---|
-| A1 | P1 | `study-sessions` trả 500, nên thời gian học luôn bằng 0 | 11/11 lần mobile gọi đều 500; web của `free@` hiện "Tổng thời gian học 0m" | Đưa `timezones.zoneOf(user)` (`StartStudySessionUseCase.java:43`) ra ngoài transaction. `GET /api/learning/me/quests` 500 vì cùng lý do |
+| A1 | P1 | `study-sessions` trả 500, nên thời gian học không được ghi | Vẫn còn ở `dev` `e016b98e` (12/12): learning-service chạy `LEARNING_REMOTE_CALL_GUARD=FAIL` (`docker-compose.yml:294`), còn `StudyTimezones.zoneOf` được gọi trong transaction | Đưa `zoneOf` ra ngoài transaction. Tạm thời trước demo: đặt biến thành `COUNT` rồi tạo lại learning-service (PowerShell, trong `backend`: `$env:LEARNING_REMOTE_CALL_GUARD='COUNT'; docker compose up -d --no-deps learning-service`). `GET /api/learning/me/quests` 500 vì cùng lý do |
 | A2 | P3 (chỉ web) | Lịch sử "Trong khóa học": bài Writing giáo viên đã chấm vẫn trả `AWAITING_EXAMINER`, band `null` | `JdbcSubmissionHistoryRepository.java`: nhánh Speaking của khóa học đã ghép kết quả giáo viên, nhánh Writing thì chưa. Mobile đã bỏ tab này (B10), nên chỉ web bị ảnh hưởng (`historyLoaders.ts`) | Web tự ghép như tab luyện tự do, hoặc BE ghép khi đọc lịch sử như nhánh Speaking. Không đổi trạng thái lưu của bài nộp |
 | A3 | P1 | API chạy HTTP, không HTTPS | Dev dùng `http://localhost:8080` | Bản phát hành cần HTTPS (Android chặn cleartext) |
 | A4 | P1 | Chưa có URL công khai cho `/privacy` và `/account/delete` | Web nhánh `dev` đã có nội dung chính sách (PR #170), chưa vào `main`. Store yêu cầu cả hai đường dẫn | Đưa web lên địa chỉ HTTPS công khai và cho biết địa chỉ để điền `EXPO_PUBLIC_WEB_APP_URL` |
@@ -22,6 +22,10 @@ Mức ưu tiên: **P1** = ảnh hưởng người dùng thật / chặn phát h�
 | A11 | Xong ở `dev` | Cách gọi "giáo viên" và "giám khảo" không thống nhất | BE `9a60c078` (12/12): chữ người học đọc thống nhất là "giáo viên" | Mobile không phải sửa |
 | A12 | P3 | FCM (push) chưa cấu hình | Chưa nhận push thật | Cấu hình khóa FCM, mobile chỉ cần token |
 | A13 | P3 | Gọi sai phương thức trả 500 | `DELETE /api/games/rooms/{id}/members/{userId}` (không có route) trả 500 | Trả 404 hoặc 405 |
+| A14 | P3 | Tra từ trả cả từ đang ẩn (INACTIVE), lưu vào sổ từ thì 404 | Reading, từ "kerosene" | Tra từ bỏ từ đang ẩn, hoặc sổ từ nhận. Mobile đã báo đúng lý do (B14) |
+| A15 | P3 | Reading Test 10, Passage 3: lời dẫn ghi "Questions 1–8" trong khi câu là 17–24 | Thấy trên máy | Sửa dữ liệu đề |
+| A16 | P3 | Kiểm tra trình độ nhận bài viết không đủ số từ tối thiểu | Nộp được | Quyết định sản phẩm: chặn hay chỉ cảnh báo |
+| A17 | P3 | AI chấm xong không sinh thông báo, trong khi màn trống Thông báo gợi ý sẽ báo khi có điểm | Chấm AI Writing/Speaking, hộp thư không đổi | Sinh thông báo, hoặc mobile đổi câu chữ |
 
 Ghi chú hợp đồng: app phải chạy với BE `main`; nếu BE chưa có cờ "AI chấm lỗi → giáo viên" thì mobile ẩn tính năng đó (đã làm).
 
@@ -43,9 +47,19 @@ Không mục nào phải đợi Backend. Đối chiếu lại với code BE thì
 | B8 | **Đã sửa** | App chưa có liên kết tới chính sách bảo mật | Hồ sơ > "Chính sách bảo mật". Khi chưa có `EXPO_PUBLIC_WEB_APP_URL`, bấm vào chỉ hiện thông báo kèm email hỗ trợ, nên **phải điền địa chỉ trước khi phát hành**. Màn xóa tài khoản ghi thêm thời hạn giữ nhật ký bảo mật |
 | B9 | **Đã sửa**, phát hành cùng BE | Lượt giáo viên chấm chuyển sang tính theo ngày (4/ngày cho gói 30 ngày, 8/ngày cho gói 90 ngày) | Sửa số lượt và câu chữ. Bỏ câu hứa "nhận lại lượt" khi hủy bài trễ 48 giờ, vì BE chỉ hoàn lượt dùng trong cùng ngày. BE `dev` đã có (`005b9d70`, PR #367); nếu phát hành trước khi BE lên `main` thì app ghi sai |
 | B10 | **Đã làm** | Bỏ tab "Trong khóa học" ở màn Lịch sử | Mobile không có phần học theo khóa; tab chỉ liệt kê bài nộp trên web và từng hiện sai bài giáo viên đã chấm. Đã gỡ tab cùng code chỉ tab đó dùng. Link cũ có `tab=course` mở tab mặc định |
-| B11 | **Đã sửa**, chưa test trên máy | Wordly đếm sai số từ chơi được | BE `11d30c38` (12/12) chỉ dùng từ 3–7 chữ cái; app gọi `word-filters` không kèm `gameType` nên đếm mọi độ dài, có thể báo đủ từ rồi bị từ chối lúc bắt đầu. Giờ gửi `gameType=WORDLY`/`ROCKET` theo trò đang chọn. BE `main` bỏ qua tham số này nên vẫn chạy |
-| B12 | **Đã sửa**, chưa test trên máy | Bấm thông báo "Kết quả bài thi đã sẵn sàng" không mở gì | Mở màn Kiểm tra trình độ (danh sách kết quả), cả trong hộp thư lẫn khi bấm thông báo đẩy; có test. BE không ghi bài nào, nên với bài thi thử trên web cũng mở màn này |
-| B13 | **Đã sửa**, chưa test trên máy | Thiết bị đang dùng hiện giờ hoạt động cũ tới 1 giờ | Ghi "Đang hoạt động"; thiết bị khác vẫn ghi giờ; có test |
+| B11 | **Đã sửa**, đạt trên máy 12/12 | Wordly đếm sai số từ chơi được | BE `11d30c38` (12/12) chỉ dùng từ 3–7 chữ cái; app gọi `word-filters` không kèm `gameType` nên đếm mọi độ dài, có thể báo đủ từ rồi bị từ chối lúc bắt đầu. Giờ gửi `gameType=WORDLY`/`ROCKET` theo trò đang chọn. BE `main` bỏ qua tham số này nên vẫn chạy |
+| B12 | **Đã sửa**, đạt trên máy 12/12 | Bấm thông báo "Kết quả bài thi đã sẵn sàng" không mở gì | Mở màn Kiểm tra trình độ (danh sách kết quả), cả trong hộp thư lẫn khi bấm thông báo đẩy; có test. BE không ghi bài nào, nên với bài thi thử trên web cũng mở màn này |
+| B13 | **Đã sửa**, đạt trên máy 12/12 | Thiết bị đang dùng hiện giờ hoạt động cũ tới 1 giờ | Ghi "Đang hoạt động"; thiết bị khác vẫn ghi giờ; có test |
+| B14 | **Đã sửa** | Lưu từ đang ẩn vào sổ từ báo "Hãy thử lại" mãi | Báo từ đang tạm ẩn, tắt nút; có test |
+| B15 | **Đã sửa** | Người đã Premium vẫn bị mời mua ở kết quả Speaking | |
+| B16 | **Đã sửa** | Thông báo đến khi đang mở tab không hiện trong danh sách | |
+| B17 | **Đã sửa** | Kết quả Tên lửa thiếu câu cuối | |
+| B18 | **Đã sửa** | Dải "ĐANG CHƠI" còn lại sau khi phòng đã đóng | Hỏi lại máy chủ mỗi 10 giây khi đang có ván |
+| B19 | **Đã sửa** | Chữ tiếng Việt lớn bị cắt dấu | Tiêu đề màn mở đầu Kiểm tra trình độ chưa nhìn trên máy |
+| B20 | **Đã sửa** | Ô dán mã trong email bị Telex đổi chữ | Đã thử ở đặt lại mật khẩu; 2 màn còn lại chưa |
+| B21 | **Đã sửa** | Thanh tab biến mất sau khi đổi giao diện | |
+| B22 | **Đã sửa** | Chữ lỗi khó đọc trên dải "cần ôn" ở Flashcards | |
+| B23 | Ghi lại, chưa sửa | Flashcards giật (13,9% trên dev build); mất mạng không có dải báo chung; tương phản dải Flashcards; "0%" tô xanh ở Lịch sử | Không sửa sát ngày bảo vệ |
 
 **Đã chốt:** ô viết bài luận (Writing) giữ bàn phím thường. Telex có thể biến "the bus is" thành "the bú í", nhưng tắt Telex sẽ mất luôn gợi ý từ, gõ vuốt và nhập giọng nói.
 
@@ -79,20 +93,12 @@ Khác:
 
 ---
 
-## C. Tình trạng test
+## C. Tình trạng test (12/12)
 
-Đã test và đạt ở lượt cuối: Wordly một người (gợi ý, hết giờ) và nhiều người (tạo/vào phòng, đổi thiết lập, mời ra, sẵn sàng, điểm trực tiếp, đối thủ bỏ ván, xếp hạng), mã kích hoạt (hợp lệ, đã dùng, sai, vượt trần ví 1000 point), Listening "Thi thật", phiên bị thu hồi từ thiết bị khác, cỡ chữ Lớn ở Hôm nay/Writing/Speaking.
-
-Trên bản build mới: Speaking (giọng giám khảo, ghi âm 4 câu, nghe lại, gửi giáo viên, nghe lại bản đã tải lên), nộp bài Reading, rớt mạng rồi nối lại ở sảnh Wordly, xóa một thông báo, hộp thoại "Xóa đã đọc" (bấm Hủy), chặn tài khoản giáo viên. Lịch sử: cả 5 tab, bộ lọc Đã chấm/Đang chờ, mở bài của cả 4 kỹ năng (điểm khớp danh sách), mất mạng thật (có và chưa có dữ liệu đã tải), có mạng lại rồi bấm "Thử lại".
-
-So với web: Dashboard của `free@` (band và số thông báo khớp; thời gian học sai do A1); với `points@`, kết quả Speaking, sổ từ, số point và band đều khớp. Chưa so từng màn.
-
-Test bổ sung (22:30–23:05), đều đạt:
-- AI chấm bài Speaking ghi âm mới: 4 câu, khoảng 25 giây, band 6.5.
-- Hết phiên đăng nhập: token cũ được làm mới ngầm, 6 yêu cầu cùng lúc chỉ làm mới một lần; khi không làm mới được thì về màn chào kèm thông báo.
-- Gửi giáo viên khi AI chấm lỗi (giả lập phản hồi BE, bài Speaking): chưa đồng ý thì không gửi được; thiếu point, hết lượt trong ngày, lỗi thanh toán đều báo đúng; bấm hai lần chỉ gửi một lần; sau khi quá hạn và hoàn phí thì gửi lại được.
+26/32 nhóm luồng đạt trên máy, kịch bản demo chạy 2 lượt liền mạch; tsc, eslint sạch; vitest 55 file / 381 test đạt.
 
 Chưa test:
-- BE trừ point, đếm lượt và hoàn phí thật khi gửi giáo viên: phía app đã thử với phản hồi giả lập, còn phần tính tiền chưa chạy thật.
-- Xác nhận "Xóa đã đọc" trong Thông báo: bỏ qua vì sẽ xóa dữ liệu demo.
+- Google Sign-In; nghe khi tắt màn hình.
+- Đặt lại, đổi mật khẩu và xác minh email thành công (cần mã trong email).
+- BE trừ point, đếm lượt và hoàn phí thật khi gửi giáo viên.
 - iPhone; push thật (chờ A12); bản phát hành (chờ A3).
