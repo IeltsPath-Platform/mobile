@@ -10,7 +10,7 @@ Mức ưu tiên: **P1** = ảnh hưởng người dùng thật / chặn phát h�
 | # | Ưu tiên | Vấn đề | Bằng chứng | Đề xuất |
 |---|---|---|---|---|
 | A1 | P1 | `study-sessions` trả 500, nên thời gian học luôn bằng 0 | 11/11 lần mobile gọi đều 500; web của `free@` hiện "Tổng thời gian học 0m" | Đưa `timezones.zoneOf(user)` (`StartStudySessionUseCase.java:43`) ra ngoài transaction. `GET /api/learning/me/quests` 500 vì cùng lý do |
-| A2 | P3 (trước là P1) | API lịch sử không cập nhật sau khi giáo viên chấm | Bài đã được giáo viên chấm nhưng lịch sử vẫn trả `AWAITING_EXAMINER`, band `null`. Web đã tự ghép kết quả giáo viên, mobile giờ cũng vậy, nên người học không còn thấy sai | Nên cập nhật trạng thái + band của bài nộp khi chấm xong để client không phải ghép |
+| A2 | P3 (chỉ web) | Lịch sử "Trong khóa học": bài Writing giáo viên đã chấm vẫn trả `AWAITING_EXAMINER`, band `null` | `JdbcSubmissionHistoryRepository.java`: nhánh Speaking của khóa học đã ghép kết quả giáo viên, nhánh Writing thì chưa. Mobile đã bỏ tab này (B10), nên chỉ web bị ảnh hưởng (`historyLoaders.ts`) | Web tự ghép như tab luyện tự do, hoặc BE ghép khi đọc lịch sử như nhánh Speaking. Không đổi trạng thái lưu của bài nộp |
 | A3 | P1 | API chạy HTTP, không HTTPS | Dev dùng `http://localhost:8080` | Bản phát hành cần HTTPS (Android chặn cleartext) |
 | A4 | P1 | Chưa có URL công khai cho `/privacy` và `/account/delete` | Web nhánh `dev` đã có nội dung chính sách (PR #170), chưa vào `main`. Store yêu cầu cả hai đường dẫn | Đưa web lên địa chỉ HTTPS công khai và cho biết địa chỉ để điền `EXPO_PUBLIC_WEB_APP_URL` |
 | A5 | P2 | Thông báo `result-ready` thiếu `attemptId` | Bấm thông báo không mở thẳng được kết quả | Thêm `attemptId` vào payload |
@@ -19,7 +19,7 @@ Mức ưu tiên: **P1** = ảnh hưởng người dùng thật / chặn phát h�
 | A8 | P2 | Phiên đăng nhập: "thiết bị hiện tại" có hoạt động cuối bị cũ | Màn Phiên đăng nhập | Cập nhật `lastActiveAt` khi có request |
 | A9 | P2 | Định nghĩa "đã thuộc" / "cần ôn" từ vựng | Thẻ từ có 1 từ đã ôn đúng 100% nhưng Tiến độ vẫn "Đã thuộc 0 / Cần ôn 0" | Thống nhất định nghĩa với mobile (xem mục 5 backend-requests) |
 | A10 | P3 | Dữ liệu Reading "Practice Test 7" nằm trong Full đề nhưng chỉ có 9 câu / 20 phút | Danh sách Full đề | Sửa dữ liệu hoặc chuyển ra khỏi nhóm Full đề |
-| A11 | P3 | Cách gọi "giáo viên" và "giám khảo" không thống nhất | Thông báo/nhãn từ BE | Chốt một thuật ngữ |
+| A11 | Xong ở `dev` | Cách gọi "giáo viên" và "giám khảo" không thống nhất | BE `9a60c078` (12/12): chữ người học đọc thống nhất là "giáo viên" | Mobile không phải sửa |
 | A12 | P3 | FCM (push) chưa cấu hình | Chưa nhận push thật | Cấu hình khóa FCM, mobile chỉ cần token |
 | A13 | P3 | Gọi sai phương thức trả 500 | `DELETE /api/games/rooms/{id}/members/{userId}` (không có route) trả 500 | Trả 404 hoặc 405 |
 
@@ -41,7 +41,9 @@ Không mục nào phải đợi Backend. Đối chiếu lại với code BE thì
 | B6 | Bỏ, không phải lỗi | Ẩn "Tiếp tục chờ" khi BE thiếu endpoint | Nhánh `main` đã có `POST /grading-jobs/{id}/keep-waiting` |
 | B7 | **Đã sửa** (P1, chặn phát hành) | Bản build sạch không có quyền micro, nên không ghi âm Speaking được | `app.json` đặt `microphonePermission: false` cho expo-image-picker, việc này chặn `RECORD_AUDIO` của cả app. Đã đổi và kiểm tra trên bản build mới. **Mọi bản build từ sau 26/11 phải build lại** |
 | B8 | **Đã sửa** | App chưa có liên kết tới chính sách bảo mật | Hồ sơ > "Chính sách bảo mật". Khi chưa có `EXPO_PUBLIC_WEB_APP_URL`, bấm vào chỉ hiện thông báo kèm email hỗ trợ, nên **phải điền địa chỉ trước khi phát hành**. Màn xóa tài khoản ghi thêm thời hạn giữ nhật ký bảo mật |
-| B9 | **Đã sửa**, phát hành cùng BE | Lượt giáo viên chấm chuyển sang tính theo ngày (4/ngày cho gói 30 ngày, 8/ngày cho gói 90 ngày) | Sửa số lượt và câu chữ. Bỏ câu hứa "nhận lại lượt" khi hủy bài trễ 48 giờ, vì BE chỉ hoàn lượt dùng trong cùng ngày. BE mới có ở `dev` (PR #367); nếu phát hành trước khi BE lên `main` thì app ghi sai |
+| B9 | **Đã sửa**, phát hành cùng BE | Lượt giáo viên chấm chuyển sang tính theo ngày (4/ngày cho gói 30 ngày, 8/ngày cho gói 90 ngày) | Sửa số lượt và câu chữ. Bỏ câu hứa "nhận lại lượt" khi hủy bài trễ 48 giờ, vì BE chỉ hoàn lượt dùng trong cùng ngày. BE `dev` đã có (`005b9d70`, PR #367); nếu phát hành trước khi BE lên `main` thì app ghi sai |
+| B10 | **Đã làm** | Bỏ tab "Trong khóa học" ở màn Lịch sử | Mobile không có phần học theo khóa; tab chỉ liệt kê bài nộp trên web và từng hiện sai bài giáo viên đã chấm. Đã gỡ tab cùng code chỉ tab đó dùng. Link cũ có `tab=course` mở tab mặc định |
+| B11 | **Đã sửa**, chưa test trên máy | Wordly đếm sai số từ chơi được | BE `11d30c38` (12/12) chỉ dùng từ 3–7 chữ cái; app gọi `word-filters` không kèm `gameType` nên đếm mọi độ dài, có thể báo đủ từ rồi bị từ chối lúc bắt đầu. Giờ gửi `gameType=WORDLY`/`ROCKET` theo trò đang chọn. BE `main` bỏ qua tham số này nên vẫn chạy |
 
 **Đã chốt:** ô viết bài luận (Writing) giữ bàn phím thường. Telex có thể biến "the bus is" thành "the bú í", nhưng tắt Telex sẽ mất luôn gợi ý từ, gõ vuốt và nhập giọng nói.
 
