@@ -12,6 +12,7 @@ export const USER_DATA_KEYS = {
   speakingSend: 'speaking-send:',
   gradingKeepWaiting: 'grading-keep-waiting:',
   resume: 'practice.resume',
+  dictionaryRecent: 'flashcards.dictionary-recent',
 } as const;
 
 /** Remembers whose work is stored, so signing in as someone else starts clean. */

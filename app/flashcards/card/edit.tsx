@@ -189,18 +189,16 @@ export default function EditCardScreen() {
               <FormAlert tone="error" message={card.error.message} />
             </View>
           ) : null}
-          {!cardId ? (
-            <CardWordPicker
-              selected={sense}
-              onClear={() => setSense(null)}
-              onPick={(picked) => {
-                setSense(picked);
-                setFront(picked.lemma);
-                setBack(picked.meaning);
-                setExample(picked.example ?? '');
-              }}
-            />
-          ) : null}
+          <CardWordPicker
+            selected={sense}
+            onClear={() => setSense(null)}
+            onPick={(picked) => {
+              setSense(picked);
+              setFront(picked.lemma);
+              setBack(picked.meaning);
+              setExample(picked.example ?? '');
+            }}
+          />
           <View className="mb-4 rounded-3xl border border-line bg-surface p-4">
             <Text className="mb-3 text-base" weight="black">
               Nội dung thẻ

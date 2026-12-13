@@ -20,6 +20,10 @@ type FlipCardProps = {
   front: string;
   back: string;
   imageUrl?: string | null;
+  /** Pronunciation shown under the front text. */
+  ipa?: string | null;
+  /** Example sentence shown under the back text. */
+  example?: string | null;
   flipped: boolean;
   onFlip: () => void;
 };
@@ -44,6 +48,8 @@ export function FlipCard({
   front,
   back,
   imageUrl,
+  ipa,
+  example,
   flipped,
   onFlip,
 }: FlipCardProps) {
@@ -97,6 +103,7 @@ export function FlipCard({
               {front}
             </Text>
           </ScrollView>
+          {ipa ? <Text className="mt-2 text-sm text-muted">{ipa}</Text> : null}
           <Text className="mt-4 text-sm text-muted">Chạm để lật</Text>
         </Animated.View>
         <Animated.View
@@ -137,6 +144,9 @@ export function FlipCard({
             >
               {back}
             </Text>
+            {example ? (
+              <Text className="mt-3 text-center text-sm italic text-muted">{example}</Text>
+            ) : null}
           </ScrollView>
         </Animated.View>
       </View>

@@ -2,15 +2,20 @@ import { apiRequest } from '@/src/lib/api-client';
 import type { PageResponse } from '@/src/features/vocab/api';
 
 const base = '/api/learning-support/flashcards/notebook';
-const query = (values: Record<string, string | number | boolean | undefined>) => {
-  const entries = Object.entries(values).filter(([, value]) => value !== undefined && value !== '');
-  return entries.length ? `?${entries.map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`).join('&')}` : '';
+type QueryValue = string | number | boolean | undefined | readonly string[];
+/** Arrays become repeated params (`level=A&level=B`), the shape the backend and web use. */
+export const query = (values: Record<string, QueryValue>) => {
+  const pairs = Object.entries(values).flatMap(([key, value]) => {
+    const list = Array.isArray(value) ? value : [value];
+    return list.filter((item) => item !== undefined && item !== '').map((item) => `${encodeURIComponent(key)}=${encodeURIComponent(String(item))}`);
+  });
+  return pairs.length ? `?${pairs.join('&')}` : '';
 };
 
 export const levels = { UNKNOWN: 'Chưa nhớ', FAMILIAR: 'Đã gặp', LEARNING: 'Đang học', MASTERED: 'Đã thuộc' } as const;
 export type UnderstandingLevel = keyof typeof levels;
 export type NotebookFilters = {
-  q?: string; level?: UnderstandingLevel; due?: boolean;
+  q?: string; level?: UnderstandingLevel | readonly UnderstandingLevel[]; due?: boolean; learned?: boolean;
   sort?: 'RECENT' | 'DUE' | 'ALPHABET' | 'WEAKEST'; topicId?: string; setId?: string;
 };
 export type NotebookEntry = {

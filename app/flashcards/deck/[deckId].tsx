@@ -5,8 +5,12 @@ import {
 } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
+  BookOpenCheck,
+  BookOpenText,
+  ClipboardCheck,
+  Layers,
   MoreVertical,
   Plus,
   RotateCcw,
@@ -26,8 +30,13 @@ import { OwlMascot } from '@/src/components/ui/owl-mascot';
 import { Card } from '@/src/components/ui/card';
 import { Text } from '@/src/components/ui/text';
 import { haptics } from '@/src/lib/haptics';
-import { vocabApi } from '@/src/features/vocab/api';
-import { nextPage } from '@/src/features/flashcards/queries';
+import { vocabApi, listAllDeckItems, type DeckItem } from '@/src/features/vocab/api';
+import { DeckCardViewer } from '@/src/features/flashcards/deck-editor/deck-card-viewer';
+import { DictionaryImportSheet } from '@/src/features/flashcards/deck-editor/dictionary-import-sheet';
+import { notebookApi } from '@/src/features/flashcards/notebook-api';
+import { invalidateFlashcards, nextPage } from '@/src/features/flashcards/queries';
+import { createRequestId } from '@/src/lib/request-id';
+import { safeErrorMessage } from '@/src/lib/error-message';
 import { colors } from '@/src/theme';
 
 export default function DeckDetailScreen() {
@@ -46,6 +55,33 @@ export default function DeckDetailScreen() {
     getNextPageParam: nextPage,
     enabled: !!deckId,
   });
+  // The viewer pages through every card, so it reads the whole deck rather than the list's pages.
+  const everyItem = useQuery({
+    queryKey: ['flashcards', 'deck-items', deckId],
+    queryFn: ({ signal }) => listAllDeckItems(deckId, signal),
+    enabled: !!deckId,
+  });
+  const [importOpen, setImportOpen] = useState(false);
+  const [importNote, setImportNote] = useState('');
+  // Marked-as-known cards stay local to this visit; the level itself is saved on the server.
+  const [knownIds, setKnownIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [markingId, setMarkingId] = useState<string | null>(null);
+  const [markError, setMarkError] = useState('');
+  const markKnown = async (item: DeckItem) => {
+    setMarkError('');
+    setMarkingId(item.flashcardId);
+    try {
+      await notebookApi.setLevel(item.flashcardId, 'MASTERED', createRequestId());
+      setKnownIds((previous) => new Set(previous).add(item.flashcardId));
+      haptics.tap();
+      void invalidateFlashcards(client);
+    } catch (e) {
+      haptics.error();
+      setMarkError(safeErrorMessage(e, 'Không đánh dấu được thẻ. Vui lòng thử lại.'));
+    } finally {
+      setMarkingId(null);
+    }
+  };
   const remove = (cardId: string) =>
     Alert.alert('Bỏ thẻ khỏi bộ?', 'Thẻ vẫn được giữ trong thư viện của bạn.', [
       { text: 'Hủy', style: 'cancel' },
@@ -97,6 +133,8 @@ export default function DeckDetailScreen() {
         },
       },
     ]);
+  const viewerItems = everyItem.data ?? [];
+  const canStudy = viewerItems.length >= 2;
   const allItems = useMemo(() => items.data?.pages.flatMap((page) => page.items) ?? [], [items.data]);
   if (deck.isPending || items.isPending)
     return (
@@ -166,20 +204,79 @@ export default function DeckDetailScreen() {
                 {deck.data.description}
               </Text>
             ) : null}
+            <Text className="text-xl" weight="black">
+              Chế độ học
+            </Text>
+            <View className="mt-3 gap-3">
+              <Button
+                label="Học"
+                disabled={!canStudy}
+                icon={<BookOpenCheck size={18} color="white" />}
+                onPress={() => router.push({ pathname: '/flashcards/deck/learn', params: { deckId } })}
+              />
+              <Button
+                label="Kiểm tra"
+                variant="secondary"
+                disabled={!canStudy}
+                icon={<ClipboardCheck size={18} color={colors.accentDeep} />}
+                onPress={() => router.push({ pathname: '/flashcards/deck/test', params: { deckId } })}
+              />
+              {!canStudy && everyItem.isSuccess ? (
+                <Text className="text-xs text-muted">Cần ít nhất 2 thẻ để học và kiểm tra.</Text>
+              ) : null}
+              <Button
+                label={
+                  deck.data.dueCount
+                    ? `Ôn tập ngắt quãng · ${deck.data.dueCount} thẻ đến hạn`
+                    : 'Ôn tập ngắt quãng · chưa có thẻ đến hạn'
+                }
+                variant="secondary"
+                disabled={!deck.data.dueCount}
+                icon={<RotateCcw size={18} color={colors.accentDeep} />}
+                onPress={() =>
+                  router.push({
+                    pathname: '/flashcards/[deckId]',
+                    params: { deckId },
+                  })
+                }
+              />
+            </View>
+            <View className="mb-3 mt-6 flex-row items-center gap-2">
+              <Layers size={20} color={colors.accentDeep} />
+              <Text className="text-xl" weight="black">
+                Thẻ ghi nhớ
+              </Text>
+            </View>
+            {everyItem.isPending ? (
+              <ActivityIndicator color={colors.accent} />
+            ) : everyItem.isError ? (
+              <View className="gap-2">
+                <Text className="text-sm text-danger">{everyItem.error.message}</Text>
+                <Button label="Thử lại" variant="secondary" onPress={() => void everyItem.refetch()} />
+              </View>
+            ) : viewerItems.length ? (
+              <DeckCardViewer
+                items={viewerItems}
+                knownIds={knownIds}
+                markingId={markingId}
+                error={markError}
+                onMarkKnown={(item) => void markKnown(item)}
+              />
+            ) : null}
+            {importNote ? (
+              <Text accessibilityLiveRegion="polite" className="mt-3 text-sm text-muted">
+                {importNote}
+              </Text>
+            ) : null}
             <Button
-              label={
-                deck.data.dueCount
-                  ? `Ôn ${deck.data.dueCount} thẻ đến hạn`
-                  : 'Chưa có thẻ đến hạn'
-              }
-              disabled={!deck.data.dueCount}
-              icon={<RotateCcw size={18} color="white" />}
-              onPress={() =>
-                router.push({
-                  pathname: '/flashcards/[deckId]',
-                  params: { deckId },
-                })
-              }
+              className="mt-4"
+              label="Thêm từ từ điển"
+              variant="secondary"
+              icon={<BookOpenText size={18} color={colors.accentDeep} />}
+              onPress={() => {
+                setImportNote('');
+                setImportOpen(true);
+              }}
             />
             <View className="mb-3 mt-6 flex-row items-center justify-between">
               <View>
@@ -218,6 +315,12 @@ export default function DeckDetailScreen() {
             </Text>
             <Button
               className="mt-4"
+              label="Thêm từ từ điển"
+              onPress={() => setImportOpen(true)}
+            />
+            <Button
+              className="mt-2"
+              variant="secondary"
               label="Thêm thẻ có sẵn"
               onPress={() =>
                 router.push({
@@ -311,6 +414,16 @@ export default function DeckDetailScreen() {
             </Pressable>
           </>
         }
+      />
+      <DictionaryImportSheet
+        visible={importOpen}
+        deckId={deckId}
+        onClose={() => setImportOpen(false)}
+        onImported={(added, failed) => {
+          setImportOpen(false);
+          setImportNote(`Đã thêm ${added} thẻ vào bộ.${failed ? ` ${failed} từ chưa thêm được.` : ''}`);
+          void client.invalidateQueries({ queryKey: ['flashcards'] });
+        }}
       />
     </View>
   );

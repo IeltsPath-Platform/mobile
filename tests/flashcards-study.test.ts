@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/src/features/auth/auth-provider', () => ({ useAuth: () => ({ authEnabled: true, status: 'authenticated' }) }));
 vi.mock('@/src/features/settings/study-settings-api', () => ({ studySettingsApi: { get: vi.fn() }, studySettingsQueryKey: ['study-settings'] }));
 vi.mock('@/src/features/vocab/api', () => ({ vocabApi: {} }));
+vi.mock('@/src/features/flashcards/notebook-api', () => ({ levels: {}, notebookApi: {} }));
 
 import { nextPage } from '@/src/features/flashcards/queries';
 import { toStudyCards } from '@/src/features/flashcards/use-due-study';
@@ -69,5 +70,13 @@ describe('loading more pages of a list', () => {
 
     const empty = page(0, 2, 10);
     expect(nextPage(empty, [first, empty])).toBeFalsy();
+  });
+});
+
+describe('review cards', () => {
+  it('carry the bare meaning and the level used to choose the question type', () => {
+    const [studied] = toStudyCards([card({ ipa: '/x/', leitnerBox: 3, reviewCount: 7 })]);
+    expect(studied).toMatchObject({ meaning: 'kiên cường', leitnerBox: 3, reviewCount: 7 });
+    expect(studied.back).toContain('/x/');
   });
 });

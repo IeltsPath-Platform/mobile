@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import {
   BookMarked,
   BookOpen,
@@ -10,9 +10,10 @@ import {
   Layers3,
   Plus,
   RotateCcw,
+  Search,
 } from 'lucide-react-native';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, Pressable, TextInput, View } from 'react-native';
 import { Button } from '@/src/components/ui/button';
 import { OwlMascot } from '@/src/components/ui/owl-mascot';
 import { Text } from '@/src/components/ui/text';
@@ -27,6 +28,7 @@ import {
   useFlashcardAccess,
   useStudyTimezone,
 } from '@/src/features/flashcards/queries';
+import { cardSourceBadge, filterCardsByText, filterDecksByName } from '@/src/features/flashcards/library-filter';
 import { vocabApi } from '@/src/features/vocab/api';
 import { useTabBarScrollHandler } from '@/src/components/navigation/tab-reselect-context';
 import { colors } from '@/src/theme';
@@ -39,6 +41,7 @@ type LibraryRow = {
   subtitle: string;
   imageUrl: string | null;
   detail: string;
+  badge: string | null;
 };
 
 export default function FlashcardsScreen() {
@@ -48,6 +51,9 @@ export default function FlashcardsScreen() {
   const enabled = useFlashcardAccess();
   const timezone = useStudyTimezone();
   const [tab, setTab] = useState<Tab>('decks');
+  const [query, setQuery] = useState('');
+  const { dictionary: dictionaryParam } = useLocalSearchParams<{ dictionary?: string }>();
+  const dictionarySignal = Number(dictionaryParam) || 0;
 
   const decks = useInfiniteQuery({
     queryKey: ['flashcards', 'deck-pages'],
@@ -81,29 +87,35 @@ export default function FlashcardsScreen() {
   });
 
   const active = tab === 'decks' ? decks : cards;
+  const loadedDecks = useMemo(() => decks.data?.pages.flatMap((page) => page.items) ?? [], [decks.data]);
+  const loadedCards = useMemo(() => cards.data?.pages.flatMap((page) => page.items) ?? [], [cards.data]);
   const rows = useMemo<LibraryRow[]>(
     () =>
       tab === 'decks'
-        ? (decks.data?.pages.flatMap((page) => page.items) ?? []).map(
+        ? filterDecksByName(loadedDecks, query).map(
             (deck) => ({
               id: deck.id,
               title: deck.name,
               subtitle: deck.description || `${deck.cardCount} thẻ`,
               imageUrl: deck.coverImageUrl ?? null,
               detail: `${deck.dueCount} thẻ cần ôn`,
+              badge: null,
             }),
           )
-        : (cards.data?.pages.flatMap((page) => page.items) ?? []).map(
+        : filterCardsByText(loadedCards, query).map(
             (card) => ({
               id: card.id,
               title: card.front,
               subtitle: card.back,
               imageUrl: card.imageUrl ?? null,
               detail: `${card.reviewCount} lượt ôn`,
+              badge: cardSourceBadge(card.sourceType),
             }),
           ),
-    [tab, decks.data, cards.data],
+    [tab, loadedDecks, loadedCards, query],
   );
+  const loadedCount = tab === 'decks' ? loadedDecks.length : loadedCards.length;
+  const searchPlaceholder = tab === 'decks' ? 'Tìm bộ thẻ theo tên' : 'Tìm thẻ theo mặt trước hoặc nghĩa';
   const open = (
     route:
       | '/flashcards/deck/edit'
@@ -154,7 +166,7 @@ export default function FlashcardsScreen() {
               Thẻ từ
             </Text>
 
-            <DictionaryLookup enabled={enabled} onRequireLogin={() => router.push('/(auth)/login')} />
+            <DictionaryLookup enabled={enabled} openSignal={dictionarySignal} onRequireLogin={() => router.push('/(auth)/login')} />
 
             {/* Notebook card — entry point chính */}
             {hasNotebook ? (
@@ -276,8 +288,8 @@ export default function FlashcardsScreen() {
             <View className="flex-row items-center gap-2">
               {(
                 [
-                  { id: 'decks', label: 'Bộ thẻ' },
-                  { id: 'cards', label: 'Thẻ của tôi' },
+                  { id: 'decks', label: 'Bộ thẻ', count: decks.data?.pages[0]?.total },
+                  { id: 'cards', label: 'Thẻ của tôi', count: cards.data?.pages[0]?.total },
                 ] as const
               ).map((item) => {
                 const selected = tab === item.id;
@@ -300,7 +312,7 @@ export default function FlashcardsScreen() {
                     }}
                   >
                     <Text weight="extrabold" style={{ color: selected ? colors.accentDeep : colors.muted }}>
-                      {item.label}
+                      {item.count === undefined ? item.label : `${item.label} (${item.count})`}
                     </Text>
                   </Pressable>
                 );
@@ -315,6 +327,22 @@ export default function FlashcardsScreen() {
                 <Plus size={24} color={colors.canvas} strokeWidth={3} />
               </Pressable>
             </View>
+            {enabled ? (
+              <View className="flex-row items-center gap-2 rounded-2xl border border-line bg-surface px-3">
+                <Search size={18} color={colors.muted} />
+                <TextInput
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder={searchPlaceholder}
+                  placeholderTextColor={colors.muted}
+                  autoCorrect={false}
+                  maxLength={100}
+                  returnKeyType="search"
+                  accessibilityLabel={searchPlaceholder}
+                  className="min-h-12 flex-1 text-base text-ink"
+                />
+              </View>
+            ) : null}
             {enabled ? (
               <QueryState
                 pending={active.isPending}
@@ -331,7 +359,13 @@ export default function FlashcardsScreen() {
           />
         )}
         ListEmptyComponent={
-          enabled && active.isSuccess ? (
+          enabled && active.isSuccess && loadedCount > 0 ? (
+            <Text className="py-8 text-center text-muted">
+              {active.hasNextPage
+                ? 'Chưa thấy trong các mục đã tải — tải thêm để tìm tiếp'
+                : 'Không tìm thấy kết quả phù hợp.'}
+            </Text>
+          ) : enabled && active.isSuccess ? (
             <View className="items-center gap-3 rounded-3xl p-6" style={{ borderWidth: 2, borderBottomWidth: 4, borderColor: colors.line, borderBottomColor: colors.edge, backgroundColor: colors.surface }}>
               <OwlMascot size={104} />
               <Text weight="black" className="text-lg">
@@ -404,7 +438,14 @@ const LibraryRowItem = memo(function LibraryRowItem({
         <Text className="mt-1 text-sm text-muted" numberOfLines={2}>
           {row.subtitle}
         </Text>
-        <Text className="mt-2 text-xs text-accent-deep">{row.detail}</Text>
+        <View className="mt-2 flex-row items-center gap-2">
+          <Text className="text-xs text-accent-deep">{row.detail}</Text>
+          {row.badge ? (
+            <Text weight="bold" className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent-deep">
+              {row.badge}
+            </Text>
+          ) : null}
+        </View>
       </View>
       <ChevronRight size={18} color={colors.muted} />
     </Pressable>

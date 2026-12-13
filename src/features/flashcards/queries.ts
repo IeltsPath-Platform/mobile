@@ -8,9 +8,13 @@ export function nextPage<T>(last: PageResponse<T>, pages: PageResponse<T>[]) {
   return last.items.length && pages.reduce((count, page) => count + page.items.length, 0) < last.total ? last.page + 1 : undefined;
 }
 
-export function invalidateFlashcards(client: QueryClient) {
+/** `exceptEditor` keeps the open deck editor's own (expensive, stateful) query from refetching under the user. */
+export function invalidateFlashcards(client: QueryClient, exceptEditor = false) {
   return Promise.all([
-    client.invalidateQueries({ queryKey: ['flashcards'] }),
+    client.invalidateQueries({
+      queryKey: ['flashcards'],
+      predicate: exceptEditor ? (query) => query.queryKey[1] !== 'deck-editor' : undefined,
+    }),
     client.invalidateQueries({ queryKey: ['vocab', 'achievements'] }),
   ]);
 }

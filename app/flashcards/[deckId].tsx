@@ -86,6 +86,7 @@ export default function DeckStudyScreen() {
 
   const deck = deckQuery.data;
   const exit = () => router.back();
+  const openDictionary = () => router.navigate('/(tabs)/flashcards');
 
   return (
     <View className="flex-1 bg-canvas">
@@ -102,6 +103,7 @@ export default function DeckStudyScreen() {
         hasMoreCards={hasMoreCards}
         onLoadMore={loadMore}
         onExit={exit}
+        onOpenDictionary={openDictionary}
       />
     </View>
   );

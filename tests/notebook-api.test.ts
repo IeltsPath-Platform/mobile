@@ -27,6 +27,15 @@ describe('notebook contract boundaries', () => {
     expect(request.mock.calls[0][1].auth).toBe(true);
   });
 
+  it('serialises several levels as repeated level params', async () => {
+    await notebookApi.entries({ level: ['UNKNOWN', 'LEARNING'], learned: true });
+    const url = new URL(`https://local${request.mock.calls[0][0]}`);
+    expect(url.searchParams.getAll('level')).toEqual(['UNKNOWN', 'LEARNING']);
+    expect(url.searchParams.get('learned')).toBe('true');
+    await notebookApi.entries({ level: [] });
+    expect(new URL(`https://local${request.mock.calls[1][0]}`).searchParams.has('level')).toBe(false);
+  });
+
   it('keeps an empty recent result as null instead of inventing a completed session', async () => {
     request.mockResolvedValue(null);
     expect(await notebookApi.recentResult()).toBeNull();

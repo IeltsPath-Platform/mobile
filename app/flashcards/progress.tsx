@@ -115,6 +115,15 @@ export default function VocabularyProgressScreen() {
                     </Text>
                   </>
                 ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push('/flashcards/notebook')}
+                  className="mt-1 min-h-11 justify-center"
+                >
+                  <Text weight="bold" className="text-sm text-accent-deep">
+                    Xem từ đã lưu →
+                  </Text>
+                </Pressable>
               </Panel>
 
               <WeeklyGoalPanel timezone={timezone} />
@@ -160,9 +169,21 @@ export default function VocabularyProgressScreen() {
               <ReviewAchievementsPanel timezone={timezone} />
 
               <Panel>
-                <Text weight="bold" className="text-base">
-                  Tiến độ theo chủ đề
-                </Text>
+                <View className="flex-row items-center justify-between gap-2">
+                  <Text weight="bold" className="text-base">
+                    Tiến độ theo chủ đề
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Thêm bộ từ"
+                    onPress={() => router.push('/flashcards/deck/edit')}
+                    className="min-h-11 justify-center"
+                  >
+                    <Text weight="bold" className="text-sm text-accent-deep">
+                      Thêm bộ
+                    </Text>
+                  </Pressable>
+                </View>
                 <Text className="text-sm text-muted">Tính từ lịch sử ôn và mức độ ghi nhớ trong sổ từ.</Text>
                 <SetFilter selectedSet={selectedSet} onSelect={setSelectedSet} />
                 {selectedSet ? <SetProgressCard set={selectedSet} /> : null}

@@ -2,17 +2,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { BookmarkPlus, Check, Volume2 } from 'lucide-react-native';
-import { useMemo } from 'react';
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { Button } from '@/src/components/ui/button';
 import { Text } from '@/src/components/ui/text';
+import { dictionaryApi } from '@/src/features/flashcards/dictionary-api';
 import { notebookApi } from '@/src/features/flashcards/notebook-api';
 import { colors } from '@/src/theme';
 
 import { lookupWord, type WordEntry } from '../api/word-lookup';
 import { notebookSaveError } from '../model/notebook-save-error';
 import { bareWord, lookupWords } from '../model/tokens';
+import { findWordIdByLemma } from '../model/word-detail-match';
 import { Sheet } from '@/src/components/ui/sheet';
 
 const PART_OF_SPEECH: Record<string, string> = {
@@ -36,13 +39,13 @@ export function WordLookupSheet({ text, onClose }: { text: string | null; onClos
       title={many ? 'Từ trong đoạn đã chọn' : 'Nghĩa của từ'}
       subtitle={many && text ? `“${shorten(text)}”` : undefined}
       maxHeight={many ? '88%' : '78%'}>
-      {words.length === 0 ? <Text className="py-2 text-sm text-muted">Đoạn đã chọn không có từ nào để tra.</Text> : <LookupBody words={words} compact={many} />}
+      {words.length === 0 ? <Text className="py-2 text-sm text-muted">Đoạn đã chọn không có từ nào để tra.</Text> : <LookupBody words={words} compact={many} onClose={onClose} />}
     </Sheet>
   );
 }
 
 /** Plays a recording, or reads the word aloud when the library has none. One player serves every card of the sheet. */
-function LookupBody({ words, compact }: { words: string[]; compact: boolean }) {
+function LookupBody({ words, compact, onClose }: { words: string[]; compact: boolean; onClose: () => void }) {
   const player = useAudioPlayer(null);
   const play = (url: string | null, lemma: string) => {
     Speech.stop();
@@ -51,12 +54,12 @@ function LookupBody({ words, compact }: { words: string[]; compact: boolean }) {
   };
   return (
     <View className="gap-3">
-      {words.map((word) => <WordCard key={word.toLowerCase()} word={word} compact={compact} onPlay={play} />)}
+      {words.map((word) => <WordCard key={word.toLowerCase()} word={word} compact={compact} onPlay={play} onClose={onClose} />)}
     </View>
   );
 }
 
-function WordCard({ word, compact, onPlay }: { word: string; compact: boolean; onPlay: (url: string | null, lemma: string) => void }) {
+function WordCard({ word, compact, onPlay, onClose }: { word: string; compact: boolean; onPlay: (url: string | null, lemma: string) => void; onClose: () => void }) {
   const lookup = useQuery({ queryKey: ['practice', 'lookup', word.toLowerCase()], queryFn: ({ signal }) => lookupWord(word, signal), staleTime: Infinity, retry: 1 });
   const entry = lookup.data;
   const notebook = useNotebook(entry);
@@ -86,6 +89,8 @@ function WordCard({ word, compact, onPlay }: { word: string; compact: boolean; o
       {lookup.isSuccess && !entry ? <Text className="mt-2 text-sm text-muted">Thư viện từ vựng chưa có từ này.</Text> : null}
       {entry && entry.senses.length === 0 ? <Text className="mt-2 text-sm text-muted">Từ này mới có phiên âm, chưa có nghĩa trong thư viện nên chưa lưu được.</Text> : null}
 
+      {entry ? <DetailLink lemma={entry.lemma} onClose={onClose} /> : null}
+
       {senses.map((sense, index) => (
         <View key={index} className="mt-3 rounded-2xl bg-surface p-3">
           {sense.partOfSpeech && !sense.vietnameseMeaning?.startsWith('(')
@@ -96,6 +101,42 @@ function WordCard({ word, compact, onPlay }: { word: string; compact: boolean; o
           <SaveButton notebook={notebook} senseId={notebook.ids[index] ?? null} />
         </View>
       ))}
+    </View>
+  );
+}
+
+/** The lookup API does not return the vocabulary id, so the detail page is resolved from the catalog on tap. */
+function DetailLink({ lemma, onClose }: { lemma: string; onClose: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [missing, setMissing] = useState(false);
+  const open = async () => {
+    if (busy) return;
+    setBusy(true);
+    setMissing(false);
+    try {
+      const page = await dictionaryApi.browse(lemma, 'EN');
+      const id = findWordIdByLemma(page.items, lemma);
+      if (!id) { setMissing(true); return; }
+      onClose();
+      router.push({ pathname: '/flashcards/word/[id]', params: { id } });
+    } catch {
+      setMissing(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View className="mt-2 gap-1">
+      <Pressable
+        onPress={() => void open()}
+        disabled={busy}
+        accessibilityRole="link"
+        accessibilityLabel={`Xem chi tiết từ ${lemma}`}
+        className="min-h-11 flex-row items-center gap-2 self-start active:opacity-70">
+        {busy ? <ActivityIndicator size="small" color={colors.accent} /> : null}
+        <Text weight="bold" className="text-sm" style={{ color: colors.accentDeep }}>Xem chi tiết</Text>
+      </Pressable>
+      {missing ? <Text className="text-xs text-muted">Chưa có trang chi tiết cho từ này.</Text> : null}
     </View>
   );
 }

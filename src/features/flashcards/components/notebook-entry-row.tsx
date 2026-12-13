@@ -1,30 +1,31 @@
 import { Image } from 'expo-image';
+import { NotebookText, Volume2 } from 'lucide-react-native';
 import { memo } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Button } from '@/src/components/ui/button';
 import { Text } from '@/src/components/ui/text';
-import { levels, type NotebookEntry, type UnderstandingLevel } from '@/src/features/flashcards/notebook-api';
-
-const LEVEL_KEYS = Object.keys(levels) as UnderstandingLevel[];
+import { levels, type NotebookEntry } from '@/src/features/flashcards/notebook-api';
+import { formatRelativeDue, LEVEL_TONE } from '@/src/features/flashcards/notebook/entry-helpers';
+import { partOfSpeechLabel } from '@/src/features/vocab/components/word-detail/sections';
+import { speakVocabularyPronunciation } from '@/src/features/vocab/pronunciation';
+import { colors } from '@/src/theme';
 
 export const NotebookEntryRow = memo(function NotebookEntryRow({
   entry,
-  editing,
-  updating,
-  onToggleEdit,
-  onSetLevel,
-  onEditCard,
+  onOpen,
 }: {
   entry: NotebookEntry;
-  editing: boolean;
-  updating: boolean;
-  onToggleEdit: (id: string) => void;
-  onSetLevel: (id: string, value: UnderstandingLevel) => void;
-  onEditCard: (id: string) => void;
+  onOpen: (entry: NotebookEntry) => void;
 }) {
+  const tone = colors[LEVEL_TONE[entry.level]];
+  const due = formatRelativeDue(entry.nextReviewAt);
   return (
-    <View className="mb-3 rounded-2xl border border-line bg-surface p-4">
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Xem chi tiết ${entry.lemma}, ${levels[entry.level]}, ${due.text}`}
+      onPress={() => onOpen(entry)}
+      className="mb-3 rounded-2xl border border-line bg-surface p-4"
+    >
       <View className="flex-row items-center gap-3">
         {entry.imageUrl ? (
           <Image
@@ -35,52 +36,35 @@ export const NotebookEntryRow = memo(function NotebookEntryRow({
           />
         ) : null}
         <View className="flex-1">
-          <Text weight="bold" className="text-lg">
-            {entry.lemma}
-          </Text>
-          <Text className="text-sm text-muted">
-            {[entry.ipa, entry.partOfSpeech].filter(Boolean).join(' · ')}
+          <View className="flex-row items-center gap-2">
+            <Text weight="bold" className="shrink text-lg" numberOfLines={1}>{entry.lemma}</Text>
+            {entry.note ? <NotebookText size={15} color={colors.muted} accessibilityLabel="Có ghi chú" /> : null}
+          </View>
+          <Text className="text-sm text-muted" numberOfLines={1}>
+            {[entry.ipa, partOfSpeechLabel(entry.partOfSpeech), entry.cefrLevel].filter(Boolean).join(' · ')}
           </Text>
         </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Nghe phát âm ${entry.lemma}`}
+          onPress={() => void speakVocabularyPronunciation(entry.lemma, entry.pronunciationAudioReference)}
+          hitSlop={4}
+          className="h-11 w-11 items-center justify-center rounded-full bg-accent-soft"
+        >
+          <Volume2 size={19} color={colors.accentDeep} />
+        </Pressable>
       </View>
-      <Text className="mt-2">{entry.vietnameseMeaning || entry.englishDefinition}</Text>
+      <Text className="mt-2" numberOfLines={2}>{entry.vietnameseMeaning || entry.englishDefinition}</Text>
       {entry.exampleSentence ? (
-        <Text className="mt-2 text-sm italic text-muted">{entry.exampleSentence}</Text>
+        <Text className="mt-2 text-sm italic text-muted" numberOfLines={2}>{entry.exampleSentence}</Text>
       ) : null}
-      <View className="mt-2 flex-row items-center justify-between">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Đổi mức độ ghi nhớ ${entry.lemma}`}
-          accessibilityState={{ expanded: editing }}
-          onPress={() => onToggleEdit(entry.flashcardId)}
-          className="min-h-11 justify-center"
-        >
-          <Text weight="bold" className="text-sm text-accent-deep">
-            {levels[entry.level]} ▾
-          </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Sửa thẻ ${entry.lemma}`}
-          onPress={() => onEditCard(entry.flashcardId)}
-          className="min-h-11 justify-center px-2"
-        >
-          <Text className="text-sm text-muted">Sửa thẻ</Text>
-        </Pressable>
-      </View>
-      {editing ? (
-        <View className="flex-row flex-wrap gap-2">
-          {LEVEL_KEYS.map((value) => (
-            <Button
-              key={value}
-              variant="secondary"
-              label={levels[value]}
-              disabled={updating || value === entry.level}
-              onPress={() => onSetLevel(entry.flashcardId, value)}
-            />
-          ))}
+      <View className="mt-3 flex-row items-center justify-between gap-2">
+        <View className="flex-row items-center gap-1.5 rounded-full px-2.5 py-1" style={{ backgroundColor: `${tone}26` }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: tone }} />
+          <Text weight="bold" className="text-xs text-ink">{levels[entry.level]}</Text>
         </View>
-      ) : null}
-    </View>
+        <Text weight={due.isDue ? 'bold' : undefined} className={`text-xs ${due.isDue ? 'text-accent-deep' : 'text-muted'}`}>{due.text}</Text>
+      </View>
+    </Pressable>
   );
 });
