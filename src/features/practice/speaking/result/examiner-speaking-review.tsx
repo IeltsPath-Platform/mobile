@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, Gauge, Hourglass, MessageSquareText, MessagesSquare, Play, UserCheck } from 'lucide-react-native';
 import { useCallback } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
@@ -8,12 +8,33 @@ import { Text } from '@/src/components/ui/text';
 import { safeErrorMessage } from '@/src/lib/error-message';
 import { colors } from '@/src/theme';
 
+import { getExaminer } from '../../api/examiners';
+import { findJobOfReview } from '../../api/grading-jobs';
+import { LateExaminerNotice } from '../../grading/late-examiner-notice';
 import { formatClock } from '../../model/clock';
 import { getModelAnswerUrl, getSpeakingHumanReview, type SpeakingReviewDetail, type SpeakingSubmissionRecording } from '../../api/speaking';
 import { CriterionMeter, Note as LabelledNote, StepNumber, Summary as Comment } from '../../components/result-blocks';
 import { Card } from '../../writing/result/writing-blocks';
 import { AudioButton, OwnRecordingsCard, recordingTitle, useOnePlayer, useOwnRecording } from './speaking-audio';
 import { useRemoteAudio } from './use-remote-audio';
+
+/**
+ * The choices a learner has once the examiner is 48 hours late (keep waiting, change examiner, or cancel), the same as for an essay.
+ * Nothing shows while the examiner still has time.
+ */
+function LateJob({ reviewId, onChanged }: { reviewId: string; onChanged: () => void }) {
+  const client = useQueryClient();
+  const job = useQuery({ queryKey: ['practice', 'job-of-review', reviewId], queryFn: ({ signal }) => findJobOfReview(reviewId, signal).catch(() => null), staleTime: 0 });
+  const examinerId = job.data?.examinerId ?? null;
+  const profile = useQuery({ queryKey: ['practice', 'examiner', examinerId], queryFn: ({ signal }) => getExaminer(examinerId!, signal).catch(() => null), enabled: Boolean(examinerId) });
+  if (!job.data) return null;
+  const refresh = () => {
+    void job.refetch();
+    void client.invalidateQueries({ queryKey: ['practice', 'grading-jobs'] });
+    onChanged();
+  };
+  return <LateExaminerNotice job={job.data} examinerName={profile.data?.displayName} onChanged={refresh} />;
+}
 
 /** The four criteria an examiner grades a Speaking answer on (contract human-review-v1). */
 const CRITERIA: Record<string, string> = {
@@ -56,6 +77,7 @@ export function ExaminerSpeakingReview({ submissionId, recordings }: { submissio
   if (data.status !== 'DONE') {
     return (
       <View className="gap-3.5">
+        <LateJob reviewId={data.reviewSubmissionId} onChanged={() => void review.refetch()} />
         <Notice Icon={Hourglass} color={colors.accentWarm} title="Đang chờ giáo viên chấm" text="Giáo viên sẽ nghe các bản ghi và chấm theo 4 tiêu chí IELTS. Kết quả sẽ hiện ở đây và trong Lịch sử làm bài, mục Giáo viên chấm." />
         <OwnRecordingsCard submissionId={submissionId} recordings={recordings} />
       </View>
