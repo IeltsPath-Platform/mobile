@@ -17,7 +17,10 @@ const subscriptionSchema = z.object({
   endsAt: timestamp.nullable(),
   humanGradingCreditsTotal: count,
   humanGradingCreditsUsed: count,
+  /** Today's credits left plus the bonus credits. */
   remainingCredits: count,
+  /** Credits given back after the day they were spent: used once today's run out, kept until Premium ends. Older servers send none. */
+  humanGradingBonusCredits: count.optional(),
   createdAt: timestamp,
   updatedAt: timestamp,
 });

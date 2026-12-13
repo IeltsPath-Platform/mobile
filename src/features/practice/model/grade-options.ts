@@ -5,8 +5,10 @@ import { isActivePremium } from '@/src/features/billing/premium'
 /** Sending the essay to a teacher: allowed with Premium and a grading credit left. */
 export interface TeacherOption {
   enabled: boolean
-  /** Credits left today; null when the subscription could not be read (the server then decides). */
+  /** Credits left (today's plus bonus); null when the subscription could not be read (the server then decides). */
   credits: number | null
+  /** Bonus credits among them. */
+  bonus: number
   /** Why it is not open; null when it is. */
   reason: string | null
 }
@@ -50,10 +52,10 @@ export function gradeOptions({ balance, cost, subscription, now = Date.now(), te
 }
 
 function teacherOption(subscription: Subscription | null | undefined, now: number): TeacherOption {
-  if (subscription === undefined) return { enabled: true, credits: null, reason: null }
-  if (subscription === null || !isActivePremium(subscription, now)) return { enabled: false, credits: 0, reason: NO_PREMIUM }
-  if (subscription.remainingCredits <= 0) return { enabled: false, credits: 0, reason: NO_CREDITS }
-  return { enabled: true, credits: subscription.remainingCredits, reason: null }
+  if (subscription === undefined) return { enabled: true, credits: null, bonus: 0, reason: null }
+  if (subscription === null || !isActivePremium(subscription, now)) return { enabled: false, credits: 0, bonus: 0, reason: NO_PREMIUM }
+  if (subscription.remainingCredits <= 0) return { enabled: false, credits: 0, bonus: 0, reason: NO_CREDITS }
+  return { enabled: true, credits: subscription.remainingCredits, bonus: subscription.humanGradingBonusCredits ?? 0, reason: null }
 }
 
 function aiOption(balance: number | null, cost: number): AiOption {

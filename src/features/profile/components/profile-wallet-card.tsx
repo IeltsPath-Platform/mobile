@@ -7,6 +7,7 @@ import { Button } from '@/src/components/ui/button';
 import { Skeleton } from '@/src/components/ui/skeleton';
 import { Text } from '@/src/components/ui/text';
 import { accessApi } from '@/src/features/billing/api';
+import { teacherCreditsText } from '@/src/features/billing/premium';
 import { ActivateKeySheet } from '@/src/features/billing/activate-key-sheet';
 import { keyActivationAllowed } from '@/src/features/billing/products';
 import { colors } from '@/src/theme';
@@ -58,10 +59,10 @@ export function ProfileWalletCard() {
             />
           </View>
           {premium.kind === 'active' ? (
-            <View className="flex-row items-center gap-2 rounded-2xl px-3 py-2.5" style={{ backgroundColor: colors.successSoft }} accessible accessibilityLabel={`Hôm nay còn ${premium.credits} lượt giáo viên chấm`}>
+            <View className="flex-row items-center gap-2 rounded-2xl px-3 py-2.5" style={{ backgroundColor: colors.successSoft }} accessible accessibilityLabel={`Premium: ${teacherCreditsText(premium.credits, premium.bonus)}`}>
               <UserCheck size={18} color={colors.success} />
               <Text className="flex-1 text-sm text-ink">
-                <Text weight="black" style={{ fontVariant: ['tabular-nums'] }}>{premium.credits}</Text> lượt giáo viên chấm còn lại hôm nay
+                <Text weight="black" style={{ fontVariant: ['tabular-nums'] }}>{premium.credits}</Text> lượt giáo viên chấm còn lại{premium.bonus > 0 ? ` (gồm ${premium.bonus} lượt thưởng)` : ''}
               </Text>
             </View>
           ) : null}

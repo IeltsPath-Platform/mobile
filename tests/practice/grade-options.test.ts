@@ -15,12 +15,12 @@ describe('gradeOptions', () => {
   it('opens the teacher for an active Premium with credits left and the AI for free', () => {
     const result = options(10, premium())
 
-    expect(result.teacher).toEqual({ enabled: true, credits: 3, reason: null })
+    expect(result.teacher).toEqual({ enabled: true, credits: 3, bonus: 0, reason: null })
     expect(result.ai).toEqual({ enabled: true, cost: 0, balance: 10, shortBy: 0 })
   })
 
   it('keeps the teacher closed without Premium, and says why', () => {
-    expect(options(10, null).teacher).toEqual({ enabled: false, credits: 0, reason: NO_PREMIUM })
+    expect(options(10, null).teacher).toEqual({ enabled: false, credits: 0, bonus: 0, reason: NO_PREMIUM })
     expect(options(10, premium({ status: 'EXPIRED' })).teacher.reason).toBe(NO_PREMIUM)
     expect(options(10, premium({ status: 'CANCELLED' })).teacher.reason).toBe(NO_PREMIUM)
     expect(options(10, premium({ endsAt: '2026-10-25T00:00:00Z' })).teacher.reason).toBe(NO_PREMIUM)
@@ -28,7 +28,12 @@ describe('gradeOptions', () => {
 
   it('tells a Premium learner who used every credit that none is left', () => {
     expect(options(10, premium({ remainingCredits: 0, humanGradingCreditsUsed: 4 })).teacher)
-      .toEqual({ enabled: false, credits: 0, reason: NO_CREDITS })
+      .toEqual({ enabled: false, credits: 0, bonus: 0, reason: NO_CREDITS })
+  })
+
+  it('counts the bonus credits with today\'s, and opens the teacher on bonus credits alone', () => {
+    expect(options(10, premium({ remainingCredits: 2, humanGradingCreditsUsed: 4, humanGradingBonusCredits: 2 })).teacher)
+      .toEqual({ enabled: true, credits: 2, bonus: 2, reason: null })
   })
 
   it('accepts a Premium without an end date', () => {
@@ -46,7 +51,7 @@ describe('gradeOptions', () => {
   it('leaves an option open when its figure cannot be read, because the server checks it when the essay is sent', () => {
     const result = options(null, undefined)
 
-    expect(result.teacher).toEqual({ enabled: true, credits: null, reason: null })
+    expect(result.teacher).toEqual({ enabled: true, credits: null, bonus: 0, reason: null })
     expect(result.ai).toEqual({ enabled: true, cost: 3, balance: null, shortBy: 0 })
   })
 })

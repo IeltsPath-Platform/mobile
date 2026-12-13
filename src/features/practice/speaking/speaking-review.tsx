@@ -286,7 +286,7 @@ export function SpeakingReview({ packageVersionId, parts }: { packageVersionId: 
         visible={popup === 'examiner' && Boolean(terms)}
         busy={sending}
         busyLabel={progress ? `Đang gửi bản ghi ${Math.min(progress.done + 1, progress.total)}/${progress.total}…` : 'Đang gửi bài…'}
-        note="Giáo viên bạn chọn sẽ nghe các bản ghi giọng nói của bạn. Gửi giáo viên chấm dùng 1 lượt chấm trong ngày của gói Premium, không trừ point."
+        note="Giáo viên bạn chọn sẽ nghe các bản ghi giọng nói của bạn. Gửi giáo viên chấm dùng 1 lượt giáo viên chấm của gói Premium, không trừ point."
         error={examinerError}
         onSend={(examinerId) => void send(examinerId)}
         onBack={() => { setExaminerError(''); setPopup('method'); }}

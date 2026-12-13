@@ -19,10 +19,15 @@ describe('profile wallet', () => {
   });
 
   it('counts the days left of an active Premium, rounding the last hours up to one day', () => {
-    expect(premiumStatus(plan(), NOW)).toEqual({ kind: 'active', days: 10, credits: 3 });
-    expect(premiumStatus(plan({ endsAt: '2026-12-02T13:00:00Z' }), NOW)).toEqual({ kind: 'active', days: 1, credits: 3 });
-    expect(premiumStatus(plan({ endsAt: null }), NOW)).toEqual({ kind: 'active', days: null, credits: 3 });
-    expect(premiumLine(plan(), NOW)).toBe('Còn 10 ngày · hôm nay còn 3 lượt giáo viên chấm');
+    expect(premiumStatus(plan(), NOW)).toEqual({ kind: 'active', days: 10, credits: 3, bonus: 0 });
+    expect(premiumStatus(plan({ endsAt: '2026-12-02T13:00:00Z' }), NOW)).toEqual({ kind: 'active', days: 1, credits: 3, bonus: 0 });
+    expect(premiumStatus(plan({ endsAt: null }), NOW)).toEqual({ kind: 'active', days: null, credits: 3, bonus: 0 });
+    expect(premiumLine(plan(), NOW)).toBe('Còn 10 ngày · còn 3 lượt giáo viên chấm');
+  });
+
+  it('names the bonus credits among those left', () => {
+    expect(premiumStatus(plan({ remainingCredits: 6, humanGradingBonusCredits: 2 }), NOW)).toEqual({ kind: 'active', days: 10, credits: 6, bonus: 2 });
+    expect(premiumLine(plan({ remainingCredits: 6, humanGradingBonusCredits: 2 }), NOW)).toBe('Còn 10 ngày · còn 6 lượt giáo viên chấm (gồm 2 lượt thưởng)');
   });
 
   it('tells no Premium from an expired or cancelled one and from one that could not be read', () => {
