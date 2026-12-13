@@ -32,6 +32,12 @@ export function groupSections(sections: TestSection[]): PlacementGroup[] {
 
 export const isGroupDone = (group: PlacementGroup) => group.sections.every((section) => Boolean(section.completedAt));
 
+/**
+ * The test can be handed in once every skill is done. A skipped Speaking skill counts as done: skipping completes its
+ * sections without recordings, so the server keeps their `completedAt` and the skip survives leaving and resuming.
+ */
+export const canSubmitPlacement = (groups: PlacementGroup[]) => groups.length > 0 && groups.every(isGroupDone);
+
 /** Used when a backend does not send the length of a spoken answer: the one minute the web gives. */
 const DEFAULT_ANSWER_SECONDS = 60;
 

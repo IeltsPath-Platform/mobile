@@ -19,7 +19,8 @@ import { ReviewList } from '@/src/features/games/ui/review-list';
 import { Text } from '@/src/components/ui/text';
 import { useCurrentUser } from '@/src/features/auth/auth-provider';
 import { gameApi } from '@/src/features/games/api';
-import { GAME_META, PRACTICE_HOME, gameTone, toGameKind } from '@/src/features/games/game-meta';
+import { GAME_META, PRACTICE_HOME, gameTone, roomRoute, toGameKind } from '@/src/features/games/game-meta';
+import { decideResultPrimary } from '@/src/features/games/result-actions';
 import type { GameResult } from '@/src/features/games/types';
 import { GameStateScreen } from '@/src/features/games/ui/game-ui';
 import { haptics } from '@/src/lib/haptics';
@@ -48,6 +49,23 @@ export default function GameResultScreen() {
     // The match screen cached live standings under this key; the result needs the final ones.
     staleTime: 0,
     retry: 1,
+  });
+
+  // The match payload knows the mode and the room; the room tells whether the way back still exists.
+  const matchInfo = useQuery({
+    queryKey: ['games', 'match', matchId],
+    queryFn: () => gameApi.getMatch(matchId),
+    enabled: Boolean(matchId),
+    staleTime: 60_000,
+    retry: 1,
+  });
+  const matchRoomId = matchInfo.data?.playerMode === 'MULTIPLAYER' ? matchInfo.data.roomId : undefined;
+  const roomInfo = useQuery({
+    queryKey: ['games', 'room', matchRoomId],
+    queryFn: ({ signal }) => gameApi.getRoom(matchRoomId as string, signal),
+    enabled: Boolean(matchRoomId),
+    staleTime: 0,
+    retry: false,
   });
 
   const loaded = Boolean(result.data);
@@ -90,6 +108,17 @@ export default function GameResultScreen() {
   const accuracy = attempted ? solved / attempted : 0;
   // A game left before anything was solved earns no star and no praise.
   const stars = solved === 0 ? 0 : accuracy >= 0.8 ? 3 : accuracy >= 0.5 ? 2 : 1;
+
+  const playerMode = matchInfo.data?.playerMode ?? ('playerMode' in data ? data.playerMode : null);
+  // Hold the main button until the room check settles so its action does not change under the thumb.
+  // The match payload decides whether a room exists at all, and a refetching room may be stale.
+  const roomChecking = matchInfo.isPending || (Boolean(matchRoomId) && (roomInfo.isPending || roomInfo.isFetching));
+  const primary = decideResultPrimary({ playerMode, endReason: data.endReason, userId: user.data?.id, room: roomInfo.data });
+  const toSetup = () => router.replace({ pathname: '/games', params: { gameType: kind } } as never);
+  const primaryAction =
+    primary.kind === 'ROOM'
+      ? { label: 'Về phòng', go: () => router.replace(roomRoute(primary.roomId)) }
+      : { label: primary.kind === 'NEW_ROOM' ? 'Tạo phòng mới' : 'Chơi lại', go: toSetup };
 
   const heading = won ? 'Bạn về nhất!' : stars === 3 ? 'Xuất sắc!' : stars === 2 ? 'Làm tốt lắm!' : stars === 1 ? 'Hoàn thành ván!' : 'Ván đã kết thúc';
   const cards: { label: string; value: string; tone: 'accent' | 'success' | 'xp'; icon: LucideIcon }[] = rocketStats
@@ -167,8 +196,9 @@ export default function GameResultScreen() {
       <StatusBarStrip color={colors.canvas} />
 
       <View className="gap-3 border-t-2 border-line bg-canvas px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
-        <Button label="Chơi lại" onPress={() => router.replace({ pathname: '/games', params: { gameType: kind } } as never)} />
-        <Button label="Về trò chơi" variant="secondary" onPress={() => router.replace(PRACTICE_HOME)} />
+        <Button label={primaryAction.label} loading={roomChecking} disabled={roomChecking} onPress={primaryAction.go} />
+        <Button label="Chọn trò chơi" variant="secondary" onPress={() => router.replace('/games' as never)} />
+        <Button label="Về trang chủ" variant="secondary" onPress={() => router.replace(PRACTICE_HOME)} />
       </View>
       <ConfettiBurst trigger={stars >= 2 || won ? 1 : 0} size="large" originY={0.22} />
     </View>

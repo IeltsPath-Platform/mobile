@@ -55,7 +55,7 @@ export function AiResultReportPanel({ subjectType, subjectId }: { subjectType: A
       </View>
       {/* An essay of a test is graded for free, so there is nothing to refund. */}
       <Text className="text-sm leading-5 text-muted">{isFreeSubject(subjectType) ? 'Gửi báo cáo để giáo viên xem lại kết quả này.' : 'Gửi báo cáo để giáo viên xem lại. Nếu báo cáo đúng, bạn được hoàn point của lần chấm này.'}</Text>
-      <Button label="Báo cáo kết quả" variant="secondary" icon={<Flag size={16} color={colors.accentDeep} />} onPress={() => setOpen(true)} />
+      <Button label="Báo cáo kết quả AI" variant="secondary" icon={<Flag size={16} color={colors.accentDeep} />} onPress={() => setOpen(true)} />
       <ReportSheet visible={open} onClose={() => setOpen(false)} subjectType={subjectType} subjectId={subjectId} />
     </View>
   );

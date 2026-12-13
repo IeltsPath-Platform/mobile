@@ -14,6 +14,16 @@ export function applyApiError<T extends FieldValues>(
 ): string {
   if (!(error instanceof ApiError)) return safeErrorMessage(error);
 
+  // A weak-password refusal carries details={reasons}, which names no field; its message (built from the reasons)
+  // belongs under the password input, where the learner is looking.
+  if (error.code === 'WEAK_PASSWORD') {
+    const passwordField = (fields as readonly string[]).find((field) => field === 'password' || field === 'newPassword');
+    if (passwordField) {
+      setError(passwordField as Path<T>, { type: 'server', message: error.message });
+      return 'Vui lòng kiểm tra lại thông tin.';
+    }
+  }
+
   let matchedField = false;
   for (const [field, message] of Object.entries(error.details)) {
     if ((fields as readonly string[]).includes(field)) {

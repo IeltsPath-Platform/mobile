@@ -1,6 +1,6 @@
 import { Mic, Square } from 'lucide-react-native';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackButton } from '@/src/components/navigation/back-header';
@@ -85,6 +85,25 @@ export function PlacementSpeakingRunner({ attemptId, sections, saved, exitHref, 
     }
   };
 
+  /** Hands in Speaking without recordings; the grader is only asked for recordings that exist, so it stays unscored. */
+  const skip = async () => {
+    setFinishing(true);
+    setError('');
+    try {
+      await onFinish();
+    } catch (cause) {
+      setError(`${safeErrorMessage(cause, 'Chưa bỏ qua được phần Speaking.').replace(/[.!?]?$/, '.')} Hãy thử lại.`);
+      setFinishing(false);
+    }
+  };
+  const confirmSkip = () => {
+    Alert.alert(
+      'Bỏ qua phần Speaking?',
+      'Phần Speaking sẽ không được chấm điểm và kết quả sẽ không có band Speaking. Bạn không thể quay lại làm phần này sau khi bỏ qua.',
+      [{ text: 'Ở lại', style: 'cancel' }, { text: 'Bỏ qua', style: 'destructive', onPress: () => void skip() }],
+    );
+  };
+
   return (
     <View className="flex-1 bg-canvas">
       <View className="flex-row items-center gap-3 px-4 pb-2" style={{ paddingTop: Math.max(insets.top, 12) + 4 }}>
@@ -105,6 +124,7 @@ export function PlacementSpeakingRunner({ attemptId, sections, saved, exitHref, 
             disabled={finishing || sent || (recordingId !== null && recordingId !== item.id)}
             onRecordingChange={(active) => setRecordingId((current) => (active ? item.id : current === item.id ? null : current))}
             onRecorded={(recording) => keep(item.id, recording)}
+            onSkip={confirmSkip}
           />
         ))}
       </ScrollView>
@@ -117,12 +137,19 @@ export function PlacementSpeakingRunner({ attemptId, sections, saved, exitHref, 
           loadingLabel="Đang gửi bài nói"
           disabled={answered === 0 || recordingId !== null}
         />
+        <Button
+          className="mt-2"
+          variant="ghost"
+          label="Bỏ qua phần Speaking"
+          onPress={confirmSkip}
+          disabled={finishing || sent || recordingId !== null}
+        />
       </View>
     </View>
   );
 }
 
-function QuestionCard({ item, number, recordedSeconds, lost, disabled, onRecordingChange, onRecorded }: {
+function QuestionCard({ item, number, recordedSeconds, lost, disabled, onRecordingChange, onRecorded, onSkip }: {
   item: TestItem;
   number: number;
   recordedSeconds: number;
@@ -130,6 +157,7 @@ function QuestionCard({ item, number, recordedSeconds, lost, disabled, onRecordi
   disabled: boolean;
   onRecordingChange: (recording: boolean) => void;
   onRecorded: (recording: SavedRecording) => void;
+  onSkip: () => void;
 }) {
   const recorder = useRecorder({ onSaved: onRecorded });
   const recording = recorder.status === 'recording';
@@ -178,7 +206,11 @@ function QuestionCard({ item, number, recordedSeconds, lost, disabled, onRecordi
       </View>
       {recorder.error ? <View className="mt-2"><FormAlert message={recorder.error} /></View> : null}
       {recorder.status === 'denied' ? (
-        <Button className="mt-2" variant="secondary" label="Mở cài đặt micro" onPress={recorder.openSettings} />
+        <View className="mt-2 gap-2">
+          <Text className="text-[13px] leading-5 text-muted">Chưa dùng được micro. Hãy cấp quyền micro rồi ghi lại, hoặc bỏ qua phần Speaking.</Text>
+          <Button variant="secondary" label="Mở cài đặt micro" onPress={recorder.openSettings} />
+          <Button variant="ghost" label="Bỏ qua phần Speaking" onPress={onSkip} disabled={disabled} />
+        </View>
       ) : null}
     </View>
   );

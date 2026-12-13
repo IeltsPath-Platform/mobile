@@ -52,13 +52,14 @@ export function ActivateKeySheet({ visible, product, onActivated, onClose }: { v
             autoCapitalize="characters"
             autoCorrect={false}
             keyboardType={CODE_KEYBOARD}
-            placeholder="Nhập mã Activation Key"
+            placeholder="IP-XXXX-XXXX-XXXX"
             placeholderTextColor={colors.muted}
             accessibilityLabel="Mã Activation Key"
             className="min-h-14 rounded-2xl px-4 text-base text-ink"
             style={{ borderWidth: 2, borderColor: colors.line, letterSpacing: 1 }}
             onSubmitEditing={() => key.trim() && activate.mutate()}
           />
+          <Text className="mt-2 text-xs leading-4 text-muted">Nhập đầy đủ mã, bắt đầu bằng IP-. Ứng dụng không thu tiền ở đây.</Text>
           {activate.isError ? <View className="mt-3"><FormAlert message={activationErrorMessage(activate.error)} /></View> : null}
         </>
       )}

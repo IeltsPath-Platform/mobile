@@ -31,4 +31,28 @@ describe('server errors on a form', () => {
     expect(applyApiError<Form>(new TypeError('Network request failed'), setError, ['email'])).not.toContain('Network');
     expect(setError).not.toHaveBeenCalled();
   });
+
+  it('puts a weak-password refusal under the password field instead of only the top alert', () => {
+    const setError = vi.fn();
+    const error = new ApiError(400, 'Mật khẩu này quá phổ biến, hãy chọn mật khẩu khác.', { reasons: 'TOO_COMMON' }, { code: 'WEAK_PASSWORD' });
+
+    expect(applyApiError<Form>(error, setError, ['email', 'password'])).toBe('Vui lòng kiểm tra lại thông tin.');
+    expect(setError).toHaveBeenCalledExactlyOnceWith('password', { type: 'server', message: error.message });
+  });
+
+  it('maps the weak-password refusal to newPassword on the reset form', () => {
+    const setError = vi.fn();
+    const error = new ApiError(400, 'Mật khẩu chưa đủ mạnh.', { reasons: 'TOO_SIMPLE' }, { code: 'WEAK_PASSWORD' });
+
+    applyApiError<{ token: string; newPassword: string }>(error, setError, ['token', 'newPassword']);
+    expect(setError).toHaveBeenCalledExactlyOnceWith('newPassword', { type: 'server', message: 'Mật khẩu chưa đủ mạnh.' });
+  });
+
+  it('keeps a weak-password refusal in the alert when the form has no password field', () => {
+    const setError = vi.fn();
+    const error = new ApiError(400, 'Mật khẩu chưa đủ mạnh.', { reasons: 'TOO_SIMPLE' }, { code: 'WEAK_PASSWORD' });
+
+    expect(applyApiError<{ email: string }>(error, setError, ['email'])).toBe('Mật khẩu chưa đủ mạnh.');
+    expect(setError).not.toHaveBeenCalled();
+  });
 });

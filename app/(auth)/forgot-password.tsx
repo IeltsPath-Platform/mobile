@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
@@ -18,6 +18,7 @@ import { EMAIL_KEYBOARD } from '@/src/lib/code-keyboard';
 const RESET_SENT_MESSAGE = 'Nếu email này đã đăng ký, mã đặt lại mật khẩu sẽ được gửi tới hộp thư của bạn trong vài phút.';
 
 export default function ForgotPasswordScreen() {
+  const params = useLocalSearchParams<{ email?: string }>();
   const [formError, setFormError] = useState<string | null>(null);
   const [sentMessage, setSentMessage] = useState<string | null>(null);
 
@@ -25,10 +26,11 @@ export default function ForgotPasswordScreen() {
     control,
     handleSubmit,
     setError,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<ForgotPasswordInput>({
     resolver: zodResolver(forgotPasswordSchema),
-    defaultValues: { email: '' },
+    defaultValues: { email: params.email ?? '' },
   });
 
   const onSubmit = handleSubmit(async ({ email }) => {
@@ -75,7 +77,10 @@ export default function ForgotPasswordScreen() {
 
       <Button label="Gửi mã đặt lại" loadingLabel="Đang gửi…" loading={isSubmitting} onPress={() => void onSubmit()} />
       {sentMessage ? (
-        <Button variant="secondary" label="Tôi đã có mã" onPress={() => router.push('/reset-password')} />
+        <Button variant="secondary" label="Tôi đã có mã" onPress={() => {
+          const email = getValues('email').trim();
+          router.push({ pathname: '/reset-password', params: email ? { email } : {} } as never);
+        }} />
       ) : null}
     </AuthScreen>
   );

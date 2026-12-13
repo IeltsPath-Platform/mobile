@@ -12,7 +12,7 @@ import { FormAlert } from '@/src/components/ui/form-alert';
 import { ProgressBar } from '@/src/components/ui/progress-bar';
 import { Text } from '@/src/components/ui/text';
 import { placementApi } from '@/src/features/placement/api';
-import { groupSections, isGroupDone, questionItems, SKILL_LABEL, type GroupSkill } from '@/src/features/placement/model';
+import { canSubmitPlacement, groupSections, isGroupDone, questionItems, SKILL_LABEL, type GroupSkill } from '@/src/features/placement/model';
 import { useAttemptData } from '@/src/features/practice/hooks/use-attempt-data';
 import { safeErrorMessage } from '@/src/lib/error-message';
 import { colors } from '@/src/theme';
@@ -112,7 +112,7 @@ export default function PlacementHubScreen() {
             </Pressable>
           );
         })}
-        {groups.length > 0 && done === groups.length ? (
+        {canSubmitPlacement(groups) ? (
           <View className="mt-2 gap-2">
             {error ? <FormAlert message={error} /> : null}
             <Button label="Nộp bài kiểm tra" loading={submitting} loadingLabel="Đang nộp" onPress={() => void submitNow()} />

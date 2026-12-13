@@ -16,7 +16,7 @@ import { CODE_KEYBOARD } from '@/src/lib/code-keyboard';
 import { resetPasswordSchema, type ResetPasswordInput } from '@/src/features/auth/schemas';
 
 export default function ResetPasswordScreen() {
-  const params = useLocalSearchParams<{ token?: string }>();
+  const params = useLocalSearchParams<{ token?: string; email?: string }>();
   const [formError, setFormError] = useState<string | null>(null);
   const [doneMessage, setDoneMessage] = useState<string | null>(null);
   const passwordRef = useRef<TextInputInstance>(null);
@@ -121,7 +121,14 @@ export default function ResetPasswordScreen() {
       {doneMessage ? (
         <Button label="Đăng nhập với mật khẩu mới" onPress={() => router.replace('/login')} />
       ) : (
-        <Button label="Đặt lại mật khẩu" loadingLabel="Đang cập nhật…" loading={isSubmitting} onPress={() => void onSubmit()} />
+        <>
+          <Button label="Đặt lại mật khẩu" loadingLabel="Đang cập nhật…" loading={isSubmitting} onPress={() => void onSubmit()} />
+          <Button
+            variant="ghost"
+            label="Yêu cầu mã mới"
+            onPress={() => router.replace({ pathname: '/forgot-password', params: params.email ? { email: params.email } : {} } as never)}
+          />
+        </>
       )}
     </AuthScreen>
   );

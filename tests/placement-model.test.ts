@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { essayAnswer, groupSections, readEssay, readSpokenSeconds, spokenAnswer } from '@/src/features/placement/model';
+import { canSubmitPlacement, essayAnswer, groupSections, readEssay, readSpokenSeconds, spokenAnswer } from '@/src/features/placement/model';
 import type { TestSection } from '@/src/features/practice/model/sections';
 
 const section = (id: string, sortOrder: number, skill: string): TestSection => ({
@@ -53,5 +53,19 @@ describe('speaking limit', () => {
     const { parseSections } = await import('@/src/features/practice/model/sections');
     const [parsed] = parseSections({ sections: [{ id: 's', contentSectionId: 'c', sortOrder: 1, partNo: null, snapshot: { title: 'Speaking', skill: 'SPEAKING', instructions: null, partNo: null, groups: [] }, items: [{ id: 'i', questionVersionId: 'q', sortOrder: 1, questionSnapshot: JSON.stringify({ stem: 'Talk', sortOrder: 1 }), answerSeconds: 90 }] }] });
     expect(parsed.items[0].answerSeconds).toBe(90);
+  });
+});
+
+describe('submitting the placement test', () => {
+  const done = (id: string, sortOrder: number, skill: string): TestSection => ({ ...section(id, sortOrder, skill), completedAt: '2026-01-01T00:00:00Z' });
+
+  it('allows submit once Speaking is skipped (completed without recordings) after the other skills', () => {
+    expect(canSubmitPlacement(groupSections([done('r', 1, 'READING'), done('w', 2, 'WRITING'), done('s', 3, 'SPEAKING')]))).toBe(true);
+  });
+
+  it('does not allow submit while a skill, Speaking included, is still open', () => {
+    expect(canSubmitPlacement(groupSections([done('r', 1, 'READING'), section('s', 2, 'SPEAKING')]))).toBe(false);
+    expect(canSubmitPlacement(groupSections([section('r', 1, 'READING'), done('s', 2, 'SPEAKING')]))).toBe(false);
+    expect(canSubmitPlacement([])).toBe(false);
   });
 });
