@@ -1,31 +1,31 @@
 ﻿# IELTSPath Mobile
 
-An IELTS practice app for phones, built with React Native (Expo SDK 58, Expo Router). The backend and the web app live in sibling folders (`backend`, `frontend`).
+Ứng dụng luyện thi IELTS trên điện thoại, viết bằng React Native (Expo SDK 58, Expo Router). Backend và web nằm ở các thư mục cùng cấp (`backend`, `frontend`).
 
-> **Two ways to open the app:**
-> - **Development build (recommended):** install the IELTSPath APK provided with the source. It has every feature, including Google sign-in and push notifications.
-> - **Expo Go:** no APK needed, but no Google sign-in and no push notifications. See [Run with Expo Go](#run-with-expo-go-no-google-sign-in).
+> **Hai cách mở app:**
+> - **Development build (khuyên dùng):** cài file APK IELTSPath gửi kèm, có đủ mọi tính năng, kể cả đăng nhập Google và thông báo đẩy.
+> - **Expo Go:** không cần cài APK, nhưng không có đăng nhập Google và thông báo đẩy. Xem mục [Chạy bằng Expo Go](#chạy-bằng-expo-go-không-có-đăng-nhập-google).
 
-## Requirements
+## Yêu cầu
 
-- Node.js 20 or later, Docker Desktop.
-- An Android phone with the provided IELTSPath APK (package `com.doan.ieltsmobile`) or Expo Go. The app was tested on Android with the development build; on iOS use Expo Go or build it yourself on macOS/EAS.
-- The phone and the computer on the same Wi-Fi network, or connected through adb (see below).
+- Node.js 20 trở lên, Docker Desktop.
+- Điện thoại Android, cài file APK IELTSPath gửi kèm (package `com.doan.ieltsmobile`) hoặc Expo Go. App đã được kiểm thử trên Android bằng development build; iOS dùng Expo Go hoặc tự build trên macOS/EAS.
+- Điện thoại và máy tính cùng một mạng Wi-Fi, hoặc nối bằng adb (xem bên dưới).
 
-## Run the app (development build)
+## Chạy app (development build)
 
-1. **Start the backend** (details and environment variables in `backend/docs/local-development.md`):
+1. **Chạy backend** (chi tiết và biến môi trường trong `backend/docs/local-development.md`):
 
    ```powershell
    cd backend
    docker compose up -d --build
    ```
 
-   Wait until the services are `healthy`.
+   Chờ tới khi các service ở trạng thái `healthy`.
 
-2. **Install the app** on the phone: open the provided APK and allow the installation.
+2. **Cài app** lên điện thoại: mở file APK gửi kèm và cho phép cài đặt.
 
-3. **Start Metro** from the mobile folder:
+3. **Chạy Metro** trong thư mục mobile:
 
    ```powershell
    cd mobile
@@ -33,61 +33,61 @@ An IELTS practice app for phones, built with React Native (Expo SDK 58, Expo Rou
    npm start
    ```
 
-   `npm ci` creates `.env` from `.env.example` when it is missing. `npm start` checks the backend, picks the computer's LAN address, opens a bridge to the API Gateway (port 8080) and then starts Metro (port 8081).
+   `npm ci` tự tạo `.env` từ `.env.example` nếu chưa có. `npm start` kiểm tra backend, chọn địa chỉ LAN của máy tính, mở cầu nối tới API Gateway (cổng 8080) rồi khởi động Metro (cổng 8081).
 
-4. **Open the IELTSPath app** on the phone. The first screen lists the Metro servers running on the same Wi-Fi; tap one to load the app. If none is listed, enter `http://<computer-IP>:8081` manually. You can also scan the QR code in the terminal with the phone camera and choose to open it with IELTSPath, depending on whether the camera app opens the link directly.
+4. **Mở app IELTSPath** trên điện thoại. Màn hình đầu liệt kê server Metro đang chạy trong cùng Wi-Fi, bấm vào để tải app. Nếu không thấy, nhập tay `http://<IP-máy-tính>:8081`. Có thể quét mã QR trong terminal bằng camera rồi chọn mở bằng IELTSPath, tùy máy camera có mở thẳng link hay không.
 
-`npm run backend:check` only inspects the gateway and the Docker container status; it does not restart anything.
+`npm run backend:check` chỉ kiểm tra gateway và trạng thái các container Docker, không khởi động lại gì.
 
-## Run with Expo Go (no Google sign-in)
+## Chạy bằng Expo Go (không có đăng nhập Google)
 
-Use this when you do not want to install the APK. The backend and `npm ci` steps are the same as above; only the Metro command and the app used to open it differ:
+Dùng khi không muốn cài file APK. Các bước backend và `npm ci` giống phần trên, chỉ khác lệnh chạy Metro và app dùng để mở:
 
-1. Install **Expo Go** from Google Play (or the App Store on iPhone). Expo Go must support **SDK 58**; if the store version does not match, download the right one from https://expo.dev/go.
-2. Start Metro in Expo Go mode:
+1. Cài **Expo Go** từ CH Play (hoặc App Store trên iPhone). Expo Go phải hỗ trợ **SDK 58**; nếu bản trên cửa hàng không khớp, tải đúng bản tại https://expo.dev/go.
+2. Chạy Metro ở chế độ Expo Go:
 
    ```powershell
    cd mobile
    npm start -- --go
    ```
 
-   If `npm start` is already running, press `s` in the terminal to switch to Expo Go.
-3. Open Expo Go and scan the QR code in the terminal (phone on the same Wi-Fi as the computer).
+   Đang chạy `npm start` bình thường thì có thể bấm phím `s` trong terminal để chuyển sang Expo Go.
+3. Mở Expo Go, quét mã QR trong terminal (điện thoại cùng Wi-Fi với máy tính).
 
-Differences from the development build:
+Khác biệt so với development build:
 
-- **No Google sign-in button**: the app hides it because Expo Go does not include the Google Sign-In native module. Email sign-in and sign-up work normally; the demo accounts in `backend/docs/local-development.md` all sign in with email.
-- **No push notifications** (Expo Go on Android does not support them since SDK 53). The notification list in the Notifications tab still works.
-- Every other feature (the four skills, Speaking recording, Flashcards, Wordly, Rocket, Profile) works as in the development build.
+- **Không có nút đăng nhập Google**: app tự ẩn nút này vì Expo Go không chứa module Google Sign-In. Đăng nhập và đăng ký bằng email vẫn dùng bình thường; tài khoản demo trong `backend/docs/local-development.md` đều đăng nhập bằng email.
+- **Không có thông báo đẩy** (Expo Go trên Android không hỗ trợ từ SDK 53). Danh sách thông báo trong tab Thông báo vẫn hoạt động.
+- Các tính năng còn lại (4 kỹ năng, ghi âm Speaking, Thẻ ghi nhớ, Wordly, Rocket, Hồ sơ) dùng như bản development build.
 
-## Connect through adb (USB or wireless debugging)
+## Kết nối qua adb (USB hoặc gỡ lỗi không dây)
 
-When the phone is on a different network from the computer, or the Wi-Fi blocks traffic between devices, forward the ports through adb and open the app with `http://localhost:8081`:
+Khi điện thoại khác mạng với máy tính hoặc Wi-Fi chặn kết nối giữa các thiết bị, chuyển tiếp cổng qua adb rồi mở app với địa chỉ `http://localhost:8081`:
 
 ```powershell
 adb reverse tcp:8081 tcp:8081
 adb reverse tcp:8080 tcp:8080
 ```
 
-**Common problem:** the app shows "Application Error" or a blank screen right after opening. This usually happens when adb reconnects (especially with wireless debugging) and loses the port forwarding, while the app still remembers `localhost:8081`. Run the two commands again, force-stop the app (`adb shell am force-stop com.doan.ieltsmobile`) and open it again.
+**Sự cố thường gặp:** app vừa mở đã báo "Application Error" hoặc màn hình trắng. Nguyên nhân thường là adb kết nối lại (nhất là gỡ lỗi không dây) làm mất chuyển tiếp cổng, trong khi app vẫn nhớ địa chỉ `localhost:8081`. Chạy lại hai lệnh trên, tắt hẳn app (`adb shell am force-stop com.doan.ieltsmobile`) rồi mở lại.
 
-## API settings (`.env`)
+## Cấu hình API (`.env`)
 
-On the same Wi-Fi you normally do not need to change anything.
+Dùng cùng Wi-Fi thì thường không cần sửa gì.
 
-- `EXPO_PUBLIC_API_BASE_URL`: optional API origin. Leave it empty for LAN auto-detection. Use `http://10.0.2.2:8080` for an Android emulator.
-- `EXPO_PUBLIC_API_PORT`: gateway port, default `8080`.
-- `MOBILE_LAN_HOST`: the computer's Wi-Fi/Ethernet IPv4 address. Set it only if the script picks the wrong network adapter (it prefers Wi-Fi, then Ethernet, and skips virtual adapters).
-- `EXPO_PUBLIC_AUTH_ENABLED`: backend authentication toggle, default `true`.
-- `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`: Web OAuth client ID used to obtain the Google ID token; it must also be listed in the backend `GOOGLE_CLIENT_IDS`. When empty, email sign-in still works.
-- `EXPO_PUBLIC_WEB_APP_URL`: optional learner website origin. Links to the website (privacy policy, learning path) open there; when empty they are hidden.
-- `EXPO_PUBLIC_HIDE_IOS_KEY_ACTIVATION`: set `true` for an App Store build to hide activation-key entry on iOS.
+- `EXPO_PUBLIC_API_BASE_URL`: địa chỉ API, tùy chọn. Để trống để tự nhận địa chỉ LAN. Máy ảo Android dùng `http://10.0.2.2:8080`.
+- `EXPO_PUBLIC_API_PORT`: cổng gateway, mặc định `8080`.
+- `MOBILE_LAN_HOST`: địa chỉ IPv4 Wi-Fi/Ethernet của máy tính, chỉ đặt khi script chọn nhầm card mạng (script ưu tiên Wi-Fi, rồi Ethernet, bỏ qua card ảo).
+- `EXPO_PUBLIC_AUTH_ENABLED`: bật xác thực với backend, mặc định `true`.
+- `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`: Web OAuth client ID dùng để lấy Google ID token; phải có trong `GOOGLE_CLIENT_IDS` của backend. Để trống thì vẫn đăng nhập bằng email được.
+- `EXPO_PUBLIC_WEB_APP_URL`: địa chỉ web học viên, tùy chọn. Các liên kết sang web (chính sách quyền riêng tư, lộ trình học) mở ở đó; để trống thì ẩn.
+- `EXPO_PUBLIC_HIDE_IOS_KEY_ACTIVATION`: đặt `true` khi build cho App Store để ẩn ô nhập mã kích hoạt trên iOS.
 
-To run Metro through a remote tunnel, set `EXPO_PUBLIC_API_BASE_URL` to an HTTPS origin and run `npm run start:remote`. Do not use Expo's tunnel host as the API host.
+Để chạy Metro qua tunnel từ xa, đặt `EXPO_PUBLIC_API_BASE_URL` là một địa chỉ HTTPS rồi chạy `npm run start:remote`. Không dùng host tunnel của Expo làm địa chỉ API.
 
-## Build the development build yourself
+## Tự build bản development build
 
-Only needed when you do not have the provided APK, or after changing native parts (plugins, permissions in `app.json`).
+Chỉ cần khi không có file APK gửi kèm hoặc khi đổi phần native (plugin, quyền trong `app.json`).
 
 ```powershell
 npx expo prebuild --platform android
@@ -95,9 +95,9 @@ cd android
 .\gradlew assembleDebug
 ```
 
-This needs the Android SDK (set `ANDROID_HOME`) and the Firebase project's `google-services.json` in the mobile folder. That file is private configuration, so it is not part of the source. The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. EAS builds use the `development` profile in `eas.json`.
+Cần Android SDK (đặt `ANDROID_HOME`) và file `google-services.json` của Firebase project ở thư mục mobile. File này là cấu hình riêng nên không có trong mã nguồn. APK nằm ở `android/app/build/outputs/apk/debug/app-debug.apk`. Bản build trên EAS dùng profile `development` trong `eas.json`.
 
-## Checks
+## Kiểm tra
 
 ```powershell
 npm run typecheck
@@ -106,21 +106,21 @@ npm test
 npx expo install --check
 ```
 
-## Features
+## Tính năng
 
-The tab bar has Today, Flashcards, Games, Notifications and Profile.
+Thanh tab gồm Hôm nay, Thẻ ghi nhớ, Trò chơi, Thông báo và Hồ sơ.
 
-- **Today**: the IELTS practice home, with the test in progress, the four skills with their latest result, quick part-sized practice, work waiting for grading, a daily tip and the placement test.
-- **Listening**: plays each section with practice controls, or only once in exam mode.
-- **Reading**: the passage full screen with the questions in a draggable panel. Long-press a word to open a menu (Highlight, Note, Translate); tap further words to stretch the selection over a paragraph; tap a highlight to remove it. Translate shows the meaning and saves the words to the Flashcards notebook.
-- **Writing**: practice mode (by part, guide, model answer, dictionary) and exam mode (countdown); AI or teacher grading (Premium plan), with the marked results.
-- **Speaking**: reads the questions aloud, records 16 kHz WAV answers kept on the device until sent, and shows the AI grade with pronunciation per word and sound, or the teacher's review.
-- Results, explanations, submission history and teacher review status match the web app.
-- **Flashcards**: decks (create, edit, add cards), a notebook of words saved while reading, card study and progress.
-- **Games**: Wordly and Rocket, with room setup, multiplayer lobby, server-synchronized play, hints, ranking and match results.
-- **Notifications**: a paged inbox grouped by day, unread filter, badge, mark all as read, deleting read notices, and notification and email preferences. A grading notice opens the graded answer; a Premium notice opens the profile.
-- **Profile**: account details, points wallet, Premium plan and teacher grading credits, key activation, email verification, password change, sign-in sessions and account deletion.
+- **Hôm nay**: trang luyện IELTS, gồm bài đang làm dở, 4 kỹ năng kèm kết quả gần nhất, luyện nhanh theo từng phần, bài đang chờ chấm, mẹo mỗi ngày và bài kiểm tra trình độ.
+- **Listening**: phát từng section, có điều khiển khi luyện tập, chỉ nghe một lần ở chế độ thi.
+- **Reading**: bài đọc toàn màn hình, câu hỏi trong bảng kéo lên xuống. Nhấn giữ một từ để mở menu (Tô sáng, Ghi chú, Dịch); chạm thêm từ để kéo vùng chọn qua cả đoạn; chạm vào phần tô sáng để xóa. Dịch hiện nghĩa và lưu từ vào sổ Thẻ ghi nhớ.
+- **Writing**: chế độ luyện tập (theo phần, hướng dẫn, bài mẫu, từ điển) và chế độ thi (đếm giờ); chấm bằng AI hoặc giáo viên (gói Premium), xem bài đã chấm có đánh dấu lỗi.
+- **Speaking**: đọc câu hỏi thành tiếng, ghi âm WAV 16 kHz, lưu trên máy tới khi gửi; xem điểm AI, phát âm theo từng từ và âm, hoặc nhận xét của giáo viên.
+- Kết quả, phần giải thích, lịch sử bài làm và trạng thái chấm của giáo viên khớp với web.
+- **Thẻ ghi nhớ**: bộ thẻ (tạo, sửa, thêm thẻ), sổ từ vựng lưu từ khi đọc, học thẻ và theo dõi tiến độ.
+- **Trò chơi**: Wordly và Rocket, gồm tạo phòng, phòng chờ nhiều người, chơi đồng bộ qua server, gợi ý, xếp hạng và kết quả trận.
+- **Thông báo**: hộp thư phân trang theo ngày, lọc chưa đọc, huy hiệu, đánh dấu đã đọc tất cả, xóa thông báo đã đọc, cài đặt thông báo và email. Chạm thông báo chấm bài để mở bài đã chấm, thông báo Premium để mở hồ sơ.
+- **Hồ sơ**: thông tin tài khoản, ví điểm, gói Premium và lượt giáo viên chấm, kích hoạt mã, xác minh email, đổi mật khẩu, các phiên đăng nhập và xóa tài khoản.
 
-Course learning, mock exams and the community are not part of the mobile app; they live on the web.
+Mobile không có phần học theo khóa học, thi thử và cộng đồng; các phần này nằm trên web.
 
-The microphone permission text lives in the `expo-audio` plugin of `app.json`; changing it requires a new development build.
+Văn bản xin quyền micro nằm trong plugin `expo-audio` của `app.json`; đổi văn bản này thì phải build lại development build.
