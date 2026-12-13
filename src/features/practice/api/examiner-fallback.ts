@@ -4,7 +4,8 @@ export type FallbackSkill = 'WRITING' | 'SPEAKING';
 
 /**
  * Sends a submission the AI could not grade to the teachers' shared queue; resolves with the sends left today. The
- * server decides whether the submission may be sent and takes the fee (points or a Premium credit) itself.
+ * server decides whether the submission may be sent and takes the fee itself: the points the AI grading would have
+ * cost, so nothing for Premium. It uses no teacher grading credit; sends are capped per day instead.
  */
 export async function sendExaminerFallback(submissionId: string, skill: FallbackSkill): Promise<number> {
   const path = skill === 'WRITING' ? 'writing-submissions' : 'speaking-practice/submissions';
