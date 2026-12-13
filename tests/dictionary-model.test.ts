@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addRecentSearch,
+  dictionaryRowModel,
   catalogHasMore,
   fromLemmaSearch,
   hasVietnameseDiacritics,
@@ -142,5 +143,26 @@ describe('keyword highlight', () => {
   it('returns the whole text when nothing matches or the keyword is blank', () => {
     expect(splitByKeyword('achieve', 'xyz')).toEqual([{ text: 'achieve', match: false }]);
     expect(splitByKeyword('achieve', '  ')).toEqual([{ text: 'achieve', match: false }]);
+  });
+});
+
+describe('dictionaryRowModel', () => {
+  const sense = (id: string, vi: string | null, en: string | null = null) => ({
+    id, partOfSpeech: 'NOUN', vietnameseMeaning: vi, englishDefinition: en, exampleSentence: null, cefrLevel: 'B1',
+  });
+  const word = (senses: ReturnType<typeof sense>[]) => ({ id: 'w', lemma: 'env', ipa: null, academic: true, audioUrl: null, senses });
+
+  it('single sense saves directly', () => {
+    const row = dictionaryRowModel(word([sense('a', 'môi trường')]));
+    expect(row).toMatchObject({ mainMeaning: 'môi trường', extraSenses: 0, saveMode: 'single', allSaved: false, cefrLevel: 'B1', academic: true });
+  });
+  it('multi sense counts extras and asks which one', () => {
+    const row = dictionaryRowModel(word([sense('a', 'x'), sense('b', 'y'), sense('c', 'z')]), ['a']);
+    expect(row).toMatchObject({ extraSenses: 2, saveMode: 'multi', allSaved: false });
+    expect(dictionaryRowModel(word([sense('a', 'x'), sense('b', 'y')]), ['a', 'b']).allSaved).toBe(true);
+  });
+  it('falls back to the English definition and handles no senses', () => {
+    expect(dictionaryRowModel(word([sense('a', ' ', 'the world')])).mainMeaning).toBe('the world');
+    expect(dictionaryRowModel(word([]))).toMatchObject({ saveMode: 'none', mainMeaning: null, allSaved: false });
   });
 });

@@ -65,7 +65,7 @@ export default function AllCardsStudyScreen() {
       </View>
     );
   const exit = () => router.back();
-  const openDictionary = () => router.navigate({ pathname: '/(tabs)/flashcards', params: { dictionary: String(Date.now()) } });
+  const openDictionary = () => router.push('/flashcards/dictionary');
   const cards = scoped.data ?? [];
   const subtitle = scope
     ? scopeSubtitle(scope, cards.length, cards[0]?.front)

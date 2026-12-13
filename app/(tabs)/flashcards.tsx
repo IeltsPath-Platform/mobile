@@ -12,12 +12,11 @@ import {
   RotateCcw,
   Search,
 } from 'lucide-react-native';
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, TextInput, View } from 'react-native';
 import { Button } from '@/src/components/ui/button';
 import { OwlMascot } from '@/src/components/ui/owl-mascot';
 import { Text } from '@/src/components/ui/text';
-import { DictionaryLookup } from '@/src/features/flashcards/components/dictionary-lookup';
 import {
   FlashcardSignIn,
   QueryState,
@@ -54,6 +53,15 @@ export default function FlashcardsScreen() {
   const [query, setQuery] = useState('');
   const { dictionary: dictionaryParam } = useLocalSearchParams<{ dictionary?: string }>();
   const dictionarySignal = Number(dictionaryParam) || 0;
+  const openDictionary = useCallback(() => router.push(enabled ? '/flashcards/dictionary' : '/(auth)/login'), [enabled]);
+  // Older links pass a fresh `dictionary` value; open the dictionary once per value.
+  const handledSignal = useRef(0);
+  useEffect(() => {
+    if (dictionarySignal > handledSignal.current) {
+      handledSignal.current = dictionarySignal;
+      openDictionary();
+    }
+  }, [dictionarySignal, openDictionary]);
 
   const decks = useInfiniteQuery({
     queryKey: ['flashcards', 'deck-pages'],
@@ -166,7 +174,18 @@ export default function FlashcardsScreen() {
               Thẻ từ
             </Text>
 
-            <DictionaryLookup enabled={enabled} openSignal={dictionarySignal} onRequireLogin={() => router.push('/(auth)/login')} />
+            <Pressable
+              accessibilityRole="search"
+              accessibilityLabel="Tra từ điển. Tìm từ tiếng Anh hoặc tiếng Việt"
+              onPress={openDictionary}
+              className="min-h-14 flex-row items-center gap-3 rounded-2xl border border-line bg-surface px-4 active:opacity-70"
+            >
+              <Search size={20} color={colors.accentDeep} />
+              <View className="flex-1">
+                <Text weight="bold" className="text-xs text-accent-deep">Tra từ điển</Text>
+                <Text numberOfLines={1} className="text-sm text-muted">Tìm từ tiếng Anh hoặc tiếng Việt</Text>
+              </View>
+            </Pressable>
 
             {/* Notebook card — entry point chính */}
             {hasNotebook ? (

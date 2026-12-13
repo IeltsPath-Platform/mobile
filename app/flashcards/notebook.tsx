@@ -99,7 +99,7 @@ export default function NotebookScreen() {
       )}
       ListEmptyComponent={entries.isSuccess ? (filtersActive
         ? <View className="items-center gap-3 py-8"><Text weight="bold">Không tìm thấy từ nào</Text><Button variant="secondary" label="Xoá bộ lọc" onPress={clearFilters} /></View>
-        : <View className="items-center gap-3 py-8"><Text weight="bold">Sổ từ đang trống</Text><Button label="Tra từ điển" onPress={() => router.navigate({ pathname: '/(tabs)/flashcards', params: { dictionary: String(Date.now()) } })} /></View>) : undefined}
+        : <View className="items-center gap-3 py-8"><Text weight="bold">Sổ từ đang trống</Text><Button label="Tra từ điển" onPress={() => router.push('/flashcards/dictionary')} /></View>) : undefined}
       ListFooterComponent={entries.hasNextPage ? <Button label="Tải thêm từ" variant="secondary" loading={entries.isFetchingNextPage} onPress={() => void entries.fetchNextPage()} /> : undefined}
     />}
     <NotebookEntrySheet entry={openEntry} onClose={() => setOpened(null)} />

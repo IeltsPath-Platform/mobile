@@ -172,3 +172,38 @@ export function splitByKeyword(text: string, keyword: string): { text: string; m
     ...(end < text.length ? [{ text: text.slice(end), match: false }] : []),
   ];
 }
+
+export const EXAMPLE_SEARCHES = ['environment', 'achieve', 'môi trường', 'phát triển'] as const;
+
+export type SaveMode = 'none' | 'single' | 'multi';
+
+export type DictionaryRowModel = {
+  /** First non-empty Vietnamese meaning, falling back to the English definition. */
+  mainMeaning: string | null;
+  /** Senses beyond the first one, shown as "+N nghĩa". */
+  extraSenses: number;
+  partOfSpeech: string | null;
+  cefrLevel: string | null;
+  academic: boolean;
+  /** `single` saves straight from the row, `multi` asks which sense, `none` has nothing to save. */
+  saveMode: SaveMode;
+  /** True when every sense is already in the notebook (and there is at least one). */
+  allSaved: boolean;
+};
+
+/** Compact view-model of a result row; `savedIds` are the sense ids already in the notebook. */
+export function dictionaryRowModel(word: DictionaryWord, savedIds: readonly string[] = []): DictionaryRowModel {
+  const tags = wordTags(word);
+  const meaningSense = word.senses.find((sense) => sense.vietnameseMeaning?.trim()) ?? word.senses.find((sense) => sense.englishDefinition?.trim());
+  const mainMeaning = meaningSense?.vietnameseMeaning?.trim() || meaningSense?.englishDefinition?.trim() || null;
+  const saved = new Set(savedIds);
+  return {
+    mainMeaning,
+    extraSenses: Math.max(0, word.senses.length - 1),
+    partOfSpeech: tags.partOfSpeech,
+    cefrLevel: tags.cefrLevel,
+    academic: word.academic,
+    saveMode: word.senses.length === 0 ? 'none' : word.senses.length === 1 ? 'single' : 'multi',
+    allSaved: word.senses.length > 0 && word.senses.every((sense) => saved.has(sense.id)),
+  };
+}
