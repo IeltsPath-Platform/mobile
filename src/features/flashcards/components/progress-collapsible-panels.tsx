@@ -10,9 +10,11 @@ import { QueryState } from './query-state';
 import { CollapseHeader, Panel, ProgressBar } from './progress-ui';
 
 const ACHIEVEMENT_LABELS: Record<string, string> = {
-  REVIEW_STREAK_7: 'Ôn từ 7 ngày liên tiếp',
   MASTERED_300: 'Ghi nhớ 300 từ',
 };
+
+// Streaks were removed from the app, so streak-type badges are never shown.
+const isShownAchievement = (code: string) => !code.toUpperCase().includes('STREAK');
 
 /** CEFR level map; fetched only once the panel is opened. */
 export function VocabularyMapPanel() {
@@ -73,7 +75,10 @@ export function ReviewAchievementsPanel({ timezone }: { timezone: string }) {
             error={achievements.error}
             retry={() => void achievements.refetch()}
           />
-          {achievements.data?.items.map((item) => (
+          {achievements.data && !achievements.data.items.some((item) => isShownAchievement(item.code)) ? (
+            <Text className="text-sm text-muted">Chưa có thành tích nào.</Text>
+          ) : null}
+          {achievements.data?.items.filter((item) => isShownAchievement(item.code)).map((item) => (
             <View key={item.code} className="gap-2 border-t border-line pt-3">
               <View className="flex-row items-center gap-2">
                 {item.achieved ? (
