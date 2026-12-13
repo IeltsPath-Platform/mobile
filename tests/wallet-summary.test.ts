@@ -22,12 +22,13 @@ describe('profile wallet', () => {
     expect(premiumStatus(plan(), NOW)).toEqual({ kind: 'active', days: 10, credits: 3, bonus: 0 });
     expect(premiumStatus(plan({ endsAt: '2026-12-02T13:00:00Z' }), NOW)).toEqual({ kind: 'active', days: 1, credits: 3, bonus: 0 });
     expect(premiumStatus(plan({ endsAt: null }), NOW)).toEqual({ kind: 'active', days: null, credits: 3, bonus: 0 });
-    expect(premiumLine(plan(), NOW)).toBe('Còn 10 ngày · còn 3 lượt giáo viên chấm');
+    expect(premiumLine(plan(), NOW)).toBe('Còn 10 ngày · hôm nay còn 3 lượt giáo viên chấm');
   });
 
-  it('names the bonus credits among those left', () => {
-    expect(premiumStatus(plan({ remainingCredits: 6, humanGradingBonusCredits: 2 }), NOW)).toEqual({ kind: 'active', days: 10, credits: 6, bonus: 2 });
-    expect(premiumLine(plan({ remainingCredits: 6, humanGradingBonusCredits: 2 }), NOW)).toBe('Còn 10 ngày · còn 6 lượt giáo viên chấm (gồm 2 lượt thưởng)');
+  it('counts today\'s credits apart from the bonus credits', () => {
+    expect(premiumStatus(plan({ remainingCredits: 6, humanGradingBonusCredits: 2 }), NOW)).toEqual({ kind: 'active', days: 10, credits: 4, bonus: 2 });
+    expect(premiumLine(plan({ remainingCredits: 6, humanGradingBonusCredits: 2 }), NOW)).toBe('Còn 10 ngày · hôm nay còn 4 lượt giáo viên chấm · 2 lượt thưởng');
+    expect(premiumStatus(plan({ remainingCredits: 2, humanGradingBonusCredits: 2 }), NOW)).toEqual({ kind: 'active', days: 10, credits: 0, bonus: 2 });
   });
 
   it('tells no Premium from an expired or cancelled one and from one that could not be read', () => {
@@ -36,5 +37,14 @@ describe('profile wallet', () => {
     expect(premiumStatus(plan({ status: 'CANCELLED' }), NOW)).toEqual({ kind: 'none' });
     expect(premiumStatus(undefined, NOW)).toEqual({ kind: 'unknown' });
     expect(premiumLine(undefined, NOW)).toBe('Chưa tải được');
+  });
+});
+
+describe('teacherCreditsText', () => {
+  it('names the bonus credits only when there are some, and never counts below zero', async () => {
+    const { teacherCreditsText } = await import('@/src/features/billing/premium');
+    expect(teacherCreditsText(3)).toBe('hôm nay còn 3 lượt giáo viên chấm');
+    expect(teacherCreditsText(6, 2)).toBe('hôm nay còn 4 lượt giáo viên chấm · 2 lượt thưởng');
+    expect(teacherCreditsText(2, 5)).toBe('hôm nay còn 0 lượt giáo viên chấm · 2 lượt thưởng');
   });
 });

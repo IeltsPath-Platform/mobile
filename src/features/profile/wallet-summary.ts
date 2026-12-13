@@ -1,5 +1,5 @@
 import type { Subscription } from '@/src/features/billing/api';
-import { isActivePremium, teacherCreditsText } from '@/src/features/billing/premium';
+import { isActivePremium, teacherCredits, teacherCreditsText } from '@/src/features/billing/premium';
 
 const DAY_MS = 86_400_000;
 
@@ -18,7 +18,8 @@ export function premiumStatus(subscription: Subscription | null | undefined, now
   const active = subscription!;
   // Counted up so the last hours still read "1 ngày", never "0 ngày".
   const days = active.endsAt === null ? null : Math.max(1, Math.ceil((Date.parse(active.endsAt) - now) / DAY_MS));
-  return { kind: 'active', days, credits: active.remainingCredits, bonus: active.humanGradingBonusCredits ?? 0 };
+  const split = teacherCredits(active.remainingCredits, active.humanGradingBonusCredits);
+  return { kind: 'active', days, credits: split.today, bonus: split.bonus };
 }
 
 /** The Premium status in one sentence, for screen readers. */
@@ -26,7 +27,7 @@ export function premiumLine(subscription: Subscription | null | undefined, now =
   const status = premiumStatus(subscription, now);
   if (status.kind === 'unknown') return 'Chưa tải được';
   if (status.kind === 'none') return 'Chưa có Premium';
-  const credits = teacherCreditsText(status.credits, status.bonus);
+  const credits = teacherCreditsText(status.credits + status.bonus, status.bonus);
   return status.days === null ? `Đang dùng · ${credits}` : `Còn ${status.days} ngày · ${credits}`;
 }
 
