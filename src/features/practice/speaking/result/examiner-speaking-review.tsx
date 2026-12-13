@@ -51,7 +51,7 @@ export function ExaminerSpeakingReview({ submissionId, recordings }: { submissio
 
   const data = review.data;
   if (data.status === 'CANCELLED') {
-    return <Notice Icon={Ban} color={colors.muted} title="Đã hủy yêu cầu chấm" text="Giáo viên sẽ không chấm bài này nữa. Bạn có thể ghi âm bài mới và gửi bằng lượt chấm trong ngày." />;
+    return <Notice Icon={Ban} color={colors.muted} title="Đã hủy yêu cầu chấm" text="Giáo viên sẽ không chấm bài này nữa. Phí chấm bài đã được hoàn lại; bạn có thể ghi âm bài mới và gửi lại." />;
   }
   if (data.status !== 'DONE') {
     return (
