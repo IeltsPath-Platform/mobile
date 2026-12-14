@@ -41,6 +41,16 @@ export async function signOutGoogle() {
   await loadGoogleSignin()?.GoogleSignin.signOut().catch(() => undefined);
 }
 
+/**
+ * Forgets the app's Google grant so the next sign-in has Google mint a new ID token. Signing out alone is not enough:
+ * Play services can still hand back a token minted earlier, and the server refuses one older than a few minutes.
+ * Revoking fails when no account is signed in, which is fine.
+ */
+export async function forgetGoogleGrant(google: GoogleSigninModule) {
+  await google.GoogleSignin.revokeAccess().catch(() => undefined);
+  await google.GoogleSignin.signOut().catch(() => undefined);
+}
+
 /** Whether this build can ask Google for a token at all. */
 export function googleAvailable() {
   return Platform.OS !== 'web' && Boolean(GOOGLE_WEB_CLIENT_ID) && loadGoogleSignin() !== null;
@@ -56,8 +66,7 @@ export async function requestFreshGoogleIdToken(): Promise<string | null> {
   configureGoogle(google);
   try {
     await google.GoogleSignin.hasPlayServices();
-    // A cached account would hand back an old token, which the server refuses.
-    await google.GoogleSignin.signOut().catch(() => undefined);
+    await forgetGoogleGrant(google);
     const response = await google.GoogleSignin.signIn();
     if (!google.isSuccessResponse(response)) return null;
     if (!response.data.idToken) throw new Error('Google không trả về mã xác thực. Vui lòng thử lại.');

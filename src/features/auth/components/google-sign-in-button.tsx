@@ -9,7 +9,7 @@ import { GOOGLE_WEB_CLIENT_ID } from '@/src/lib/env';
 import { haptics } from '@/src/lib/haptics';
 
 import { useAuth } from '../auth-provider';
-import { configureGoogle, loadGoogleSignin } from '../google';
+import { configureGoogle, forgetGoogleGrant, loadGoogleSignin } from '../google';
 import { NotLearnerError } from '../learner-only';
 
 const GOOGLE_ERRORS: Record<string, string> = {
@@ -51,8 +51,7 @@ export function GoogleSignInButton() {
     try {
       configureGoogle(google);
       await google.GoogleSignin.hasPlayServices();
-      // A cached account hands back its old ID token, which the server refuses once it is a few minutes old.
-      await google.GoogleSignin.signOut().catch(() => undefined);
+      await forgetGoogleGrant(google);
       const response = await google.GoogleSignin.signIn();
       if (!google.isSuccessResponse(response)) return;
       const idToken = response.data.idToken;
