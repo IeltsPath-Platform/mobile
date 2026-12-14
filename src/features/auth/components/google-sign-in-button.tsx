@@ -51,6 +51,8 @@ export function GoogleSignInButton() {
     try {
       configureGoogle(google);
       await google.GoogleSignin.hasPlayServices();
+      // A cached account hands back its old ID token, which the server refuses once it is a few minutes old.
+      await google.GoogleSignin.signOut().catch(() => undefined);
       const response = await google.GoogleSignin.signIn();
       if (!google.isSuccessResponse(response)) return;
       const idToken = response.data.idToken;
