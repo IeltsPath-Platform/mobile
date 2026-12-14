@@ -45,7 +45,7 @@ const CRITERIA: Record<string, string> = {
 };
 
 /** What a timed note is about, one for each criterion. */
-const NOTE_CATEGORY: Record<string, string> = { FLUENCY: 'Trôi chảy', VOCABULARY: 'Từ vựng', GRAMMAR: 'Ngữ pháp', PRONUNCIATION: 'Phát âm' };
+export const NOTE_CATEGORY: Record<string, string> = { FLUENCY: 'Trôi chảy', VOCABULARY: 'Từ vựng', GRAMMAR: 'Ngữ pháp', PRONUNCIATION: 'Phát âm' };
 
 /**
  * A Speaking answer the learner sent to an examiner (with Premium): waiting, withdrawn, or the examiner's band, criteria and

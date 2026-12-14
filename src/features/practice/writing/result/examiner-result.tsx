@@ -251,7 +251,7 @@ function Done({ review, essay, types }: { review: HumanReview; essay: string; ty
 
 /** One mark the teacher made: its number in the essay, the error type they chose, what was written and their fix, and the
  * fix the error catalogue gives for that type. Only what the teacher filled in is shown. */
-function MarkDetail({ number, annotation, name, fixHint }: { number?: number; annotation: ReviewAnnotation; name: string | null; fixHint?: string | null }) {
+export function MarkDetail({ number, annotation, name, fixHint }: { number?: number; annotation: ReviewAnnotation; name: string | null; fixHint?: string | null }) {
   return (
     <>
       {number !== undefined || name ? (

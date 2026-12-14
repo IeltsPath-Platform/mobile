@@ -18,7 +18,7 @@ import { useTheme } from '@/src/theme/app-theme';
 import { notificationHasNext, notificationKeys, notificationsApi, type Notification } from './api';
 import { isReadNotification, removeNotifications } from './notification-cache';
 import { openTeacherReview } from './open-teacher-review';
-import { PREMIUM_NOTICE_EVENTS, RESULT_READY } from './push-notifications';
+import { PREMIUM_NOTICE_EVENTS, RESULT_READY, resultReadyRoute } from './push-notifications';
 import { timeAgo } from './time-ago';
 import { useUnread } from './use-unread';
 
@@ -296,7 +296,7 @@ export function NotificationsScreen() {
       return;
     }
     if (item.eventType === RESULT_READY) {
-      router.push('/placement' as never);
+      router.push(resultReadyRoute(item.data) as never);
       return;
     }
     if (PREMIUM_NOTICE_EVENTS.has(item.eventType)) {

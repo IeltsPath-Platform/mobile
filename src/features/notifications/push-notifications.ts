@@ -79,6 +79,21 @@ export async function unregisterCurrentInstallation() {
   if (installationId) await notificationDeviceApi.unregister(installationId);
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Where a "result ready" notice opens. A placement test's notice names its attempt (`subjectType` PLACEMENT, `attemptId`;
+ * sent once every skill is graded), so it opens that result. A mock exam has no screen in the app, and an older notice
+ * names no attempt: both open the placement results list.
+ */
+export function resultReadyRoute(data: { subjectType?: unknown; attemptId?: unknown } | null | undefined) {
+  const attemptId = typeof data?.attemptId === 'string' ? data.attemptId : '';
+  if (data?.subjectType === 'PLACEMENT' && UUID.test(attemptId)) {
+    return { pathname: '/placement/[attemptId]/result' as const, params: { attemptId, from: 'notification' } };
+  }
+  return '/placement' as const;
+}
+
 export function getNotificationRoute(data: Record<string, unknown> | undefined) {
   if (data?.eventType === 'library.vocabulary-review-due.v1') return '/(tabs)/flashcards' as const;
   // Premium granted, ending or ended: the account screen shows until when, and where to enter a new key.
@@ -87,8 +102,7 @@ export function getNotificationRoute(data: Record<string, unknown> | undefined) 
   if (data?.eventType === 'assessment.grading-completed.v1' || data?.eventType === 'assessment.grading-overdue.v1') {
     return { pathname: '/practice/history' as const, params: { tab: 'teacher' } };
   }
-  // A placement test (or a mock exam on the web) has its result: the placement screen lists the learner's results.
-  if (data?.eventType === RESULT_READY) return '/placement' as const;
+  if (data?.eventType === RESULT_READY) return resultReadyRoute(data);
   // Everything else, community notices sent from the web app included, opens the inbox.
   return '/(tabs)/notifications' as const;
 }

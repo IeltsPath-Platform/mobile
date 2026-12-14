@@ -3,6 +3,7 @@ import { File as ExpoFile } from 'expo-file-system';
 
 import { ApiError, apiRequest } from '@/src/lib/api-client';
 import type { ReadingAttempt } from '@/src/features/practice/api/attempts';
+import type { AudioUrl } from '@/src/features/practice/api/speaking';
 
 export type PlacementPool = 'BAND_0_3' | 'BAND_3_5' | 'BAND_5_9';
 export type PlacementSkill = 'LISTENING' | 'READING' | 'WRITING' | 'SPEAKING';
@@ -40,7 +41,27 @@ export interface PlacementResult {
   /** In test order; empty from a backend that predates the report. */
   sections: PlacementReportSection[];
   /** Comments from the Speaking grader; absent when the recordings were not graded. */
-  speakingFeedback?: { summary: string | null; criteria: { code: string; band: number | null; comment: string | null }[] } | null;
+  speakingFeedback?: {
+    summary: string | null;
+    criteria: { code: string; band: number | null; comment: string | null }[];
+    /** `AI` or `EXAMINER`; absent from a backend that predates it. */
+    gradedBy?: string | null;
+    /** What the examiner noted beyond the bands; only on recordings an examiner graded. */
+    examiner?: PlacementExaminerMarks | null;
+  } | null;
+}
+
+/**
+ * What an examiner stored beyond the bands of a placement skill (contract placement-retake-v1, since 2026-12-13). Writing
+ * fills the essay, its marks and error codes; Speaking fills the notes and the question of every recorded answer, in
+ * recording order. Every part may be missing, and the two JSON parts are read defensively (see `readExaminerMarks`).
+ */
+export interface PlacementExaminerMarks {
+  essayText?: string | null;
+  annotations?: unknown;
+  errorCodes?: string[] | null;
+  speakingDetail?: unknown;
+  questions?: string[] | null;
 }
 
 export interface PlacementReportSection {
@@ -59,6 +80,10 @@ export interface PlacementReportEssay {
   /** False when the learner handed the section in without an essay. */
   submitted: boolean;
   feedback: { summary: string | null; criteria: { code: string; band: number | null; comment: string | null }[]; focus: string[] } | null;
+  /** `AI` or `EXAMINER`; absent from a backend that predates it. */
+  gradedBy?: string | null;
+  /** The essay as the examiner marked it; only on an essay an examiner graded. */
+  examiner?: PlacementExaminerMarks | null;
 }
 
 /** Only the fields the app reads from `/api/learning/test-grades/{attemptId}`. */
@@ -162,6 +187,15 @@ export const placementApi = {
       throw error;
     }
   },
+  /**
+   * A short-lived address of the learner's own Speaking answer at `index` (recording order), beside the examiner's notes.
+   * Only once the examiner finished the Speaking review; 404 when the recording is past its retention.
+   */
+  recordingUrl: (attemptId: string, index: number) =>
+    apiRequest<AudioUrl>(`/api/assessments/attempts/${encodeURIComponent(attemptId)}/placement-result/recordings/${index}/url`, { auth: true }),
+  /** The examiner's recorded model answer for the question at `index`; 404 when there is none. */
+  modelAnswerUrl: (attemptId: string, index: number) =>
+    apiRequest<AudioUrl>(`/api/assessments/attempts/${encodeURIComponent(attemptId)}/placement-result/model-answers/${index}/url`, { auth: true }),
   /**
    * The essays Learning graded behind the report's Writing band, each with its attempt item: the item is what a learner
    * names when reporting the AI result (as the web does).

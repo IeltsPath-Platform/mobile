@@ -11,7 +11,11 @@ import { Sheet } from '@/src/components/ui/sheet';
 import { openOnWeb, WEB_APP_URL } from '@/src/features/practice/api/learning-links';
 import { colors } from '@/src/theme';
 
-import { essayItemId, placementApi, type CourseSummary, type LearningGoal, type PlacementReportSection, type PlacementResult, type PlacementSkill } from './api';
+import { criterionName } from '@/src/features/practice/model/review-marks';
+
+import { essayItemId, placementApi, type CourseSummary, type LearningGoal, type PlacementReportEssay, type PlacementReportSection, type PlacementResult, type PlacementSkill } from './api';
+import { readEssayMarks, readSpeakingMarks } from './examiner-marks';
+import { ExaminerEssayReview, ExaminerSpeakingReview, TeacherBadge } from './examiner-review';
 import { SKILL_LABEL } from './model';
 import { bandTone, CRITERION_NAMES, daysUntil, feasibility, formatExamMonth, hoursPerWeek, paragraphs, skillHighlights, SPEAKING_REVIEW, TONE_LABEL, type BandTone } from './report';
 
@@ -157,7 +161,7 @@ export function SkillBoard({ result, bands, targetBand, attemptId }: { result: P
       if (!essays.length) return 'Không có bài';
       return essays.every((essay) => !essay.submitted) ? 'Chưa viết bài' : `${essays.length} bài viết · xem nhận xét`;
     }
-    if (skill === 'SPEAKING') return result.speakingFeedback ? 'Có nhận xét bài nói' : 'Gợi ý luyện tập';
+    if (skill === 'SPEAKING') return result.speakingFeedback ? (gradedByTeacher(result.speakingFeedback) ? 'Giáo viên đã chấm · xem nhận xét' : 'Có nhận xét bài nói') : 'Gợi ý luyện tập';
     const questions = sectionsOf(skill).flatMap((section) => section.questions);
     return `Đúng ${questions.filter((question) => question.correct).length}/${questions.length} câu`;
   };
@@ -412,8 +416,10 @@ function WritingDetail({ sections, attemptId, partial, waitingTeacher }: { secti
               : !essay.feedback ? <EmptyNote text="Bài đã có band nhưng chưa có nhận xét chi tiết." />
                 : (
                   <View className="mt-3">
+                    {gradedByTeacher(essay) ? <View className="mb-3"><TeacherBadge /></View> : null}
                     <Overview text={essay.feedback.summary} />
-                    <CriteriaCards criteria={essay.feedback.criteria.map((criterion) => ({ code: criterion.code, name: CRITERION_NAMES[criterion.code] ?? criterion.code, band: criterion.band, comment: criterion.comment }))} />
+                    {/* An examiner's criteria come keyed as in the human review (taskResponse…), the AI's as TR, CC… */}
+                    <CriteriaCards criteria={essay.feedback.criteria.map((criterion) => ({ code: criterion.code, name: CRITERION_NAMES[criterion.code] ?? criterionName(criterion.code), band: criterion.band, comment: criterion.comment }))} />
                     {essay.feedback.focus.length ? (
                       <View className="mt-5 rounded-2xl p-4" style={{ backgroundColor: colors.warmSoft }}>
                         <View className="flex-row items-center gap-1.5"><GraduationCap size={16} color={colors.accentWarm} /><Text weight="extrabold" className="text-sm text-ink">Nên học tiếp</Text></View>
@@ -425,7 +431,7 @@ function WritingDetail({ sections, attemptId, partial, waitingTeacher }: { secti
                         ))}
                       </View>
                     ) : null}
-                    <EssayReport itemId={essayItemId(grades.data, essay)} />
+                    {gradedByTeacher(essay) ? <TeacherEssay essay={essay} /> : <EssayReport itemId={essayItemId(grades.data, essay)} />}
                   </View>
                 )}
         </View>
@@ -438,14 +444,27 @@ function EmptyNote({ text }: { text: string }) {
   return <View className="mt-3 rounded-2xl p-3.5" style={{ backgroundColor: colors.surfaceTint }}><Text className="text-sm leading-5 text-ink">{text}</Text></View>;
 }
 
+/** Whether an examiner, not the AI, graded it: only then are there teacher's marks, and there is no AI result to report. */
+const gradedByTeacher = (graded: { gradedBy?: string | null } | null | undefined) => graded?.gradedBy === 'EXAMINER';
+
+/** The essay as the teacher marked it, when the result carries it (absent from a backend that predates the marks). */
+function TeacherEssay({ essay }: { essay: PlacementReportEssay }) {
+  const marks = readEssayMarks(essay.examiner);
+  return marks ? <ExaminerEssayReview marks={marks} /> : null;
+}
+
 function SpeakingDetail({ feedback, attemptId, waitingTeacher }: { feedback: PlacementResult['speakingFeedback'] | null; attemptId: string; waitingTeacher: boolean }) {
   if (feedback) {
+    const teacher = gradedByTeacher(feedback);
+    const marks = teacher ? readSpeakingMarks(feedback.examiner) : null;
     return (
       <View className="pb-2">
+        {teacher ? <View className="mb-3"><TeacherBadge /></View> : null}
         <Overview text={feedback.summary} />
         <CriteriaCards criteria={feedback.criteria.map((criterion) => ({ code: criterion.code, name: SPEAKING_CRITERIA[criterion.code] ?? criterion.code, band: criterion.band, comment: criterion.comment }))} />
-        {/* Only this feedback comes from the AI: the generic advice below has nothing to report. */}
-        <View className="mt-5"><AiResultReportPanel subjectType="PLACEMENT_SPEAKING" subjectId={attemptId} /></View>
+        {marks ? <ExaminerSpeakingReview attemptId={attemptId} marks={marks} /> : null}
+        {/* Only feedback the AI gave can be reported; a teacher's grade and the generic advice below cannot. */}
+        {teacher ? null : <View className="mt-5"><AiResultReportPanel subjectType="PLACEMENT_SPEAKING" subjectId={attemptId} /></View>}
       </View>
     );
   }
