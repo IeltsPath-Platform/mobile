@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TabReselectProvider } from '@/src/components/navigation/tab-reselect-context';
 import { ColorfulTabBar } from '@/src/components/navigation/colorful-tab-bar';
+import { AppUpdatePrompt } from '@/src/features/app-update/app-update-prompt';
 import { colors } from '@/src/theme';
 import { themedScreenLayout, useTheme } from '@/src/theme/app-theme';
 
@@ -30,6 +31,7 @@ export default function TabLayout() {
         <Tabs.Screen name="notifications" options={{ title: 'Thông báo' }} />
         <Tabs.Screen name="account" options={{ title: 'Hồ sơ' }} />
       </Tabs>
+      <AppUpdatePrompt />
     </TabReselectProvider>
   );
 }

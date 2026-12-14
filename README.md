@@ -105,7 +105,7 @@ APK cho nhóm và giáo viên dùng profile `preview`: `npx eas-cli build -p and
 npm run update:preview -- --message "Mô tả thay đổi"
 ```
 
-App tải bản mới khi mở và áp dụng ở lần mở sau. Bản cập nhật chỉ đến được APK có cùng `runtimeVersion` (chính sách `fingerprint`): thêm hoặc nâng thư viện native, đổi plugin, quyền hay cấu hình native trong `app.json` thì phải build APK mới. Biến `EXPO_PUBLIC_*` của bản cập nhật lấy từ biến môi trường EAS `preview`/`production`, không phải từ `build.env` trong `eas.json`; đổi địa chỉ API thì sửa cả hai nơi.
+App tải bản mới khi mở (và khi quay lại app sau hơn 10 phút). Tải xong, nếu học viên đang ở một tab chính, app hỏi "Đã có bản mới": tải lại ngay hoặc để lần mở sau. Hộp thoại không hiện trong lúc làm bài. Bản cập nhật chỉ đến được APK có cùng `runtimeVersion` (chính sách `fingerprint`): thêm hoặc nâng thư viện native, đổi plugin, quyền hay cấu hình native trong `app.json` thì phải build APK mới. Biến `EXPO_PUBLIC_*` của bản cập nhật lấy từ biến môi trường EAS `preview`/`production`, không phải từ `build.env` trong `eas.json`; đổi địa chỉ API thì sửa cả hai nơi.
 
 ## Kiểm tra
 
