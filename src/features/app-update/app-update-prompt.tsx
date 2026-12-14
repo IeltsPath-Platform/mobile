@@ -5,7 +5,6 @@ import { AppState } from 'react-native';
 
 import { Button } from '@/src/components/ui/button';
 import { Sheet } from '@/src/components/ui/sheet';
-import { Text } from '@/src/components/ui/text';
 
 /** Returning to the app more often than this does not ask the update server again. */
 const RECHECK_AFTER_MS = 10 * 60_000;
@@ -51,9 +50,7 @@ export function AppUpdatePrompt() {
           <Button label="Để sau" variant="ghost" disabled={reloading} onPress={() => setDismissed(true)} />
         </>
       }>
-      <Text className="text-sm text-muted">
-        Tải lại để dùng ngay, hoặc để lần mở app sau.
-      </Text>
+      {null}
     </Sheet>
   );
 }
