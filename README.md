@@ -97,6 +97,16 @@ cd android
 
 Cần Android SDK (đặt `ANDROID_HOME`) và file `google-services.json` của Firebase project ở thư mục mobile. File này là cấu hình riêng nên không có trong mã nguồn. APK nằm ở `android/app/build/outputs/apk/debug/app-debug.apk`. Bản build trên EAS dùng profile `development` trong `eas.json`.
 
+## Bản APK thử nghiệm và cập nhật qua mạng (EAS Update)
+
+APK cho nhóm và giáo viên dùng profile `preview`: `npx eas-cli build -p android --profile preview`. App có `expo-updates`, nên sau khi sửa code JS/TS không cần build lại:
+
+```bash
+npm run update:preview -- --message "Mô tả thay đổi"
+```
+
+App tải bản mới khi mở và áp dụng ở lần mở sau. Bản cập nhật chỉ đến được APK có cùng `runtimeVersion` (chính sách `fingerprint`): thêm hoặc nâng thư viện native, đổi plugin, quyền hay cấu hình native trong `app.json` thì phải build APK mới. Biến `EXPO_PUBLIC_*` của bản cập nhật lấy từ biến môi trường EAS `preview`/`production`, không phải từ `build.env` trong `eas.json`; đổi địa chỉ API thì sửa cả hai nơi.
+
 ## Kiểm tra
 
 ```powershell

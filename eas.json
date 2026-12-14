@@ -14,7 +14,8 @@
         "EXPO_PUBLIC_AUTH_ENABLED": "true",
         "EXPO_PUBLIC_API_BASE_URL": "https://api.ieltspath.site",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "150529937334-3bpac7q21c1m1og3aaj7ia8d40mkj3ec.apps.googleusercontent.com"
-      }
+      },
+      "channel": "development"
     },
     "preview": {
       "distribution": "internal",
@@ -26,7 +27,8 @@
         "EXPO_PUBLIC_API_BASE_URL": "https://api.ieltspath.site",
         "EXPO_PUBLIC_WEB_APP_URL": "https://app.ieltspath.site",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "150529937334-3bpac7q21c1m1og3aaj7ia8d40mkj3ec.apps.googleusercontent.com"
-      }
+      },
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
@@ -38,7 +40,8 @@
         "EXPO_PUBLIC_API_BASE_URL": "https://api.ieltspath.site",
         "EXPO_PUBLIC_WEB_APP_URL": "https://app.ieltspath.site",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "150529937334-3bpac7q21c1m1og3aaj7ia8d40mkj3ec.apps.googleusercontent.com"
-      }
+      },
+      "channel": "production"
     }
   }
 }
