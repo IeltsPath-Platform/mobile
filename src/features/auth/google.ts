@@ -35,10 +35,17 @@ export function configureGoogle(google: GoogleSigninModule) {
   configured = true;
 }
 
-/** Clears the cached Google account so the next sign-in shows the account chooser. */
+/**
+ * Runs when the learner leaves the app. It revokes rather than only signing out: once signed out there is no account
+ * left to revoke at the next sign-in, and Play services would hand back the token it already minted. It configures
+ * first because the app may have been restarted since the learner signed in.
+ */
 export async function signOutGoogle() {
-  if (Platform.OS === 'web' || !configured) return;
-  await loadGoogleSignin()?.GoogleSignin.signOut().catch(() => undefined);
+  if (Platform.OS === 'web') return;
+  const google = loadGoogleSignin();
+  if (!google || !GOOGLE_WEB_CLIENT_ID) return;
+  configureGoogle(google);
+  await forgetGoogleGrant(google);
 }
 
 /**
