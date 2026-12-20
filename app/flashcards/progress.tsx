@@ -79,7 +79,7 @@ export default function VocabularyProgressScreen() {
                   </View>
                 </View>
                 <Text className="text-sm text-muted">
-                  Hôm nay: {summary.data.reviewedToday} lượt ôn · 7 ngày qua: +{summary.data.addedLast7Days} từ
+                  Hôm nay: {summary.data.reviewedToday} từ trong sổ đã ôn · 7 ngày qua: +{summary.data.addedLast7Days} từ
                 </Text>
               </>
             ) : null}

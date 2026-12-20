@@ -77,7 +77,7 @@ export default function NotebookScreen() {
       refreshing={entries.isRefetching && !entries.isFetchingNextPage}
       onRefresh={() => void entries.refetch()}
       ListHeaderComponent={<View className="gap-3 pb-4">
-        <Button label={dueTotal > 0 ? `Ôn thẻ đến hạn (${dueTotal})` : 'Chưa có thẻ đến hạn'} disabled={dueTotal === 0} onPress={() => router.push('/flashcards/study')} />
+        <Button label={dueTotal > 0 ? `Ôn tất cả thẻ đến hạn (${dueTotal})` : 'Chưa có thẻ đến hạn'} disabled={dueTotal === 0} onPress={() => router.push('/flashcards/study')} />
         {stats.length ? <View className="flex-row gap-2" accessibilityRole="summary">{stats.map((item) => <View key={item.label} accessible accessibilityLabel={`${item.label}: ${item.value}`} className="min-h-14 flex-1 items-center justify-center rounded-xl bg-surface px-1 py-2"><Text weight="black" className="text-base">{item.value}</Text><Text className="text-center text-[11px] text-muted" numberOfLines={1}>{item.label}</Text></View>)}</View> : null}
         <TextInput value={search} onChangeText={setSearch} maxLength={100} placeholder="Tìm trong từ đã lưu" placeholderTextColor={colors.muted} accessibilityLabel="Tìm trong sổ từ" className="min-h-12 rounded-2xl border border-line bg-surface px-4 text-ink" />
         <View className="flex-row gap-3"><Button className="flex-1" label="Thêm từ" onPress={() => router.push('/flashcards/notebook-add')} /><Button className="flex-1" variant="secondary" label={filtersOpen ? 'Đóng bộ lọc' : 'Lọc & sắp xếp'} onPress={() => setFiltersOpen(!filtersOpen)} /></View>
