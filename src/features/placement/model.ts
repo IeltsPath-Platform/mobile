@@ -57,12 +57,17 @@ export const POOL_META: Record<PlacementPool, { title: string; detail: string }>
 };
 
 /* Writing answers are saved as `{"parts":[...]}` (the web splits an essay into four parts); the phone writes one essay
- * into the first part, and reads back whatever parts a web draft left. */
+ * into the first part, and reads back whatever parts a web draft left. An essay held in the first part alone comes back
+ * exactly as typed: it is the value of the text box, and trimming it would delete each space or line break as it is typed. */
 export function readEssay(raw: string | undefined): string {
   if (!raw) return '';
   try {
     const value = JSON.parse(raw) as { parts?: unknown };
-    if (value && Array.isArray(value.parts)) return value.parts.map((part) => String(part ?? '').trim()).filter(Boolean).join('\n\n');
+    if (value && Array.isArray(value.parts)) {
+      const [first = '', ...rest] = value.parts.map((part) => String(part ?? ''));
+      if (rest.every((part) => !part.trim())) return first;
+      return [first, ...rest].map((part) => part.trim()).filter(Boolean).join('\n\n');
+    }
   } catch {
     // A plain-text draft from an older version.
   }

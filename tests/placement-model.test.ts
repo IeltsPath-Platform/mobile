@@ -24,6 +24,12 @@ describe('placement model', () => {
     expect(readEssay(undefined)).toBe('');
   });
 
+  it('keeps spaces and line breaks at the end of the essay while the learner types', () => {
+    let shown = '';
+    for (const key of 'Hello world\n\nNext ') shown = readEssay(essayAnswer(shown + key));
+    expect(shown).toBe('Hello world\n\nNext ');
+  });
+
   it('remembers how long each Speaking answer was', () => {
     expect(readSpokenSeconds(spokenAnswer(42))).toBe(42);
     expect(readSpokenSeconds(undefined)).toBe(0);

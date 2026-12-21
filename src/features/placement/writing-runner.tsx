@@ -54,7 +54,7 @@ export function PlacementWritingRunner({ attemptId, sections, saved, exitHref, o
           attemptItemId: item.id,
           promptSnapshot: JSON.stringify({ stem: item.question?.prompt ?? '' }),
           skill: 'WRITING',
-          textPayload: essays[position],
+          textPayload: essays[position].trim(),
           submissionKey: `placement-writing-${attemptId}-${item.id}`,
         });
         setSent(true);
