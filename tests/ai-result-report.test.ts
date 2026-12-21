@@ -20,7 +20,7 @@ vi.mock('@/src/lib/api-client', () => {
 import { ApiError } from '@/src/lib/api-client';
 import { createAiResultReport, getAiResultReport, listMyAiResultReports, type AiResultReport } from '@/src/features/ai-report/api';
 import { isFreeSubject, noteProblem, reportOutcome, reportTitle, subjectRoute } from '@/src/features/ai-report/view';
-import { gradedEssay, isSilentSpeaking, placementApi } from '@/src/features/placement/api';
+import { gradedEssay, hasNoSpeaking, isSilentSpeaking, placementApi, skillCeiling } from '@/src/features/placement/api';
 
 const report = (over: Partial<AiResultReport> = {}): AiResultReport => ({
   id: 'r1', subjectType: 'WRITING_SUBMISSION', subjectId: 's1', reason: 'WRONG_SCORE', note: null, status: 'PENDING',
@@ -120,5 +120,18 @@ describe('placement essays', () => {
     expect(isSilentSpeaking({ writing: [], speaking: { status: 'FAILED', failureCode: 'TIMEOUT' } })).toBe(false);
     expect(isSilentSpeaking({ writing: [], speaking: null })).toBe(false);
     expect(isSilentSpeaking(undefined)).toBe(false);
+  });
+
+  it('says nothing was recorded only once the grades were read', () => {
+    expect(hasNoSpeaking({ writing: [], speaking: null })).toBe(true);
+    expect(hasNoSpeaking({ writing: [], speaking: { status: 'FAILED', failureCode: 'NO_SPEECH' } })).toBe(false);
+    expect(hasNoSpeaking(undefined)).toBe(false);
+  });
+
+  it('gives the ceiling of the test only for the skill that reached it', () => {
+    const result = { ceiling: 3, skills: [{ skill: 'WRITING' as const, band: 3, atCeiling: true }, { skill: 'READING' as const, band: 0, atCeiling: false }] };
+    expect(skillCeiling(result, 'WRITING')).toBe(3);
+    expect(skillCeiling(result, 'READING')).toBeNull();
+    expect(skillCeiling(result, 'SPEAKING')).toBeNull();
   });
 });

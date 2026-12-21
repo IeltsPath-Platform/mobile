@@ -1,6 +1,7 @@
 import { AlignLeft, BookOpenCheck, FileCheck2, FileText, Gauge, Highlighter, Link2, ListOrdered, PenLine, Repeat2, ScrollText, SpellCheck, Type } from 'lucide-react-native';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/src/components/ui/button';
 import { Sheet } from '@/src/components/ui/sheet';
@@ -31,6 +32,7 @@ export type WritingGradeView = Omit<WritingSubmission, 'submissionId' | 'status'
  * practice submission, which leaves out what was practised since. `report` is the box to report a wrong grade.
  */
 export function WritingResultDetail({ submission, submissionId, onScrollTo, onRewrite, report }: { submission: WritingGradeView; submissionId: string | null; onScrollTo: (y: number) => void; onRewrite?: () => void; report?: ReactNode }) {
+  const { top } = useSafeAreaInsets();
   const essayY = useRef(0);
   const [picked, setPicked] = useState<WritingCorrection | null>(null);
   const [focusAt, setFocusAt] = useState<number | null>(null);
@@ -49,11 +51,13 @@ export function WritingResultDetail({ submission, submissionId, onScrollTo, onRe
   const judgments = useMemo(() => mapKnowledgeJudgments(submission.taskKnowledgePointJudgments), [submission.taskKnowledgePointJudgments]);
   const legend = [...new Map(corrections.map((item) => [categoryOf(item.category).label, categoryOf(item.category)])).values()];
 
+  // The status bar strip covers the top of the scroll area, so the essay stops below it.
+  const showEssay = () => onScrollTo(Math.max(0, essayY.current - top - 12));
   const showExcerpt = (excerpt: string) => {
     const segment = segmentAt(segments, essay, excerpt);
     if (!segment) return;
     setFocusAt(segment.start);
-    onScrollTo(Math.max(0, essayY.current - 12));
+    showEssay();
   };
 
   return (
@@ -65,7 +69,7 @@ export function WritingResultDetail({ submission, submissionId, onScrollTo, onRe
       </Card>
 
       <View className="flex-row gap-3">
-        <View className="flex-1"><Button label="Bài đã chấm" icon={<BookOpenCheck size={16} color={colors.onAccent} />} onPress={() => onScrollTo(essayY.current)} /></View>
+        <View className="flex-1"><Button label="Bài đã chấm" icon={<BookOpenCheck size={16} color={colors.onAccent} />} onPress={showEssay} /></View>
         {onRewrite ? <View className="flex-1"><Button label="Viết lại" variant="secondary" icon={<PenLine size={16} color={colors.accentDeep} />} onPress={onRewrite} /></View> : null}
       </View>
 

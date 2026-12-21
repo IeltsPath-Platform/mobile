@@ -12,7 +12,7 @@ import { SpeakingResultDetail } from '@/src/features/practice/speaking/result/sp
 import { WritingResultDetail } from '@/src/features/practice/writing/result/writing-result-detail';
 import { colors } from '@/src/theme';
 
-import { gradedByTeacher, gradedEssay, isSilentSpeaking, type PlacementReportEssay, type PlacementResult, type PlacementTestGrades } from './api';
+import { gradedByTeacher, gradedEssay, hasNoSpeaking, isSilentSpeaking, skillCeiling, type PlacementReportEssay, type PlacementResult, type PlacementTestGrades } from './api';
 import { CriteriaCards, Overview } from './comment-blocks';
 import { readEssayMarks, readSpeakingMarks } from './examiner-marks';
 import { ExaminerEssayReview, ExaminerSpeakingReview, TeacherBadge } from './examiner-review';
@@ -36,6 +36,7 @@ export function PlacementSkillDetail({ result, skill, fallbackHref }: { result: 
   const [task, setTask] = useState(0);
   const grades = useTestGrades(result.attemptId);
   const band = skillBands(result).get(skill);
+  const ceiling = skillCeiling(result, skill);
   const waitingTeacher = result.pendingExaminerSkills?.includes(skill) ?? false;
   const essays = skill === 'WRITING' ? result.sections.filter((section) => section.skill === 'WRITING').flatMap((section) => section.essays) : [];
   const essay = essays[task];
@@ -44,7 +45,7 @@ export function PlacementSkillDetail({ result, skill, fallbackHref }: { result: 
   return (
     <View className="flex-1 bg-canvas">
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
-        <SkillBand color={tint} title={`${SKILL_LABEL[skill]}${band != null ? ` · band ${band.toFixed(1)}` : ''}`} subtitle="Kết quả kiểm tra trình độ" fallbackHref={fallbackHref} />
+        <SkillBand color={tint} title={`${SKILL_LABEL[skill]}${band != null ? ` · band ${band.toFixed(1)}${ceiling != null ? '+' : ''}` : ''}`} subtitle="Kết quả kiểm tra trình độ" fallbackHref={fallbackHref} />
         {/* One essay at a time: a detailed grade is long and marks up its essay. */}
         {essays.length > 1 ? (
           <View className="mx-4 mt-4 flex-row rounded-2xl p-1" style={{ backgroundColor: colors.surfaceTint }}>
@@ -58,6 +59,8 @@ export function PlacementSkillDetail({ result, skill, fallbackHref }: { result: 
             })}
           </View>
         ) : null}
+        {/* Outside the measured view below: scrolling to the essay counts from the top of the detail. */}
+        {ceiling != null ? <View className="px-4 pt-4"><EmptyNote text={`Đề này chỉ đo được tới band ${ceiling.toFixed(1)} nên band dừng ở mức đó, dù điểm từng tiêu chí có thể cao hơn. Hãy làm đề mức cao hơn để biết band chính xác.`} /></View> : null}
         <View style={{ padding: PADDING, gap: 14 }} onLayout={(event) => { bodyY.current = event.nativeEvent.layout.y; }}>
           {grades.isLoading ? <ActivityIndicator accessibilityLabel="Đang tải chi tiết" className="py-8" color={colors.accent} />
             : skill === 'SPEAKING' ? <SpeakingDetail result={result} grades={grades.data} waitingTeacher={waitingTeacher} />
@@ -126,7 +129,8 @@ function SpeakingDetail({ result, grades, waitingTeacher }: { result: PlacementR
   }
   const note = waitingTeacher ? 'Bài nói đang chờ giáo viên chấm. Nhận xét và band sẽ được cập nhật khi giáo viên chấm xong. Trong lúc chờ, đây là những điểm người học ở trình độ này thường cần luyện:'
     : isSilentSpeaking(grades) ? 'Không nghe thấy giọng nói trong bản ghi của bạn nên phần này chưa có band. Hãy kiểm tra micro, nghe lại bản ghi trước khi nộp và làm lại bài kiểm tra. Trong lúc đó, đây là những điểm thường cần luyện:'
-      : 'Bài nói chưa có nhận xét riêng. Đây là những điểm người học ở trình độ này thường cần luyện:';
+      : hasNoSpeaking(grades) && !skillBands(result).has('SPEAKING') ? 'Lượt này không có bản ghi bài nói nào để chấm nên Speaking chưa có band. Khi làm lại bài kiểm tra, hãy ghi âm câu trả lời. Đây là những điểm thường cần luyện:'
+        : 'Bài nói chưa có nhận xét riêng. Đây là những điểm người học ở trình độ này thường cần luyện:';
   return (
     <View>
       <EmptyNote text={note} />

@@ -32,7 +32,8 @@ export interface PlacementResult {
   attemptId: string;
   overallBand: number | null;
   completedAt: string | null;
-  skills: { skill: PlacementSkill; band: number }[];
+  /** `atCeiling`: the band is the most this test can show, so the learner may be above it. */
+  skills: { skill: PlacementSkill; band: number; atCeiling?: boolean }[];
   pool: PlacementPool | null;
   ceiling: number | null;
   reachedCeiling: boolean;
@@ -109,6 +110,13 @@ export function gradedEssay(grades: PlacementTestGrades | undefined, essay: Pick
 
 /** The recordings were sent but hold no voice, so there is no Speaking band. */
 export const isSilentSpeaking = (grades: PlacementTestGrades | undefined) => grades?.speaking?.failureCode === 'NO_SPEECH';
+
+/** The grades were read and hold no spoken answer at all: nothing was recorded, which is not the same as a failed grade. */
+export const hasNoSpeaking = (grades: PlacementTestGrades | undefined) => grades?.speaking === null;
+
+/** The highest band the test could show for a skill that reached it, else null. */
+export const skillCeiling = (result: Pick<PlacementResult, 'skills' | 'ceiling'>, skill: PlacementSkill) =>
+  result.skills.some((entry) => entry.skill === skill && entry.atCeiling) ? result.ceiling : null;
 
 /** Whether an examiner, not the AI, graded it: only then are there teacher's marks, and there is no AI result to report. */
 export const gradedByTeacher = (graded: { gradedBy?: string | null } | null | undefined) => graded?.gradedBy === 'EXAMINER';

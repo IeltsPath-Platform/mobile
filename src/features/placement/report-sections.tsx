@@ -9,7 +9,7 @@ import { Sheet } from '@/src/components/ui/sheet';
 import { openOnWeb, WEB_APP_URL } from '@/src/features/practice/api/learning-links';
 import { colors } from '@/src/theme';
 
-import { gradedByTeacher, isSilentSpeaking, type CourseSummary, type LearningGoal, type PlacementReportSection, type PlacementResult, type PlacementSkill } from './api';
+import { gradedByTeacher, hasNoSpeaking, isSilentSpeaking, skillCeiling, type CourseSummary, type LearningGoal, type PlacementReportSection, type PlacementResult, type PlacementSkill } from './api';
 import { SKILL_LABEL } from './model';
 import { useTestGrades } from './use-test-grades';
 import { bandTone, daysUntil, feasibility, formatExamMonth, hoursPerWeek, skillHighlights, TONE_LABEL, type BandTone } from './report';
@@ -162,7 +162,7 @@ export function SkillBoard({ result, bands, targetBand, attemptId }: { result: P
       if (!essays.length) return 'Không có bài';
       return essays.every((essay) => !essay.submitted) ? 'Chưa viết bài' : `${essays.length} bài viết · xem nhận xét`;
     }
-    if (skill === 'SPEAKING') return result.speakingFeedback ? (gradedByTeacher(result.speakingFeedback) ? 'Giáo viên đã chấm · xem nhận xét' : 'Xem nhận xét chi tiết') : isSilentSpeaking(grades.data) ? 'Không nghe thấy giọng nói' : 'Gợi ý luyện tập';
+    if (skill === 'SPEAKING') return result.speakingFeedback ? (gradedByTeacher(result.speakingFeedback) ? 'Giáo viên đã chấm · xem nhận xét' : 'Xem nhận xét chi tiết') : isSilentSpeaking(grades.data) ? 'Không nghe thấy giọng nói' : hasNoSpeaking(grades.data) && !bands.has(skill) ? 'Không có bản ghi để chấm' : 'Gợi ý luyện tập';
     const questions = sectionsOf(skill).flatMap((section) => section.questions);
     return `Đúng ${questions.filter((question) => question.correct).length}/${questions.length} câu`;
   };
@@ -175,7 +175,8 @@ export function SkillBoard({ result, bands, targetBand, attemptId }: { result: P
           const meta = skillMeta(skill);
           const openable = present(skill);
           const tone = band == null ? null : bandTone(band);
-          const spoken = `${SKILL_LABEL[skill]}: ${band == null ? 'chưa chấm' : `band ${band.toFixed(1)}, ${TONE_LABEL[tone!]}`}. ${openable ? detail(skill) : ''}`;
+          const shown = band == null ? '–' : `${band.toFixed(1)}${skillCeiling(result, skill) != null ? '+' : ''}`;
+          const spoken = `${SKILL_LABEL[skill]}: ${band == null ? 'chưa chấm' : `band ${shown}, ${TONE_LABEL[tone!]}`}. ${openable ? detail(skill) : ''}`;
           return (
             <Pressable
               key={skill}
@@ -191,7 +192,7 @@ export function SkillBoard({ result, bands, targetBand, attemptId }: { result: P
                 <View className="flex-1">
                   <View className="flex-row items-center justify-between gap-2">
                     <Text weight="extrabold" className="text-[15px] text-ink">{SKILL_LABEL[skill]}</Text>
-                    <Text weight="black" className="text-xl" style={{ color: band == null ? colors.muted : colors.ink, fontVariant: ['tabular-nums'] }}>{band == null ? '–' : band.toFixed(1)}</Text>
+                    <Text weight="black" className="text-xl" style={{ color: band == null ? colors.muted : colors.ink, fontVariant: ['tabular-nums'] }}>{shown}</Text>
                   </View>
                   <View className="mt-1.5 h-2.5 justify-center">
                     <View className="h-2.5 overflow-hidden rounded-full" style={{ backgroundColor: colors.surfaceTint }}>
@@ -210,6 +211,9 @@ export function SkillBoard({ result, bands, targetBand, attemptId }: { result: P
           );
         })}
       </CardBox>
+      {result.ceiling != null && result.skills.some((entry) => entry.atCeiling) ? (
+        <Text className="mt-2 px-1 text-xs leading-5 text-muted">Dấu + nghĩa là bạn đạt mức cao nhất đề này đo được ({result.ceiling.toFixed(1)}). Trình độ thật của bạn có thể cao hơn.</Text>
+      ) : null}
 
       <Sheet visible={openSkill !== null} title={openSkill ? `${SKILL_LABEL[openSkill]}${bands.get(openSkill) != null ? ` · band ${bands.get(openSkill)!.toFixed(1)}` : ''}` : ''} subtitle={openSkill ? detail(openSkill) : undefined} onClose={() => setOpenSkill(null)}>
         {openSkill ? <QuestionsDetail sections={sectionsOf(openSkill)} /> : null}
