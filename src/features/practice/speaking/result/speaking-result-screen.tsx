@@ -99,7 +99,7 @@ export function SpeakingResultScreen({ submissionId }: { submissionId: string })
         {submission?.examinerFallbackAvailable ? <ExaminerFallbackActions submissionId={submissionId} skill="SPEAKING" onSent={() => { void client.invalidateQueries({ queryKey: ['practice'] }); void client.invalidateQueries({ queryKey: ['access'] }); }} /> : null}
         {status === 'ABANDONED' ? <Notice tone="stop" title={submission?.failureCode === 'NO_SPEECH' ? 'Không nghe thấy giọng nói' : 'Bài nộp đã dừng'} text={submission?.failureCode === 'NO_SPEECH' ? 'Các bản ghi không có tiếng nói nên không chấm được. Bạn không bị trừ point. Hãy ghi âm lại ở nơi yên tĩnh, nói gần micro rồi gửi lại.' : 'Bài này chưa được gửi đủ bản ghi nên đã dừng. Bạn có thể ghi âm và gửi lại.'} /> : null}
         {error ? <Notice tone="stop" title="Có lỗi xảy ra" text={error} action={<Button label="Tải lại" variant="secondary" onPress={retry} />} /> : null}
-        {view ? <ResultDetail view={view} /> : null}
+        {view ? <SpeakingResultDetail view={view} /> : null}
         {view && submission ? <OwnRecordingsCard submissionId={submissionId} recordings={submission.recordings} /> : null}
         {view ? <AiResultReportPanel subjectType="SPEAKING_SUBMISSION" subjectId={submissionId} /> : null}
         <Button label="Về danh mục Speaking" variant="ghost" onPress={() => leaveToCatalog(CATALOG)} />
@@ -156,9 +156,14 @@ function Notice({ tone, title, text, action }: { tone: 'warn' | 'stop'; title: s
   );
 }
 
-function ResultDetail({ view }: { view: SpeakingResultView }) {
+/**
+ * Everything the AI found in a spoken answer, for practice and for the placement report. `teacherChoice` is false where the
+ * learner cannot choose who grades, so the hint to buy a teacher's grade is left out.
+ */
+export function SpeakingResultDetail({ view, teacherChoice = true }: { view: SpeakingResultView; teacherChoice?: boolean }) {
   const wallet = useWallet();
-  const premium = usePremiumStatus();
+  const premiumStatus = usePremiumStatus();
+  const premium = teacherChoice ? premiumStatus : null;
   const [plansOpen, setPlansOpen] = useState(false);
   const [product, setProduct] = useState<ActivationProduct | null>(null);
   const shown = view.overallBand ?? averageBand(view.criteria);

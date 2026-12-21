@@ -4,6 +4,7 @@ import { File as ExpoFile } from 'expo-file-system';
 import { ApiError, apiRequest } from '@/src/lib/api-client';
 import type { ReadingAttempt } from '@/src/features/practice/api/attempts';
 import type { AudioUrl } from '@/src/features/practice/api/speaking';
+import type { WritingGradeView } from '@/src/features/practice/writing/result/writing-result-detail';
 
 export type PlacementPool = 'BAND_0_3' | 'BAND_3_5' | 'BAND_5_9';
 export type PlacementSkill = 'LISTENING' | 'READING' | 'WRITING' | 'SPEAKING';
@@ -86,19 +87,31 @@ export interface PlacementReportEssay {
   examiner?: PlacementExaminerMarks | null;
 }
 
-/** Only the fields the app reads from `/api/learning/test-grades/{attemptId}`. */
+/** The detail Learning keeps behind the AI's bands of a placement test. */
 export interface PlacementTestGrades {
-  writing: { attemptItemId: string; submission: { task?: string | null; overallBand?: number | null } }[];
+  /**
+   * Null when no recording was sent; `result` has the shape of a Speaking practice result. `failureCode` says why a FAILED
+   * one has no grade, `NO_SPEECH` when the recordings are silent.
+   */
+  speaking?: { status: string; result?: unknown; failureCode?: string | null } | null;
+  /** The graded essays, each in the shape of a Writing practice result. */
+  writing: { attemptItemId: string; submission: WritingGradeView }[];
 }
 
 /**
- * The attempt item of a graded essay, matched as the web matches it: same task and the band the report shows, so a late
- * grade with another band is not the one reported.
+ * The AI grade behind an essay of the report, matched as the web matches it: same task and the band the report shows, so a
+ * late grade with another band is not the one reported.
  */
-export function essayItemId(grades: PlacementTestGrades | undefined, essay: Pick<PlacementReportEssay, 'task' | 'band'>) {
+export function gradedEssay(grades: PlacementTestGrades | undefined, essay: Pick<PlacementReportEssay, 'task' | 'band'>) {
   if (!grades || essay.band === null) return null;
-  return grades.writing.find((item) => item.submission.task === essay.task && item.submission.overallBand === essay.band)?.attemptItemId ?? null;
+  return grades.writing.find((item) => item.submission.task === essay.task && item.submission.overallBand === essay.band) ?? null;
 }
+
+/** The recordings were sent but hold no voice, so there is no Speaking band. */
+export const isSilentSpeaking = (grades: PlacementTestGrades | undefined) => grades?.speaking?.failureCode === 'NO_SPEECH';
+
+/** Whether an examiner, not the AI, graded it: only then are there teacher's marks, and there is no AI result to report. */
+export const gradedByTeacher = (graded: { gradedBy?: string | null } | null | undefined) => graded?.gradedBy === 'EXAMINER';
 
 export interface LearningGoal {
   targetBand: number;

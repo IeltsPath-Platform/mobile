@@ -260,14 +260,14 @@ export function CorrectionCard({ item, group }: { item: WritingCorrection; group
   );
 }
 
-/** What to study next from this essay, with how much of it was practised since. */
-export function NextSteps({ points, judgments, submissionId }: { points: EssayStudyPoint[]; judgments: EssayKnowledgeJudgment[]; submissionId: string }) {
+/** What to study next from this essay, with how much of it was practised since (only for a practice submission, which has an id). */
+export function NextSteps({ points, judgments, submissionId }: { points: EssayStudyPoint[]; judgments: EssayKnowledgeJudgment[]; submissionId: string | null }) {
   const { steps, passed, unassessed } = buildNextSteps(points, judgments);
   const targets = steps.flatMap((step) => (step.target ? [step.target] : []));
   const practised = useQuery({
     queryKey: ['practice', 'practised-since', submissionId, targets.join(',')],
-    enabled: targets.length > 0,
-    queryFn: ({ signal }) => getPracticeSinceEssay(submissionId, targets, signal),
+    enabled: submissionId !== null && targets.length > 0,
+    queryFn: ({ signal }) => getPracticeSinceEssay(submissionId!, targets, signal),
     select: (rows) => new Map(rows.map((row) => [row.knowledgePointId, row])),
   });
   if (!steps.length && !passed.length && !unassessed.length) return null;

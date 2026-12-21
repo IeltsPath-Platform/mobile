@@ -20,7 +20,7 @@ vi.mock('@/src/lib/api-client', () => {
 import { ApiError } from '@/src/lib/api-client';
 import { createAiResultReport, getAiResultReport, listMyAiResultReports, type AiResultReport } from '@/src/features/ai-report/api';
 import { isFreeSubject, noteProblem, reportOutcome, reportTitle, subjectRoute } from '@/src/features/ai-report/view';
-import { essayItemId, placementApi } from '@/src/features/placement/api';
+import { gradedEssay, isSilentSpeaking, placementApi } from '@/src/features/placement/api';
 
 const report = (over: Partial<AiResultReport> = {}): AiResultReport => ({
   id: 'r1', subjectType: 'WRITING_SUBMISSION', subjectId: 's1', reason: 'WRONG_SCORE', note: null, status: 'PENDING',
@@ -107,11 +107,18 @@ describe('placement essays', () => {
     expect(apiRequestMock.mock.calls[0]![0]).toBe('/api/learning/test-grades/a%2Fb');
   });
 
-  it('names the item of the essay with the same task and band, as the web does', () => {
-    expect(essayItemId(grades, { task: 'TASK_2', band: 6 })).toBe('item-2');
+  it('finds the grade of the essay with the same task and band, as the web does', () => {
+    expect(gradedEssay(grades, { task: 'TASK_2', band: 6 })).toBe(grades.writing[1]);
     // A later grade with another band is not the result the report shows.
-    expect(essayItemId(grades, { task: 'TASK_2', band: 6.5 })).toBeNull();
-    expect(essayItemId(grades, { task: 'TASK_1', band: null })).toBeNull();
-    expect(essayItemId(undefined, { task: 'TASK_1', band: 5.5 })).toBeNull();
+    expect(gradedEssay(grades, { task: 'TASK_2', band: 6.5 })).toBeNull();
+    expect(gradedEssay(grades, { task: 'TASK_1', band: null })).toBeNull();
+    expect(gradedEssay(undefined, { task: 'TASK_1', band: 5.5 })).toBeNull();
+  });
+
+  it('tells silent recordings from a Speaking part that was skipped or failed for another reason', () => {
+    expect(isSilentSpeaking({ writing: [], speaking: { status: 'FAILED', failureCode: 'NO_SPEECH' } })).toBe(true);
+    expect(isSilentSpeaking({ writing: [], speaking: { status: 'FAILED', failureCode: 'TIMEOUT' } })).toBe(false);
+    expect(isSilentSpeaking({ writing: [], speaking: null })).toBe(false);
+    expect(isSilentSpeaking(undefined)).toBe(false);
   });
 });
