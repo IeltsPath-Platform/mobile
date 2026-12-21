@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { router } from 'expo-router';
-import { Check, CircleAlert, Mic, Pause, Play, Send } from 'lucide-react-native';
+import { Check, CircleAlert, Mic, Send } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,8 +27,8 @@ import { gradeOptions, type GradeOptions } from '../model/grade-options';
 import { isPremiumRequired } from '../api/premium-error';
 import { parseCueCard } from '../model/speaking-cue';
 import { clearSession, readPendingSend, useSessionRecordings, writePendingSend } from '../model/speaking-session';
+import { PlayButton } from './play-button';
 import { sendSpeakingSubmission, type RecordingToSend, type SendProgress } from './send-submission';
-import { playFromStart } from './use-recorder';
 
 const CATALOG = '/practice/catalog/speaking';
 const CONSENT_LABEL = 'Tôi đồng ý gửi bản ghi giọng nói của mình tới dịch vụ nhận dạng giọng nói và mô hình AI để chấm bài.';
@@ -296,20 +295,5 @@ export function SpeakingReview({ packageVersionId, parts }: { packageVersionId: 
       <ActivateKeySheet visible={activation !== null} product={activation} onActivated={wallet.onActivated} onClose={() => setActivation(null)} />
       {upgrade.sheets}
     </View>
-  );
-}
-
-/** Plays one recording; starting another stops this one (the parent tracks which is active). */
-function PlayButton({ label, uri, active, onToggle }: { label: string; uri: string; active: boolean; onToggle: (on: boolean) => void }) {
-  const player = useAudioPlayer(uri);
-  const status = useAudioPlayerStatus(player);
-  useEffect(() => { if (!active && status.playing) player.pause(); }, [active, status.playing, player]);
-  useEffect(() => { if (status.didJustFinish) { onToggle(false); void player.seekTo(0); } }, [status.didJustFinish, player, onToggle]);
-  const playing = active && status.playing;
-  return (
-    <Pressable onPress={() => { if (playing) { player.pause(); onToggle(false); } else { onToggle(true); void playFromStart(player); } }} accessibilityRole="button" accessibilityLabel={`${playing ? 'Dừng phát' : 'Nghe lại'} ${label}`} className="min-h-11 flex-row items-center gap-1.5 rounded-full px-4" style={{ backgroundColor: colors.accentSoft }}>
-      {playing ? <Pause size={15} color={colors.accentDeep} /> : <Play size={15} color={colors.accentDeep} />}
-      <Text weight="bold" className="text-sm" style={{ color: colors.accentDeep }}>{playing ? 'Đang phát' : 'Nghe lại'}</Text>
-    </Pressable>
   );
 }

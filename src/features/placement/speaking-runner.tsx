@@ -10,6 +10,7 @@ import { Text } from '@/src/components/ui/text';
 import { useAttemptAnswers } from '@/src/features/practice/hooks/use-attempt-answers';
 import type { SavedResponse, TestItem, TestSection } from '@/src/features/practice/model/sections';
 import type { SavedRecording } from '@/src/features/practice/model/speaking-session';
+import { PlayButton } from '@/src/features/practice/speaking/play-button';
 import { useRecorder } from '@/src/features/practice/speaking/use-recorder';
 import { safeErrorMessage } from '@/src/lib/error-message';
 import { haptics } from '@/src/lib/haptics';
@@ -39,6 +40,8 @@ export function PlacementSpeakingRunner({ attemptId, sections, saved, exitHref, 
   const [error, setError] = useState('');
   /** The one question recording now: the phone has a single microphone, and a take in progress is not an answer yet. */
   const [recordingId, setRecordingId] = useState<string | null>(null);
+  /** The one answer being played back. */
+  const [playingId, setPlayingId] = useState<string | null>(null);
   // The grader keeps the first recording it receives for each item, so once one is sent the answers are frozen.
   const [sent, setSent] = useState(false);
 
@@ -122,7 +125,15 @@ export function PlacementSpeakingRunner({ attemptId, sections, saved, exitHref, 
             recordedSeconds={readSpokenSeconds(answers.answers[item.id])}
             lost={missing.some((entry) => entry.id === item.id)}
             disabled={finishing || sent || (recordingId !== null && recordingId !== item.id)}
-            onRecordingChange={(active) => setRecordingId((current) => (active ? item.id : current === item.id ? null : current))}
+            recordingUri={recordings[item.id]?.uri}
+            playing={playingId === item.id}
+            playDisabled={recordingId !== null}
+            onPlay={(on) => setPlayingId((current) => (on ? item.id : current === item.id ? null : current))}
+            onRecordingChange={(active) => {
+              // The microphone must not pick up an answer that is still playing.
+              if (active) setPlayingId(null);
+              setRecordingId((current) => (active ? item.id : current === item.id ? null : current));
+            }}
             onRecorded={(recording) => keep(item.id, recording)}
             onSkip={confirmSkip}
           />
@@ -149,12 +160,17 @@ export function PlacementSpeakingRunner({ attemptId, sections, saved, exitHref, 
   );
 }
 
-function QuestionCard({ item, number, recordedSeconds, lost, disabled, onRecordingChange, onRecorded, onSkip }: {
+function QuestionCard({ item, number, recordedSeconds, lost, disabled, recordingUri, playing, playDisabled, onPlay, onRecordingChange, onRecorded, onSkip }: {
   item: TestItem;
   number: number;
   recordedSeconds: number;
   lost: boolean;
   disabled: boolean;
+  /** The answer kept on this phone; undefined before recording and after the test was left. */
+  recordingUri: string | undefined;
+  playing: boolean;
+  playDisabled: boolean;
+  onPlay: (on: boolean) => void;
   onRecordingChange: (recording: boolean) => void;
   onRecorded: (recording: SavedRecording) => void;
   onSkip: () => void;
@@ -166,7 +182,9 @@ function QuestionCard({ item, number, recordedSeconds, lost, disabled, onRecordi
 
   const report = useRef(onRecordingChange);
   useLayoutEffect(() => { report.current = onRecordingChange; });
-  useEffect(() => { report.current(recording); }, [recording]);
+  // Opening and closing the microphone count too: playback or another recording must not start meanwhile.
+  const usingMic = recording || busy;
+  useEffect(() => { report.current(usingMic); }, [usingMic]);
 
   // Each question has its own length, as in the exam.
   const { elapsed, stop } = recorder;
@@ -203,6 +221,7 @@ function QuestionCard({ item, number, recordedSeconds, lost, disabled, onRecordi
             {recording ? 'Chạm lần nữa để dừng' : lost ? 'Bản ghi không còn trên máy, hãy ghi lại' : seconds > 0 ? 'Chạm để ghi lại' : ''}
           </Text>
         </View>
+        {recordingUri && !recording && !busy ? <PlayButton label={`câu ${number}`} uri={recordingUri} active={playing} onToggle={onPlay} disabled={playDisabled} /> : null}
       </View>
       {recorder.error ? <View className="mt-2"><FormAlert message={recorder.error} /></View> : null}
       {recorder.status === 'denied' ? (
